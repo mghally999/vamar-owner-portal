@@ -2,7 +2,7 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { EXPENSE_KIND_LABEL, WORK_ORDER_STATUS_LABEL } from '@/lib/shared';
-import { attachmentUrl, isImage } from '@/lib/attachments';
+import { attachmentUrl, isImage, openAttachment } from '@/lib/attachments';
 import { dubaiDay } from '@/lib/dubai-day';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
@@ -35,6 +35,7 @@ export default function ExpenseDetailScreen() {
   const q = useExpense(id);
   const e = q.data;
   const [zoom, setZoom] = useState<string | null>(null);
+  const [openFailed, setOpenFailed] = useState(false);
   if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
 
   const rows: [string, React.ReactNode][] = e
@@ -120,7 +121,16 @@ export default function ExpenseDetailScreen() {
                   accessibilityRole="imagebutton"
                   accessibilityLabel={a.fileName || tr('expense_invoice')}
                   onPress={() => {
-                    setZoom(attachmentUrl(a.id));
+                    // The in-app viewer zooms on iOS only (ScrollView zoom); Android hands the
+                    // photo to the phone's own viewer, where it can be pinched.
+                    if (Platform.OS !== 'android') {
+                      setZoom(attachmentUrl(a.id));
+                      return;
+                    }
+                    setOpenFailed(false);
+                    openAttachment(a).catch(() => {
+                      setOpenFailed(true);
+                    });
                   }}
                 >
                   <AttachmentImage
@@ -131,6 +141,11 @@ export default function ExpenseDetailScreen() {
                 </Pressable>
               ),
             )}
+            {openFailed ? (
+              <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
+                {tr('file_open_failed')}
+              </Text>
+            ) : null}
           </View>
         )}
       </View>

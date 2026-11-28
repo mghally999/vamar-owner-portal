@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import ExpensesScreen from '../../../app/(tabs)/expenses';
 import ExpenseDetailScreen from '../../../app/expense/[id]';
 import { setAccessToken } from '@/lib/api';
@@ -250,6 +251,23 @@ describe('Expense detail', () => {
     mockApi({ 'GET /api/owner/expenses/exp-1': { body: expenseDetail({ attachments: [] }) } });
     await renderApp(<ExpenseDetailScreen />, { signedIn: false });
     expect(await screen.findByText('No invoice file attached.')).toBeTruthy();
+  });
+
+  it('hands the invoice photo to the phone viewer on Android, where it can be pinched', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockApi({ 'GET /api/owner/expenses/exp-1': { body: expenseDetail() } });
+    await renderApp(<ExpenseDetailScreen />, { signedIn: false });
+    await fireEvent.press(await screen.findByLabelText('invoice-GL-2026-0417.jpg'));
+    await waitFor(() => {
+      expect(sharing.shareAsync).toHaveBeenCalledWith(
+        expect.stringContaining('invoice-GL-2026-0417.jpg'),
+        expect.objectContaining({ mimeType: 'image/jpeg' }),
+      );
+    });
+    expect(screen.queryByLabelText('Invoice')).toBeNull();
+    fileSystem.downloadAsync.mockResolvedValueOnce({ status: 500, uri: '' } as never);
+    await fireEvent.press(screen.getByLabelText('invoice-GL-2026-0417.jpg'));
+    expect(await screen.findByText('The file could not be opened. Try again.')).toBeTruthy();
   });
 
   it('shows placeholders then an error with a retry', async () => {
