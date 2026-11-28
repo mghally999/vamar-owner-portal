@@ -51,6 +51,16 @@ const SLOW_REFRESH: RefreshOutcome = { ok: false, reason: 'transient' };
 
 export class NotRegisteredError extends Error {}
 export class AccountDisabledError extends Error {}
+/** Firebase refused the code itself; any other failure (the API, the network) is not the code. */
+export class WrongCodeError extends Error {}
+
+const WRONG_CODE = ['auth/invalid-verification-code', 'auth/missing-verification-code'];
+
+function isWrongCode(e: unknown): boolean {
+  const code = (e as { code?: unknown } | null)?.code;
+  const message = e instanceof Error ? e.message : '';
+  return WRONG_CODE.some((c) => code === c || message.includes(c));
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [stage, setStage] = useState<AuthStage>('loading');
@@ -60,6 +70,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [biometricsAvailable, setBiometricsAvailable] = useState(false);
   const [justSignedIn, setJustSignedIn] = useState(false);
   const confirmation = useRef<Confirmation | null>(null);
+  // A confirmation can be used once: after a correct code the Firebase token is kept, so a retry
+  // after a failed exchange (server or network) does not ask Firebase again and fail.
+  const idToken = useRef<string | null>(null);
   const backgroundedAt = useRef<number | null>(null);
 
   // Resume the session from the stored refresh token.
@@ -142,11 +155,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const sendCode = useCallback(async (phoneE164: string) => {
     confirmation.current = await startPhoneSignIn(phoneE164);
+    idToken.current = null;
   }, []);
 
   const verifyCode = useCallback(async (code: string) => {
     if (!confirmation.current) throw new Error('No pending verification');
-    const idToken = await confirmCode(confirmation.current, code);
+    if (!idToken.current) {
+      try {
+        idToken.current = await confirmCode(confirmation.current, code);
+      } catch (e) {
+        if (isWrongCode(e)) throw new WrongCodeError(e instanceof Error ? e.message : String(e));
+        throw e;
+      }
+    }
     try {
       const res = await request<{
         accessToken: string;
@@ -155,7 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }>('/api/auth/owner/exchange', {
         method: 'POST',
         body: JSON.stringify({
-          firebaseIdToken: idToken,
+          firebaseIdToken: idToken.current,
           device: {
             deviceId: await deviceId(),
             platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'web' ? 'web' : 'android',
@@ -164,6 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           },
         }),
       });
+      idToken.current = null;
       setAccessToken(res.accessToken);
       await setItem('refreshToken', res.refreshToken);
       await setItem('owner', JSON.stringify(res.owner));

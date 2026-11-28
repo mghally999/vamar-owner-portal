@@ -4,7 +4,7 @@ import PhoneScreen from '../../../app/(auth)/index';
 import NotRegisteredScreen from '../../../app/(auth)/not-registered';
 import OtpScreen from '../../../app/(auth)/otp';
 import { useAuth } from '@/lib/auth';
-import { mockApi, sent } from '@/test/api';
+import { mockApi, offline, sent } from '@/test/api';
 import { owner } from '@/test/fixtures';
 import { confirmation, firebaseAuth } from '@/test/native';
 import { renderApp } from '@/test/render';
@@ -139,6 +139,31 @@ describe('Verification code', () => {
     expect(await screen.findByText('The code is not correct. Try again.')).toBeTruthy();
     expect(screen.getByLabelText('Enter the code').props.value).toBe('');
     expect(screen.getByText('stage:anonymous')).toBeTruthy();
+  });
+
+  it('keeps a right code after the server or the connection fails, and signs in on retry', async () => {
+    mockApi({ 'POST /api/auth/owner/exchange': { status: 500, body: {} } });
+    const input = await open();
+    await fireEvent.changeText(input, '123456');
+    expect(
+      await screen.findByText('Something went wrong. Pull to refresh or try again.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('The code is not correct. Try again.')).toBeNull();
+    expect(screen.getByLabelText('Enter the code').props.value).toBe('123456');
+    mockApi({ 'POST /api/auth/owner/exchange': offline() });
+    await fireEvent.press(screen.getByRole('button', { name: 'Verify' }));
+    await waitFor(() => {
+      expect(sent('POST /api/auth/owner/exchange')).toHaveLength(2);
+    });
+    expect(screen.getByText('Something went wrong. Pull to refresh or try again.')).toBeTruthy();
+    mockApi({
+      'POST /api/auth/owner/exchange': { body: { accessToken: 'a', refreshToken: 'r', owner } },
+      'POST /api/owner/push-token': { body: { ok: true } },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Verify' }));
+    expect(await screen.findByText('stage:authenticated')).toBeTruthy();
+    // The code was confirmed with Firebase once; the retries reuse its token.
+    expect(confirmation.confirm).toHaveBeenCalledTimes(1);
   });
 
   it('does not verify a short code', async () => {

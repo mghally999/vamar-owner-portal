@@ -6,12 +6,13 @@ import {
   AuthProvider,
   NotRegisteredError,
   useAuth,
+  WrongCodeError,
   type AuthState,
 } from '@/lib/auth';
 import { getItem, setItem } from '@/lib/storage';
 import { fetchMock, mockApi, offline, sent } from '@/test/api';
 import { owner } from '@/test/fixtures';
-import { localAuth, notifications } from '@/test/native';
+import { confirmation, localAuth, notifications } from '@/test/native';
 import { seedSession } from '@/test/render';
 
 let auth: AuthState | undefined;
@@ -297,6 +298,34 @@ describe('signing in', () => {
     mockApi({ 'POST /api/auth/owner/exchange': { status: 500, body: {} } });
     await expect(current().verifyCode('123456')).rejects.toMatchObject({ status: 500 });
     expect(current().stage).toBe('anonymous');
+  });
+
+  it('tells a code Firebase refused apart from a failed exchange', async () => {
+    await start();
+    await act(() => current().sendCode('+971501234567'));
+    await expect(current().verifyCode('000000')).rejects.toBeInstanceOf(WrongCodeError);
+    mockApi({ 'POST /api/auth/owner/exchange': offline() });
+    const failed = current().verifyCode('123456');
+    await expect(failed).rejects.toBeInstanceOf(TypeError);
+    await expect(failed).rejects.not.toBeInstanceOf(WrongCodeError);
+  });
+
+  it('keeps the Firebase token after a correct code, so a retry does not reuse the spent code', async () => {
+    await start();
+    await act(() => current().sendCode('+971501234567'));
+    mockApi({ 'POST /api/auth/owner/exchange': { status: 500, body: {} } });
+    await expect(current().verifyCode('123456')).rejects.toMatchObject({ status: 500 });
+    mockApi({ 'POST /api/auth/owner/exchange': { body: exchange } });
+    await act(() => current().verifyCode('123456'));
+    expect(current().stage).toBe('authenticated');
+    // One confirmation, two exchanges with the same token.
+    expect(confirmation.confirm).toHaveBeenCalledTimes(1);
+    const exchanges = sent('POST /api/auth/owner/exchange');
+    expect(exchanges).toHaveLength(2);
+    expect(exchanges.map((r) => (r.body as { firebaseIdToken: string }).firebaseIdToken)).toEqual([
+      'id-token',
+      'id-token',
+    ]);
   });
 });
 

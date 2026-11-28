@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AccountDisabledError, NotRegisteredError, useAuth } from '@/lib/auth';
+import { AccountDisabledError, NotRegisteredError, useAuth, WrongCodeError } from '@/lib/auth';
 import { ltr } from '@/lib/bidi';
 import { useI18n } from '@/lib/i18n';
 import { goBackOr } from '@/lib/navigation';
@@ -37,10 +37,14 @@ export default function OtpScreen() {
       if (e instanceof NotRegisteredError) router.replace('/(auth)/not-registered');
       else if (e instanceof AccountDisabledError)
         router.replace({ pathname: '/(auth)/not-registered', params: { disabled: '1' } });
-      else {
-        if (__DEV__) console.warn('[otp] verify failed', e);
+      else if (e instanceof WrongCodeError) {
         setError(tr('otp_wrong'));
         setCode('');
+      } else {
+        // The code was right (or never checked): the server or the connection failed, and the
+        // same code can be sent again.
+        if (__DEV__) console.warn('[otp] verify failed', e);
+        setError(tr('error_generic'));
       }
     } finally {
       setBusy(false);
