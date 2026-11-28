@@ -471,9 +471,7 @@ const disputeShareBp = (ownerId: string) =>
 const shareOf = (amountFils: number | null, shareBp: number) =>
   amountFils === null ? null : ownerShareAmount(amountFils, shareBp);
 
-function disputeWithShare<T extends { amountClaimedFils: number | null; shareBp: number }>(
-  row: T,
-) {
+function disputeWithShare<T extends { amountClaimedFils: number | null; shareBp: number }>(row: T) {
   const { shareBp, ...rest } = row;
   return { ...rest, amountClaimedFils: shareOf(row.amountClaimedFils, shareBp) };
 }
