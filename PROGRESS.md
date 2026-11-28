@@ -363,3 +363,27 @@ all 151 protected routes answer 401 without a token; app update a3ea3589 publish
 تم تحسين سرعة النظام: قوائم الصيانة والمصروفات أصبحت فورية تقريبا، ولوحة التحكم أخف بالثلث، وتطبيق الملاك أصغر
 وأسرع. وأصبحت الإشعارات تعاد تلقائيا إذا فشل إرسالها ولا تصل مرتين، وتتوقف عند تسجيل الخروج. وتمت مراجعة الأمان
 والاختبارات كاملة، وكل الروابط المحمية ترفض الدخول بدون تسجيل، ومراقبة التشغيل تعمل كل خمس دقائق.
+
+## v1.3.3, device and screen sweep (28 Nov 2026)
+
+**Found on a real Android device (emulator) and fixed.** The download page served the old 1.1.0
+APK, so new installs missed every update since October: it serves 1.2.0 again, and a Publish
+APK workflow checks each new build before it replaces the file. No Android phone could receive
+a notification: the Firebase key was missing in Expo; it is in place and notifications arrive
+with the Vamar icon and the owner's language. While open, the app re-registered its
+notification token hundreds of times a minute and put it back after sign-out; it now registers
+once, and sign-out leaves no token on the server. A slow start no longer signs the owner out,
+chip labels no longer lose their last word, and the phone number reads right in Arabic.
+
+**Screen sweep.** 359 screenshots of the staff dashboard and the owner web app on staging, at
+phone, tablet and desktop width, in English and Arabic: no page scrolls sideways, no console
+errors, and the owner's figures match the staff reports. Ten layout issues were fixed and
+checked again on staging (chips breaking mid-word, a cut-off date button, the minus sign in
+Arabic, hidden table columns on tablets, an inner scroll box for cheques on phones, column
+headers, raw codes in the audit log, a long dropdown, and the web app's width on desktop). A
+bulk dialog no longer sends an empty request when its list changes; this was also the one
+flaky end-to-end test.
+
+تم اختبار التطبيق على جهاز أندرويد وإصلاح ما ظهر: رابط التحميل يقدم النسخة الصحيحة، والإشعارات تصل الآن
+بلغة المالك، وتسجيل الخروج يوقفها، ولم يعد التطبيق يرسل طلبات متكررة إلى الخادم. وتمت مراجعة كل شاشات لوحة
+التحكم وتطبيق الملاك على الجوال والجهاز اللوحي والكمبيوتر بالعربية والإنجليزية وإصلاح عشر ملاحظات في التصميم.
