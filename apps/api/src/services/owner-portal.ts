@@ -230,11 +230,11 @@ function withShare<T extends { grossAmountFils: number | null; shareBp: number }
 
 export async function ownerCheques(db: Dbx, ownerId: string, q: OwnerChequeQuery) {
   const cursor = decodeCursor(q.cursor);
-  // With a date range (the period statement) each cheque is matched to the ownership valid on its
-  // due date, with the share of that day, as the summary counts it: a unit bought mid-period shows
-  // the buyer the cheques after the sale and the seller those before. Without one, the list is the
-  // owner's current units, as before.
-  const byDueDate = q.from !== undefined || q.to !== undefined;
+  // With a date range or a month (the period statement, the month statement in Settings) each
+  // cheque is matched to the ownership valid on its due date, with the share of that day, as the
+  // summary counts it: a unit bought mid-period shows the buyer the cheques after the sale and the
+  // seller those before. Without one, the list is the owner's current units, as before.
+  const byDueDate = q.month !== undefined || q.from !== undefined || q.to !== undefined;
   const conditions: (SQL | undefined)[] = [
     eq(unitOwnerships.ownerId, ownerId),
     byDueDate ? ownershipOnChequeDueDate() : isNull(unitOwnerships.toDate),
