@@ -11,7 +11,7 @@ import { useThreads } from '@/lib/message-queries';
 import { useMessageText } from '@/lib/message-text';
 import { lastPushState, notificationsEnabled, setNotifications, type PushState } from '@/lib/push';
 import { useDevices, useRequestDeletion, useRevokeOtherDevices, useSetLang } from '@/lib/queries';
-import { periodLabel, shareStatement } from '@/lib/statement';
+import { closeStatementTab, openStatementTab, periodLabel, shareStatement } from '@/lib/statement';
 import { THEME_NAMES } from '@vamar/tokens';
 import { useTheme, useThemeChoice } from '@/lib/theme';
 import type { ChequeItem, Page } from '@/lib/types';
@@ -53,6 +53,8 @@ export default function SettingsScreen() {
 
   /** This month's cheques; the yearly statement has its own picker below. */
   async function monthStatement() {
+    // Before anything is awaited: on the web the statement's tab must open during the tap.
+    const tab = openStatementTab();
     setBusyStatement(true);
     setStatementError(false);
     try {
@@ -61,14 +63,18 @@ export default function SettingsScreen() {
         `/api/owner/cheques?month=${today.slice(0, 7)}&limit=100`,
       );
       const ownerName = auth.owner ? (lang === 'ar' ? auth.owner.nameAr : auth.owner.nameEn) : '';
-      await shareStatement({
-        ownerName,
-        periodLabel: periodLabel('month', today, lang),
-        cheques: page.items,
-        lang,
-        generatedOn: today,
-      });
+      await shareStatement(
+        {
+          ownerName,
+          periodLabel: periodLabel('month', today, lang),
+          cheques: page.items,
+          lang,
+          generatedOn: today,
+        },
+        tab,
+      );
     } catch {
+      closeStatementTab(tab);
       setStatementError(true);
     } finally {
       setBusyStatement(false);

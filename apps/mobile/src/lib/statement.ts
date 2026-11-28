@@ -23,7 +23,21 @@ async function fontBase64(): Promise<string> {
   return fontCache;
 }
 
-export async function shareStatement(input: StatementInput): Promise<void> {
+/**
+ * The web app's tab for the statement, opened during the tap (statement.web.ts). The phone shares
+ * a PDF instead, so there is no tab here.
+ */
+export type StatementTab = null;
+
+export function openStatementTab(): StatementTab {
+  return null;
+}
+
+export function closeStatementTab(_tab: StatementTab): void {
+  // nothing was opened
+}
+
+export async function shareStatement(input: StatementInput, _tab?: StatementTab): Promise<void> {
   await sharePeriodStatementHtml((fontSrc) => statementHtml(input, fontSrc), input.periodLabel);
 }
 
@@ -31,6 +45,7 @@ export async function shareStatement(input: StatementInput): Promise<void> {
 export async function sharePeriodStatementHtml(
   html: (fontSrc: string) => string,
   label: string,
+  _tab?: StatementTab,
 ): Promise<void> {
   const { uri } = await Print.printToFileAsync({
     html: html(`url(data:font/ttf;base64,${await fontBase64()}) format('truetype')`),

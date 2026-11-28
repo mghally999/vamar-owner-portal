@@ -25,7 +25,12 @@ import { CHEQUE_STATUS_LABEL, DISPUTE_STATUS_LABEL } from './shared';
 import { qs, request } from './api';
 import { messages, type MessageKey } from './messages';
 import type { PeriodQuery } from './period';
-import { sharePeriodStatementHtml } from './statement';
+import {
+  closeStatementTab,
+  openStatementTab,
+  sharePeriodStatementHtml,
+  type StatementTab,
+} from './statement';
 import type { ChequeItem, DisputeItem, ExpenseItem, Page, Summary, SummaryBucket } from './types';
 
 export interface PeriodStatementInput {
@@ -239,7 +244,22 @@ export async function shareStatementForPeriod(input: {
   summary: Summary;
   beforeFeeLabel?: boolean;
   monthly?: boolean;
+  /** Opened by the caller during the tap; otherwise opened here, before anything is awaited. */
+  tab?: StatementTab;
 }): Promise<void> {
+  const tab = input.tab === undefined ? openStatementTab() : input.tab;
+  try {
+    await loadAndShare(input, tab);
+  } catch (e) {
+    closeStatementTab(tab);
+    throw e;
+  }
+}
+
+async function loadAndShare(
+  input: Parameters<typeof shareStatementForPeriod>[0],
+  tab: StatementTab,
+): Promise<void> {
   const [cheques, expenses, disputes] = await Promise.all([
     fetchAllPages('/api/owner/cheques', {
       from: input.period.from,
@@ -265,7 +285,7 @@ export async function shareStatementForPeriod(input: {
       },
       fontSrc,
     );
-  await sharePeriodStatementHtml(html, formatPeriod(input.period, input.lang));
+  await sharePeriodStatementHtml(html, formatPeriod(input.period, input.lang), tab);
 }
 
 /**
@@ -280,7 +300,15 @@ export async function shareYearStatement(input: {
 }): Promise<void> {
   const period = yearPeriod(input.year);
   const query: PeriodQuery = { from: period.from, to: period.to };
-  const summary = await request<Summary>(`/api/owner/summary${qs(query)}`);
+  // Before the summary is awaited: on the web the tab must open during the tap.
+  const tab = openStatementTab();
+  let summary: Summary;
+  try {
+    summary = await request<Summary>(`/api/owner/summary${qs(query)}`);
+  } catch (e) {
+    closeStatementTab(tab);
+    throw e;
+  }
   await shareStatementForPeriod({
     ownerName: input.ownerName,
     lang: input.lang,
@@ -289,5 +317,6 @@ export async function shareYearStatement(input: {
     summary,
     beforeFeeLabel: input.beforeFeeLabel ?? true,
     monthly: true,
+    tab,
   });
 }
