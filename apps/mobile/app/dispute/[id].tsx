@@ -26,7 +26,7 @@ export default function DisputeDetailScreen() {
   const { t: tr, pick, lang, date } = useI18n();
   const q = useDispute(id);
   const d = q.data;
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
 
   return (
     <ScrollView contentContainerStyle={layout.screen}>

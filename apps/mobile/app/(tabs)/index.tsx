@@ -174,7 +174,7 @@ export default function HomeScreen() {
         yearStatement
       />
 
-      {statementLink && d && !q.isError ? (
+      {statementLink && d ? (
         <Card
           testID="statement-link"
           style={{ padding: 16, gap: 10, borderColor: t.colors.primary }}
@@ -193,7 +193,7 @@ export default function HomeScreen() {
         </Card>
       ) : null}
 
-      {q.isError ? (
+      {q.isError && !d ? (
         <ErrorState onRetry={() => void q.refetch()} />
       ) : (
         <>

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import ChequeDetailScreen from '../../../app/cheque/[id]';
 import DisputeDetailScreen from '../../../app/dispute/[id]';
 import UnitDetailScreen from '../../../app/unit/[id]';
@@ -75,6 +75,22 @@ describe('Cheque detail', () => {
     mockApi({ 'GET /api/owner/cheques/chq-1': { body: chequeDetail() } });
     await fireEvent.press(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('AED 25,000')).toBeTruthy();
+  });
+});
+
+describe('a detail screen whose reload fails', () => {
+  it('keeps what it showed instead of an error', async () => {
+    routeState.params = { id: 'chq-1' };
+    mockApi({ 'GET /api/owner/cheques/chq-1': { body: chequeDetail() } });
+    const { client } = await renderApp(<ChequeDetailScreen />, { signedIn: false });
+    expect(await screen.findByText('AED 25,000')).toBeTruthy();
+    mockApi({ 'GET /api/owner/cheques/chq-1': { status: 500, body: {} } });
+    await act(() => client.refetchQueries({ queryKey: ['cheque', 'chq-1'] }));
+    expect(client.getQueryState(['cheque', 'chq-1'])?.status).toBe('error');
+    // React Query tells the screen on its next tick.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.getByText('AED 25,000')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 });
 

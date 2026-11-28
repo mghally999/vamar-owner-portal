@@ -35,7 +35,7 @@ export default function ExpenseDetailScreen() {
   const q = useExpense(id);
   const e = q.data;
   const [zoom, setZoom] = useState<string | null>(null);
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
 
   const rows: [string, React.ReactNode][] = e
     ? [

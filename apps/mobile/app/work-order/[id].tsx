@@ -30,7 +30,7 @@ export default function WorkOrderDetailScreen() {
   const { t: tr, pick, date, lang } = useI18n();
   const q = useWorkOrder(id);
   const w = q.data;
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
 
   const rows: [string, string][] = w
     ? [

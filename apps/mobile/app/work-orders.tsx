@@ -23,7 +23,7 @@ export default function WorkOrdersScreen() {
       </View>
     );
   }
-  if (q.isError) {
+  if (q.isError && !q.data) {
     return (
       <View style={{ padding: 16 }}>
         <ErrorState onRetry={() => void q.refetch()} />

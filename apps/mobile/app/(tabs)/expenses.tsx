@@ -202,7 +202,7 @@ export default function ExpensesScreen() {
             <Skeleton height={88} radius={12} />
           </View>
         </ScrollView>
-      ) : q.isError ? (
+      ) : q.isError && !q.data ? (
         <ScrollView>
           {header}
           <View style={{ padding: 16 }}>

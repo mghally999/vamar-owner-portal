@@ -185,6 +185,24 @@ describe('Cheques', () => {
     expect(screen.queryByText('5 Oct 2026')).toBeNull();
   });
 
+  it('keeps the list on screen when a reload or the next page fails', async () => {
+    mockApi({ 'GET /api/owner/cheques': { body: { items: page, nextCursor: 'p2' } } });
+    await renderApp(<ChequesScreen />);
+    await screen.findByText('5 Oct 2026');
+    mockApi({ 'GET /api/owner/cheques': { status: 500, body: {} } });
+    await fireEvent(screen.getByText('5 Oct 2026'), 'endReached');
+    await waitFor(() => {
+      expect(sent('GET /api/owner/cheques').at(-1)?.query.get('cursor')).toBe('p2');
+    });
+    await pullToRefresh();
+    await waitFor(() => {
+      expect(sent('GET /api/owner/cheques').at(-1)?.query.get('cursor')).toBeNull();
+    });
+    expect(screen.getByText('5 Oct 2026')).toBeTruthy();
+    expect(screen.getByText('Oasis Tower 1204 · Sara Ali')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+
   it('shows placeholders while loading', async () => {
     mockApi({ 'GET /api/owner/cheques': () => new Promise(() => undefined) });
     await renderApp(<ChequesScreen />);

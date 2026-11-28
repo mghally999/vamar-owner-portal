@@ -33,7 +33,7 @@ export default function ThreadScreen() {
   const scroll = useRef<ScrollView>(null);
   const shownLast = useRef<string | undefined>(undefined);
 
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
 
   return (
     <ScrollView

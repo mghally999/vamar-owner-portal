@@ -201,7 +201,7 @@ export default function ChequesScreen() {
           <Skeleton height={76} radius={12} />
           <Skeleton height={76} radius={12} />
         </View>
-      ) : q.isError ? (
+      ) : q.isError && !q.data ? (
         <View style={{ padding: 16 }}>
           <ErrorState onRetry={() => void q.refetch()} />
         </View>

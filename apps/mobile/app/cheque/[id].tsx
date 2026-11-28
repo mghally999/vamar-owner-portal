@@ -28,7 +28,7 @@ export default function ChequeDetailScreen() {
   const q = useCheque(id);
   const c = q.data;
 
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
 
   return (
     <ScrollView contentContainerStyle={layout.screen}>

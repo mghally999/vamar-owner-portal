@@ -40,7 +40,7 @@ export default function ApprovalScreen() {
   // reason it went away must stay on screen.
   const answer = useAnswerApproval(id);
   const alreadyAnswered = answer.isError && isAlreadyAnswered(answer.error);
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
 
   return (
     <ScrollView contentContainerStyle={layout.screen} keyboardShouldPersistTaps="handled">

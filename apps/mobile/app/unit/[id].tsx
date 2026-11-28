@@ -67,7 +67,7 @@ export default function UnitDetailScreen() {
     () => timeline.data?.pages.flatMap((p) => p.items) ?? [],
     [timeline.data],
   );
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
 
   const status: UnitStatus | null = u
     ? u.occupied
@@ -252,7 +252,7 @@ export default function UnitDetailScreen() {
         </ScrollView>
         {timeline.isPending ? (
           <Skeleton height={140} radius={12} />
-        ) : timeline.isError ? (
+        ) : timeline.isError && !timeline.data ? (
           <ErrorState onRetry={() => void timeline.refetch()} />
         ) : entries.length === 0 ? (
           <EmptyState title={tr('unit_history_empty')} />

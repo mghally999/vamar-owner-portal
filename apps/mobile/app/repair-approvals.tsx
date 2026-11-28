@@ -19,7 +19,7 @@ export default function ApprovalsScreen() {
         <Skeleton height={96} radius={12} />
       </View>
     );
-  if (q.isError)
+  if (q.isError && !q.data)
     return (
       <View style={{ padding: 16 }}>
         <ErrorState onRetry={() => void q.refetch()} />

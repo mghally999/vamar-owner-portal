@@ -50,7 +50,7 @@ export default function PropertiesScreen() {
     }
     if (units.data?.truncated) out.push({ kind: 'truncated' });
     // The buildings came but their units did not: say so instead of showing empty buildings.
-    if (units.isError) out.push({ kind: 'unitsError' });
+    if (units.isError && !units.data) out.push({ kind: 'unitsError' });
     return out;
   }, [buildings.data, units.data, units.isError]);
 
@@ -62,7 +62,7 @@ export default function PropertiesScreen() {
       </View>
     );
   }
-  if (buildings.isError) {
+  if (buildings.isError && !buildings.data) {
     return (
       <View style={{ padding: 16 }}>
         <ErrorState onRetry={() => void buildings.refetch()} />
