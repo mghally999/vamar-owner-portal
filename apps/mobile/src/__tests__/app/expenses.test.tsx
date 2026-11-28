@@ -274,6 +274,36 @@ describe('Expenses tab filters and amounts', () => {
     ).toMatchObject({ selected: true });
   });
 
+  it('totals the chosen property, and says the total covers every category while one is chosen', async () => {
+    mockApi({
+      'GET /api/owner/summary': (req) =>
+        req.query.get('buildingId') === 'bld-2'
+          ? {
+              body: summary({
+                expenses: {
+                  fixedFils: 100_000,
+                  variableFils: 23_400,
+                  totalFils: 123_400,
+                  count: 1,
+                  projectedFixedFils: 0,
+                },
+              }),
+            }
+          : { body: summary() },
+    });
+    await renderApp(<ExpensesScreen />);
+    await screen.findByText('Lift 2 repair');
+    expect(screen.getByText('7,500')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Al Nada Villa' }));
+    expect(await screen.findByText('1,234')).toBeTruthy();
+    const summaries = sent('GET /api/owner/summary');
+    expect(summaries[summaries.length - 1]?.query.get('buildingId')).toBe('bld-2');
+    expect(screen.getByText('Total for the period')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Plumbing' }));
+    expect(await screen.findByText('Total for the period, all categories')).toBeTruthy();
+    expect(screen.queryByText('Total for the period')).toBeNull();
+  });
+
   it('shows a shared cost and its VAT to the fils, as every other amount', async () => {
     mockApi({
       'GET /api/owner/expenses': {

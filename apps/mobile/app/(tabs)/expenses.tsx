@@ -34,7 +34,9 @@ export default function ExpensesScreen() {
   const [buildingId, setBuildingId] = useState<string | undefined>();
   const [categoryId, setCategoryId] = useState<string | undefined>();
   const buildings = useBuildings();
-  const summary = useSummary(query);
+  // The total follows the property filter; the API has no category total, so while a category is
+  // chosen the card says it covers every category instead of passing for the category's total.
+  const summary = useSummary(query, { buildingId });
   const q = useExpenses({
     ...query,
     buildingId,
@@ -80,7 +82,7 @@ export default function ExpensesScreen() {
       <PeriodSwitcher value={selection} onChange={setSelection} weekStart={settings?.weekStart} />
       <Card style={{ padding: 16, gap: 8 }}>
         <Text variant="caption" color="soft">
-          {tr('expenses_total')}
+          {tr(categoryId === undefined ? 'expenses_total' : 'expenses_total_allCategories')}
         </Text>
         {s ? (
           <Amount
