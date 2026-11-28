@@ -461,6 +461,23 @@ const ownerDisputeSelect = {
   chequeNos: chequeNosSql,
 };
 
+/**
+ * The owner's share of the case's unit: the current ownership that puts the case in their scope
+ * (disputeInOwnerScope). The claimed amount and the linked cheques are shown at this share.
+ */
+const disputeShareBp = (ownerId: string) =>
+  sql<number>`(select uo.share_bp from ${unitOwnerships} uo where uo.unit_id = ${disputes.unitId} and uo.owner_id = ${ownerId} and uo.to_date is null limit 1)::int`;
+
+const shareOf = (amountFils: number | null, shareBp: number) =>
+  amountFils === null ? null : ownerShareAmount(amountFils, shareBp);
+
+function disputeWithShare<T extends { amountClaimedFils: number | null; shareBp: number }>(
+  row: T,
+) {
+  const { shareBp, ...rest } = row;
+  return { ...rest, amountClaimedFils: shareOf(row.amountClaimedFils, shareBp) };
+}
+
 /** Newest first; the cursor keeps microseconds (sortedKeyset). */
 const OWNER_DISPUTE_ORDER = defineSort({
   columns: { openedAt: { expr: disputes.openedAt, kind: 'instant' } },
@@ -477,7 +494,7 @@ export async function ownerDisputes(
   const keyset = sortedKeyset(OWNER_DISPUTE_ORDER, OWNER_DISPUTE_ORDER.default, q.cursor);
   const conditions: (SQL | undefined)[] = [disputeInOwnerScope(db, ownerId), keyset.after];
   const rows = await db
-    .select({ ...ownerDisputeSelect, sortKey: keyset.sortKey })
+    .select({ ...ownerDisputeSelect, shareBp: disputeShareBp(ownerId), sortKey: keyset.sortKey })
     .from(disputes)
     .innerJoin(units, eq(units.id, disputes.unitId))
     .innerJoin(buildings, eq(buildings.id, units.buildingId))
@@ -485,24 +502,29 @@ export async function ownerDisputes(
     .where(and(...conditions))
     .orderBy(...keyset.orderBy)
     .limit(q.limit + 1);
-  return keyset.page(rows, q.limit);
+  const p = keyset.page(rows, q.limit);
+  return { items: p.items.map(disputeWithShare), nextCursor: p.nextCursor };
 }
 
 export async function ownerDisputeDetail(db: Dbx, ownerId: string, disputeId: string) {
-  const [dispute] = await db
-    .select(ownerDisputeSelect)
+  const [row] = await db
+    .select({ ...ownerDisputeSelect, shareBp: disputeShareBp(ownerId) })
     .from(disputes)
     .innerJoin(units, eq(units.id, disputes.unitId))
     .innerJoin(buildings, eq(buildings.id, units.buildingId))
     .leftJoin(tenants, eq(tenants.id, disputes.tenantId))
     .where(and(eq(disputes.id, disputeId), disputeInOwnerScope(db, ownerId)));
-  if (!dispute) throw notFound('Dispute');
+  if (!row) throw notFound('Dispute');
+  const dispute = disputeWithShare(row);
   const updates = await db
     .select({ id: disputeUpdates.id, note: disputeUpdates.note, at: disputeUpdates.at })
     .from(disputeUpdates)
     .where(and(eq(disputeUpdates.disputeId, disputeId), eq(disputeUpdates.visibleToOwner, true)))
     .orderBy(desc(disputeUpdates.at));
-  const linkedCheques = await disputeChequeRows(db, disputeId);
+  const linkedCheques = (await disputeChequeRows(db, disputeId)).map((c) => ({
+    ...c,
+    amountFils: shareOf(c.amountFils, row.shareBp),
+  }));
   return { ...dispute, updates, cheques: linkedCheques };
 }
 
