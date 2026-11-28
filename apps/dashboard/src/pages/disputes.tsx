@@ -42,6 +42,12 @@ import { DatePicker } from '@/ui/date-picker';
 import { useHolidaySet } from '@/lib/queries-v2';
 import { FilterChip, useDropSearch } from '@/ui/filter-chip';
 
+/**
+ * Between 768 and 1024 px the cheque numbers and tenant make way, so the amount, hearing and
+ * status fit the card (the status chip no longer wraps, and was cut off at 820 px).
+ */
+const TABLET_HIDDEN = 'md:max-lg:hidden';
+
 /** Kept in the URL with the hearing window the calendar links with. */
 const FILTERS = { status: '', search: '' };
 
@@ -141,14 +147,18 @@ export function DisputesPage() {
         />
       ) : (
         <Card className="overflow-x-auto">
-          <ResponsiveTable className="w-full min-w-[800px] text-[15px]">
+          <ResponsiveTable className="w-full text-[15px] lg:min-w-[800px]">
             <thead>
               <tr className="row-line text-[13px] text-ink-soft">
                 <th className="px-4 py-2 text-start font-medium">{t('dispute_case')}</th>
-                <th className="px-4 py-2 text-start font-medium">{tv2('disputes_chequeNos')}</th>
+                <th className={`px-4 py-2 text-start font-medium ${TABLET_HIDDEN}`}>
+                  {tv2('disputes_chequeNos')}
+                </th>
                 <th className="px-4 py-2 text-start font-medium">{t('unit')}</th>
                 <th className="px-4 py-2 text-start font-medium">{t('dispute_type')}</th>
-                <th className="px-4 py-2 text-start font-medium">{t('tenant')}</th>
+                <th className={`px-4 py-2 text-start font-medium ${TABLET_HIDDEN}`}>
+                  {t('tenant')}
+                </th>
                 <th className="px-4 py-2 text-end font-medium">{t('dispute_claimed')}</th>
                 <th className="px-4 py-2 text-start font-medium">{t('dispute_hearing')}</th>
                 <th className="px-4 py-2 text-start font-medium">{t('status')}</th>
@@ -173,14 +183,16 @@ export function DisputesPage() {
                       {d.caseNo}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 tnum" dir="ltr">
+                  <td className={`px-4 py-3 tnum ${TABLET_HIDDEN}`} dir="ltr">
                     {d.chequeNos.length === 0 ? '—' : d.chequeNos.join(', ')}
                   </td>
                   <td className="px-4 py-3">
                     {pick(d.buildingNameAr, d.buildingNameEn)} · {d.unitNo}
                   </td>
                   <td className="px-4 py-3">{DISPUTE_TYPE_LABEL[d.type][lang]}</td>
-                  <td className="px-4 py-3 text-ink-soft">{d.tenantName ?? '—'}</td>
+                  <td className={`px-4 py-3 text-ink-soft ${TABLET_HIDDEN}`}>
+                    {d.tenantName ?? '—'}
+                  </td>
                   <td className="px-4 py-3 text-end">
                     <Money fils={d.amountClaimedFils} />
                   </td>

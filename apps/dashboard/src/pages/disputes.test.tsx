@@ -65,6 +65,12 @@ describe('DisputesPage', () => {
     expect(within(second).getByText('Eviction')).toBeTruthy();
     expect(within(second).getByText('Hearing scheduled')).toBeTruthy();
     expect(within(second).getAllByText('—')).toHaveLength(4);
+    // Between 768 and 1024 px cheque numbers and tenant make way so the status chip fits.
+    expect(row.closest('table')?.className.split(' ')).toContain('lg:min-w-[800px]');
+    for (const name of ['Cheque no.', 'Tenant']) {
+      expect(screen.getByRole('columnheader', { name }).className).toContain('md:max-lg:hidden');
+    }
+    expect(screen.getByRole('columnheader', { name: 'Status' }).className).not.toContain('hidden');
 
     await user.hover(link);
     await vi.waitFor(() => {
