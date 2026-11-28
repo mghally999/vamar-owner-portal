@@ -17,6 +17,7 @@ const en = {
   otp_verify: 'Verify',
   otp_wrong: 'The code is not correct. Try again.',
   otp_resend: 'Send a new code',
+  otp_resent: 'We sent a new code.',
   otp_change: 'Change number',
   notreg_title: 'This number is not registered',
   notreg_body:
@@ -376,6 +377,7 @@ const ar: Record<MessageKey, string> = {
   otp_verify: 'تحقق',
   otp_wrong: 'الرمز غير صحيح. حاول مرة أخرى.',
   otp_resend: 'إرسال رمز جديد',
+  otp_resent: 'أرسلنا رمزاً جديداً.',
   otp_change: 'تغيير الرقم',
   notreg_title: 'هذا الرقم غير مسجّل',
   notreg_body:

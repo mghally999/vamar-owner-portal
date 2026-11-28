@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountDisabledError, NotRegisteredError, useAuth, WrongCodeError } from '@/lib/auth';
@@ -8,6 +8,9 @@ import { useI18n } from '@/lib/i18n';
 import { goBackOr } from '@/lib/navigation';
 import { fonts, useTheme } from '@/lib/theme';
 import { Button, Text } from '@/ui';
+
+/** How long "Send a new code" rests after a code was sent, so a double tap sends one SMS. */
+const RESEND_COOLDOWN_MS = 30_000;
 
 export default function OtpScreen() {
   const t = useTheme();
@@ -20,6 +23,16 @@ export default function OtpScreen() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [coolingDown, setCoolingDown] = useState(false);
+  const cooldown = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (cooldown.current) clearTimeout(cooldown.current);
+    },
+    [],
+  );
 
   // Without the number there is no code to verify (the sent code does not survive a reload), so
   // the owner starts again from the number.
@@ -27,10 +40,32 @@ export default function OtpScreen() {
     if (!phone) router.replace('/(auth)');
   }, [phone, router]);
 
+  async function resend() {
+    if (!phone || resending || coolingDown) return;
+    setResending(true);
+    setError(null);
+    setResent(false);
+    try {
+      await auth.sendCode(phone);
+      setCode('');
+      setResent(true);
+      setCoolingDown(true);
+      cooldown.current = setTimeout(() => {
+        setCoolingDown(false);
+      }, RESEND_COOLDOWN_MS);
+    } catch (e) {
+      if (__DEV__) console.warn('[otp] resend failed', e);
+      setError(tr('phone_sendFailed'));
+    } finally {
+      setResending(false);
+    }
+  }
+
   async function verify(value: string) {
     if (!/^\d{6}$/.test(value)) return;
     setBusy(true);
     setError(null);
+    setResent(false);
     try {
       await auth.verifyCode(value);
     } catch (e) {
@@ -107,6 +142,10 @@ export default function OtpScreen() {
         <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
           {error}
         </Text>
+      ) : resent ? (
+        <Text variant="caption" color="soft" accessibilityLiveRegion="polite">
+          {tr('otp_resent')}
+        </Text>
       ) : null}
       <Button
         title={tr('otp_verify')}
@@ -126,9 +165,9 @@ export default function OtpScreen() {
         <Button
           title={tr('otp_resend')}
           variant="ghost"
-          onPress={() => {
-            if (phone) void auth.sendCode(phone);
-          }}
+          loading={resending}
+          disabled={coolingDown}
+          onPress={() => void resend()}
         />
       </View>
     </KeyboardAvoidingView>

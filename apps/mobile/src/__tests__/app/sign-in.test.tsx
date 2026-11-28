@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking, Text } from 'react-native';
 import PhoneScreen from '../../../app/(auth)/index';
 import NotRegisteredScreen from '../../../app/(auth)/not-registered';
@@ -226,6 +226,47 @@ describe('Verification code', () => {
     await open();
     await fireEvent.press(screen.getByRole('button', { name: 'Change number' }));
     expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  describe('sending a new code', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+    const resend = () => screen.getByRole('button', { name: 'Send a new code' });
+
+    it('says a new code was sent, and rests the button for 30 seconds', async () => {
+      await open();
+      expect(await screen.findByText('We sent a new code.')).toBeTruthy();
+      expect(resend().props.accessibilityState).toMatchObject({ disabled: true });
+      await fireEvent.press(resend());
+      expect(firebaseAuth.signInWithPhoneNumber).toHaveBeenCalledTimes(1);
+      await act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+      expect(resend().props.accessibilityState).toMatchObject({ disabled: false });
+      await fireEvent.press(resend());
+      await waitFor(() => {
+        expect(firebaseAuth.signInWithPhoneNumber).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it('says when a new code could not be sent', async () => {
+      await open();
+      await act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+      firebaseAuth.signInWithPhoneNumber.mockRejectedValueOnce(new Error('auth/too-many-requests'));
+      await fireEvent.press(resend());
+      expect(
+        await screen.findByText(
+          'We could not send the code to this number. Check the number and try again.',
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByText('We sent a new code.')).toBeNull();
+    });
   });
 
   it('does not resend without a number', async () => {
