@@ -13,7 +13,7 @@ import { getItem, setItem } from '@/lib/storage';
 import { fetchMock, mockApi, offline, sent } from '@/test/api';
 import { owner } from '@/test/fixtures';
 import { confirmation, localAuth, notifications } from '@/test/native';
-import { seedSession } from '@/test/render';
+import { renderApp, seedSession } from '@/test/render';
 
 let auth: AuthState | undefined;
 
@@ -392,6 +392,22 @@ describe('biometric lock', () => {
       expect(await current().unlock()).toBe(true);
     });
     expect(screen.getByText(/ open /)).toBeTruthy();
+  });
+
+  it('asks for the face or fingerprint in the owner language, with a real cancel label', async () => {
+    await setItem('biometrics', '1');
+    await renderApp(<Probe />, { lang: 'ar' });
+    await screen.findByText(/ locked /);
+    await act(async () => {
+      await current().unlock();
+    });
+    expect(localAuth.authenticateAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ promptMessage: 'افتح فامار', cancelLabel: 'إلغاء' }),
+    );
+    await act(() => current().setBiometrics(true));
+    expect(localAuth.authenticateAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ promptMessage: 'افتح فامار', cancelLabel: 'إلغاء' }),
+    );
   });
 
   it('turns the lock on only after the owner proves it works, and off without a check', async () => {

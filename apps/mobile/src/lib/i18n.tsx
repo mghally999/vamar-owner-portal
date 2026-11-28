@@ -123,6 +123,11 @@ export function LangProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/** For a provider that may render outside LangProvider (its own tests): null there. */
+export function useI18nIfAny(): I18n | null {
+  return useContext(Ctx);
+}
+
 export function useI18n(): I18n {
   const v = useContext(Ctx);
   if (!v) throw new Error('useI18n outside LangProvider');

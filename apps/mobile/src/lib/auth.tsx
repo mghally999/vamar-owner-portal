@@ -20,6 +20,8 @@ import {
   type RefreshOutcome,
 } from './api';
 import { confirmCode, startPhoneSignIn, type Confirmation } from './firebase';
+import { useI18nIfAny } from './i18n';
+import { messages } from './messages';
 import { forgetPushToken, registerForPush } from './push';
 import { endServerSession } from './sign-out';
 import { deviceId, getItem, setItem } from './storage';
@@ -74,6 +76,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // after a failed exchange (server or network) does not ask Firebase again and fail.
   const idToken = useRef<string | null>(null);
   const backgroundedAt = useRef<number | null>(null);
+  // The face or fingerprint prompt in the owner's language; the callbacks read the latest.
+  const i18n = useI18nIfAny();
+  const bioPrompt = useRef({ promptMessage: '', cancelLabel: '' });
+  bioPrompt.current = {
+    promptMessage: i18n ? i18n.t('bio_prompt') : messages.en.bio_prompt,
+    cancelLabel: i18n ? i18n.t('cancel') : messages.en.cancel,
+  };
 
   // Resume the session from the stored refresh token.
   useEffect(() => {
@@ -222,10 +231,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const unlock = useCallback(async () => {
     const r = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Vamar',
+      ...bioPrompt.current,
       fallbackLabel: '',
       disableDeviceFallback: false,
-      cancelLabel: ' ',
     });
     if (r.success) setLocked(false);
     return r.success;
@@ -233,7 +241,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const setBiometrics = useCallback(async (on: boolean) => {
     if (on) {
-      const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Vamar' });
+      const r = await LocalAuthentication.authenticateAsync({ ...bioPrompt.current });
       if (!r.success) return;
     }
     await setItem('biometrics', on ? '1' : null);
