@@ -151,6 +151,19 @@ describe('Expenses tab', () => {
     expect(await screen.findByText('Lift 2 repair')).toBeTruthy();
   });
 
+  it('says when the total cannot be loaded and loads it again', async () => {
+    mockApi({ 'GET /api/owner/summary': { status: 500, body: {} } });
+    await renderApp(<ExpensesScreen />);
+    expect(await screen.findByText('Lift 2 repair')).toBeTruthy();
+    expect(
+      await screen.findByText('Something went wrong. Pull to refresh or try again.'),
+    ).toBeTruthy();
+    mockApi({ 'GET /api/owner/summary': { body: summary() } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('7,500')).toBeTruthy();
+    expect(screen.queryByText('Something went wrong. Pull to refresh or try again.')).toBeNull();
+  });
+
   it('reads in Arabic', async () => {
     await renderApp(<ExpensesScreen />, { lang: 'ar' });
     expect(await screen.findByText('إصلاح المصعد رقم 2')).toBeTruthy();

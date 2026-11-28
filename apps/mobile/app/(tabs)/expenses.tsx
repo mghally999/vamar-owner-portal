@@ -7,7 +7,18 @@ import { useI18n } from '@/lib/i18n';
 import { usePeriod } from '@/lib/period';
 import { useBuildings, useExpenses, useMe, useSummary } from '@/lib/queries';
 import type { ExpenseItem } from '@/lib/types';
-import { Amount, Card, Chip, EmptyState, ErrorState, Money, Row, Skeleton, Text } from '@/ui';
+import {
+  Amount,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  ErrorState,
+  Money,
+  Row,
+  Skeleton,
+  Text,
+} from '@/ui';
 import { PeriodSwitcher } from '@/ui/period-switcher';
 import { FilterChip, FilterChipRow } from '@/ui/filter-chip';
 import { Segmented } from '@/ui/segmented';
@@ -95,6 +106,17 @@ export default function ExpensesScreen() {
             }
             size="title"
           />
+        ) : summary.isError ? (
+          <View style={{ gap: 8, alignItems: 'flex-start' }}>
+            <Text variant="caption" color="danger">
+              {tr('error_generic')}
+            </Text>
+            <Button
+              title={tr('retry')}
+              variant="secondary"
+              onPress={() => void summary.refetch()}
+            />
+          </View>
         ) : (
           <Skeleton width={160} height={30} />
         )}
