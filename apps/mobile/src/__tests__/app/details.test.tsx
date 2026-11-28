@@ -163,6 +163,39 @@ describe('Unit detail', () => {
     });
   });
 
+  it('names the type of an opened case in words, in both languages', async () => {
+    const opened = (type: string, id: string) =>
+      timelineEntry({
+        kind: 'dispute',
+        id: `dispute:${id}`,
+        titleAr: 'dispute_opened',
+        titleEn: 'D-2026-0001',
+        detailAr: type,
+        detailEn: '',
+        entityType: 'dispute',
+        entityId: id,
+        amountFils: null,
+        status: 'open',
+      });
+    mockApi({
+      'GET /api/owner/units/unit-1': { body: unitDetail() },
+      'GET /api/owner/units/unit-1/timeline': {
+        body: {
+          items: [opened('rent_arrears', 'dsp-1'), opened('new_kind', 'dsp-2')],
+          nextCursor: null,
+        },
+      },
+    });
+    const first = await renderApp(<UnitDetailScreen />, { signedIn: false });
+    expect(await screen.findByText('Rent arrears')).toBeTruthy();
+    expect(screen.getAllByText('Case opened · D-2026-0001')).toHaveLength(2);
+    expect(screen.queryByText('rent_arrears')).toBeNull();
+    expect(screen.queryByText('new_kind')).toBeNull();
+    await first.unmount();
+    await renderApp(<UnitDetailScreen />, { lang: 'ar', signedIn: false });
+    expect(await screen.findByText('متأخرات إيجار')).toBeTruthy();
+  });
+
   it('shows a vacant unit with its manual status, in Arabic too', async () => {
     mockApi({
       'GET /api/owner/units/unit-1': {

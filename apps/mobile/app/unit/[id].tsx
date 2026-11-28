@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
   CONTRACT_STATUS_LABEL,
+  DISPUTE_TYPE_LABEL,
   sharePct,
   UNIT_STATUS_LABEL,
   type TimelineKind,
@@ -30,6 +31,11 @@ import {
   layout,
 } from '@/ui';
 import { AskVamar } from '@/ui/ask-vamar';
+
+/** The case type an opened case carries in its detail; an unknown one is left out. */
+const disputeTypeLabels = DISPUTE_TYPE_LABEL as Partial<
+  Record<string, Record<'ar' | 'en', string>>
+>;
 
 /** An unknown status (an older API) is shown as it came. */
 const contractLabels = CONTRACT_STATUS_LABEL as Partial<
@@ -341,18 +347,20 @@ function TimelineRow({ entry, last }: { entry: TimelineEntry; last: boolean }) {
   const { t: tr, lang, date } = useI18n();
   const href = hrefOf(entry);
   const detail =
-    entry.kind === 'cheque' ||
-    entry.kind === 'expense' ||
-    entry.kind === 'work_order' ||
-    entry.kind === 'ownership'
-      ? entry.kind === 'ownership'
-        ? `${Number(entry.detailEn) / 100}%`
-        : entry.kind === 'expense'
-          ? entry.detailEn
-          : entry.kind === 'work_order'
+    entry.kind === 'dispute' && entry.titleAr === 'dispute_opened'
+      ? disputeTypeLabels[entry.detailAr]?.[lang]
+      : entry.kind === 'cheque' ||
+          entry.kind === 'expense' ||
+          entry.kind === 'work_order' ||
+          entry.kind === 'ownership'
+        ? entry.kind === 'ownership'
+          ? `${Number(entry.detailEn) / 100}%`
+          : entry.kind === 'expense'
             ? entry.detailEn
-            : entry.detailAr
-      : entry.detailAr;
+            : entry.kind === 'work_order'
+              ? entry.detailEn
+              : entry.detailAr
+        : entry.detailAr;
   const body = (
     <Row style={{ gap: 12, alignItems: 'flex-start' }}>
       <View style={{ alignItems: 'center', width: 12, alignSelf: 'stretch' }}>
