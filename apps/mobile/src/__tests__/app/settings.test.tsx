@@ -53,7 +53,7 @@ describe('Settings', () => {
     expect(await screen.findByText('Pixel 8')).toBeTruthy();
     expect(screen.getByText('This device')).toBeTruthy();
     // A device without a model name is shown by its platform; revoked devices are hidden.
-    expect(screen.getByText('ios')).toBeTruthy();
+    expect(screen.getByText('iPhone')).toBeTruthy();
     expect(screen.queryByText('Old phone')).toBeNull();
     expect(screen.getAllByText('20 Oct 2026')).toHaveLength(2);
     expect(screen.getByText('Vamar Owner Portal · Version 1.4.0')).toBeTruthy();
@@ -64,6 +64,8 @@ describe('Settings', () => {
     await open('ar');
     expect(await screen.findByText('سالم الكعبي')).toBeTruthy();
     expect(screen.getByText(/0\.1\.0/)).toBeTruthy();
+    // The platform of a device without a model name is in Arabic too.
+    expect(await screen.findByText('آيفون')).toBeTruthy();
   });
 
   it('switches the language, tells the API and reloads the app', async () => {

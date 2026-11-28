@@ -116,6 +116,9 @@ const en = {
   props_truncated: 'Showing the first 200 units. Open a building to see the rest.',
   settings_biometrics: 'Face ID / fingerprint lock',
   settings_devices: 'Signed-in devices',
+  device_ios: 'iPhone',
+  device_android: 'Android phone',
+  device_web: 'Web browser',
   settings_devices_body: 'Sign out of every other device.',
   settings_signOutOthers: 'Sign out other devices',
   settings_signOutOthers_failed:
@@ -474,6 +477,9 @@ const ar: Record<MessageKey, string> = {
   props_truncated: 'تظهر أول 200 وحدة. افتح المبنى لرؤية الباقي.',
   settings_biometrics: 'قفل بالوجه أو البصمة',
   settings_devices: 'الأجهزة المسجّلة',
+  device_ios: 'آيفون',
+  device_android: 'هاتف أندرويد',
+  device_web: 'متصفح الويب',
   settings_devices_body: 'تسجيل الخروج من كل الأجهزة الأخرى.',
   settings_signOutOthers: 'تسجيل الخروج من الأجهزة الأخرى',
   settings_signOutOthers_failed:

@@ -14,6 +14,7 @@ import { useDevices, useRequestDeletion, useRevokeOtherDevices, useSetLang } fro
 import { closeStatementTab, openStatementTab, periodLabel, shareStatement } from '@/lib/statement';
 import { THEME_NAMES } from '@vamar/tokens';
 import { useTheme, useThemeChoice } from '@/lib/theme';
+import type { MessageKey } from '@/lib/messages';
 import type { ChequeItem, Page } from '@/lib/types';
 import {
   Button,
@@ -27,6 +28,13 @@ import {
   layout,
 } from '@/ui';
 import { YearStatementPicker } from '@/ui/year-statement';
+
+/** A device without a model name is named by its platform; an unknown one is shown as it came. */
+const PLATFORM_LABEL: Partial<Record<string, MessageKey>> = {
+  ios: 'device_ios',
+  android: 'device_android',
+  web: 'device_web',
+};
 
 export default function SettingsScreen() {
   const t = useTheme();
@@ -43,6 +51,10 @@ export default function SettingsScreen() {
   const [busyStatement, setBusyStatement] = useState(false);
   const [statementError, setStatementError] = useState(false);
   const tm = useMessageText();
+  const platformName = (platform: string) => {
+    const key = PLATFORM_LABEL[platform];
+    return key ? tr(key) : platform;
+  };
   const threads = useThreads();
   const unreadThreads = threads.data?.unreadThreads ?? 0;
 
@@ -235,7 +247,7 @@ export default function SettingsScreen() {
                   {i > 0 ? <Separator /> : null}
                   <Row style={{ justifyContent: 'space-between', minHeight: 56, gap: 12 }}>
                     <View style={{ flex: 1 }}>
-                      <Text numberOfLines={1}>{d.model || d.platform}</Text>
+                      <Text numberOfLines={1}>{d.model || platformName(d.platform)}</Text>
                       {d.current ? (
                         <Text variant="caption" color="soft">
                           {tr('this_device')}
