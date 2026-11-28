@@ -1043,15 +1043,6 @@ export async function voidExpense(
   return { voided, correction: posted };
 }
 
-/** The current owners of the expense's units, for the large-expense push. */
-export async function expenseOwnerIds(db: Dbx, expenseId: string): Promise<string[]> {
-  const rows = await db
-    .select({ ownerId: expenseAllocations.ownerId })
-    .from(expenseAllocations)
-    .where(eq(expenseAllocations.expenseId, expenseId));
-  return [...new Set(rows.map((r) => r.ownerId))];
-}
-
 // Recurring rules ----------------------------------------------------------------------------------
 
 export async function listRules(

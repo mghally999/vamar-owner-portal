@@ -56,7 +56,7 @@ import {
   EXPENSE_SORT,
   VENDOR_SORT,
 } from '../../services/expenses.js';
-import { queueLargeExpenseAlert } from '../../services/notifications.js';
+import { queueLargeExpenseAlert, queueLargeExpenseAlerts } from '../../services/notifications.js';
 import { getSettings } from '../../services/settings.js';
 import { forbidden } from '../../errors.js';
 import { today } from '../../util/today.js';
@@ -215,9 +215,10 @@ export const expensesRoutes = new Hono<AppEnv>()
     const result = await withTx(c, (tx) =>
       bulkExpenseAction(tx, actorFromContext(c, p), body, settings.largeExpenseAlertFils),
     );
-    // The same push a single post sends, only after the transaction has committed.
-    for (const id of result.largeExpenseIds)
-      c.executionCtx.waitUntil(queueLargeExpenseAlert(c.env, id));
+    // The same push a single post sends, only after the transaction has committed: one
+    // background job with one database handle for the whole batch.
+    if (result.largeExpenseIds.length)
+      c.executionCtx.waitUntil(queueLargeExpenseAlerts(c.env, result.largeExpenseIds));
     return c.json({
       updated: result.updated,
       unchanged: result.unchanged,

@@ -163,6 +163,53 @@ describe('post', () => {
     expect(pushed.map((p) => p.entityId)).toEqual([large]);
   });
 
+  it('several large expenses: one background job, one push per expense per owner', async () => {
+    // Al Safa Building has more than one owner (Fatima, and Omar on the shared units).
+    const [safa] = await w.db
+      .select({ id: schema.buildings.id })
+      .from(schema.buildings)
+      .where(eq(schema.buildings.nameEn, 'Al Safa Building'));
+    const large: string[] = [];
+    for (let i = 1; i <= 4; i++)
+      large.push(
+        await draft({
+          buildingId: safa!.id,
+          categoryId: cat('Building staff salaries'),
+          reasonAr: 'رواتب الحارس',
+          reasonEn: `Guard salary ${i}`,
+          invoiceNo: `BULK-LARGE-${i}`,
+          amountFils: 600_000 + i,
+        }),
+      );
+    await w.flush();
+    const res = await bulk({ ids: large, action: 'post' });
+    expect(res.status).toBe(200);
+    expect(res.body.notified).toBe(4);
+    // One alert job for the whole batch (one database handle), however many large expenses it
+    // posts, beside the budget check every expense write starts.
+    expect(w.waitUntilPromises).toHaveLength(2);
+    await w.flush();
+
+    const pushed = await w.db
+      .select({
+        entityId: schema.notificationLog.entityId,
+        ownerId: schema.notificationLog.ownerId,
+      })
+      .from(schema.notificationLog)
+      .where(
+        and(
+          eq(schema.notificationLog.type, 'large_expense'),
+          inArray(schema.notificationLog.entityId, large),
+        ),
+      );
+    for (const id of large) {
+      const owners = [...new Set((await allocations(id)).map((a) => a.ownerId))].sort();
+      expect(owners.length).toBeGreaterThan(1);
+      const got = pushed.filter((p) => p.entityId === id).map((p) => p.ownerId);
+      expect(got.sort()).toEqual(owners);
+    }
+  });
+
   it('all or nothing: an approval-blocked draft, a posted one and a missing id change nothing', async () => {
     const fine = await draft({ invoiceNo: 'BULK-OK-1' });
     const blocked = await draft({

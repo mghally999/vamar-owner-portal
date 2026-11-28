@@ -42,7 +42,6 @@ import { cronDb, rowsOf } from '../db.js';
 import type { Bindings } from '../env.js';
 import { log } from '../util/log.js';
 import { fetchWithRetry, OutboundError } from '../util/outbound.js';
-import { expenseOwnerIds } from './expenses.js';
 import { ownerVisibleCost, workOrderOwnerIds } from './work-orders.js';
 
 const { notificationLog, pushTickets, devices } = schema;
@@ -772,10 +771,22 @@ export async function queueWorkOrderDoneAlert(env: Bindings, workOrderId: string
 
 /** A large expense was posted: every owner with a share hears about it (their share is in the app). */
 export async function queueLargeExpenseAlert(env: Bindings, expenseId: string): Promise<void> {
+  await queueLargeExpenseAlerts(env, [expenseId]);
+}
+
+/**
+ * Large expenses posted together (the bulk post): one background job and one database handle for
+ * all of them, so a batch never opens a connection per expense. Each expense still reaches every
+ * owner with a share, as a single post does.
+ */
+export async function queueLargeExpenseAlerts(env: Bindings, expenseIds: string[]): Promise<void> {
+  const ids = [...new Set(expenseIds)];
+  if (ids.length === 0) return;
   const { db, close } = cronDb(env);
   try {
-    const [row] = await db
+    const rows = await db
       .select({
+        id: schema.expenses.id,
         reasonAr: schema.expenses.reasonAr,
         reasonEn: schema.expenses.reasonEn,
         totalFils: schema.expenses.totalFils,
@@ -787,15 +798,49 @@ export async function queueLargeExpenseAlert(env: Bindings, expenseId: string): 
       .from(schema.expenses)
       .innerJoin(schema.buildings, eq(schema.buildings.id, schema.expenses.buildingId))
       .leftJoin(schema.units, eq(schema.units.id, schema.expenses.unitId))
-      .where(eq(schema.expenses.id, expenseId));
-    if (!row?.visibleToOwner) return;
-    const ownerIds = await expenseOwnerIds(db, expenseId);
-    await queueToOwners(env, 'large_expense', expenseId, ownerIds, (lang) => ({
-      type: 'large_expense',
-      reason: lang === 'ar' ? row.reasonAr : row.reasonEn,
-      totalFils: row.totalFils,
-      placeLabel: `${lang === 'ar' ? row.bAr : row.bEn}${row.unitNo ? ` ${row.unitNo}` : ''}`,
-    }));
+      .where(inArray(schema.expenses.id, ids));
+    const visible = rows.filter((r) => r.visibleToOwner);
+    if (visible.length === 0) return;
+    const shares = await db
+      .selectDistinct({
+        expenseId: schema.expenseAllocations.expenseId,
+        ownerId: schema.expenseAllocations.ownerId,
+      })
+      .from(schema.expenseAllocations)
+      .where(
+        inArray(
+          schema.expenseAllocations.expenseId,
+          visible.map((r) => r.id),
+        ),
+      );
+    if (shares.length === 0) return;
+    const langs = await db
+      .select({ id: schema.owners.id, lang: schema.owners.preferredLang })
+      .from(schema.owners)
+      .where(inArray(schema.owners.id, [...new Set(shares.map((s) => s.ownerId))]));
+    const langOf = new Map(langs.map((o) => [o.id, o.lang]));
+    const date = env.TEST_TODAY ? (env.TEST_TODAY as PlainDate) : todayInDubai();
+    const pending: PendingNotification[] = [];
+    for (const row of visible) {
+      for (const share of shares) {
+        if (share.expenseId !== row.id) continue;
+        const lang = langOf.get(share.ownerId);
+        if (lang === undefined) continue;
+        pending.push({
+          ownerId: share.ownerId,
+          type: 'large_expense',
+          entityId: row.id,
+          date,
+          params: {
+            type: 'large_expense',
+            reason: lang === 'ar' ? row.reasonAr : row.reasonEn,
+            totalFils: row.totalFils,
+            placeLabel: `${lang === 'ar' ? row.bAr : row.bEn}${row.unitNo ? ` ${row.unitNo}` : ''}`,
+          },
+        });
+      }
+    }
+    await deliverEvent(env, db, pending);
   } catch (e) {
     log('error', 'push.large_expense_failed', {
       error: e instanceof Error ? e.message : String(e),
