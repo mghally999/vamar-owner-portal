@@ -43,7 +43,12 @@ export default function ApprovalScreen() {
   if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
 
   return (
-    <ScrollView contentContainerStyle={layout.screen} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={layout.screen}
+      keyboardShouldPersistTaps="handled"
+      // iOS: the fields scroll above the keyboard (Android resizes the window itself).
+      automaticallyAdjustKeyboardInsets
+    >
       <View style={{ gap: 6, paddingVertical: 8 }}>
         {a ? (
           <>

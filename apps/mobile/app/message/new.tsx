@@ -38,7 +38,12 @@ export default function NewThreadScreen() {
   const create = useCreateThread();
 
   return (
-    <ScrollView contentContainerStyle={layout.screen} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={layout.screen}
+      keyboardShouldPersistTaps="handled"
+      // iOS: the fields scroll above the keyboard (Android resizes the window itself).
+      automaticallyAdjustKeyboardInsets
+    >
       <View style={{ gap: 8 }}>
         <Text variant="secondary" weight="medium">
           {tm('message_subject')}

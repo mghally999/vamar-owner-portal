@@ -40,6 +40,8 @@ export default function ThreadScreen() {
       ref={scroll}
       contentContainerStyle={layout.screen}
       keyboardShouldPersistTaps="handled"
+      // iOS: the reply box scrolls above the keyboard (Android resizes the window itself).
+      automaticallyAdjustKeyboardInsets
       onContentSizeChange={() => {
         if (!lastId || shownLast.current === lastId) return;
         // The first time without animation (the screen opens there), later ones scroll.
