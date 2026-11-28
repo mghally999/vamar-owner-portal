@@ -2,15 +2,14 @@ import { FlashList } from '@shopify/flash-list';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import {
-  CHEQUE_STATUSES,
-  todayInDubai,
-  type ChequeStatus,
-  type PlainDate,
-  sharePct,
-} from '@/lib/shared';
+import { CHEQUE_STATUSES, todayInDubai, type PlainDate, sharePct } from '@/lib/shared';
 import { groupByDay } from '@/lib/calendar';
-import { chequeStatusFromParam, chequeStatusParam } from '@/lib/cheque-filter';
+import {
+  chequeStatusFromParam,
+  chequeStatusParam,
+  PENDING,
+  type ChequeStatusFilter,
+} from '@/lib/cheque-filter';
 import { tooLongForCalendar } from '@/lib/period-limits';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
@@ -37,7 +36,7 @@ export default function ChequesScreen() {
   const [view, setView] = useState<'list' | 'calendar'>('list');
   const [buildingId, setBuildingId] = useState<string | undefined>();
   const router = useRouter();
-  const [status, setStatus] = useState<ChequeStatus | undefined>(
+  const [status, setStatus] = useState<ChequeStatusFilter | undefined>(
     chequeStatusFromParam(params.status),
   );
   // Each link from Home names its filter ("all" included), so every visit from there applies it.
@@ -46,7 +45,7 @@ export default function ChequesScreen() {
   }, [params.status]);
   // A chip writes its choice into the address too: the next link from Home then differs from it
   // and applies, even when it names the status the owner had before choosing the chip.
-  const chooseStatus = (s: ChequeStatus | undefined) => {
+  const chooseStatus = (s: ChequeStatusFilter | undefined) => {
     setStatus(s);
     router.setParams({ status: chequeStatusParam(s) });
   };
@@ -113,6 +112,13 @@ export default function ChequesScreen() {
               active={status === undefined}
               onPress={() => {
                 chooseStatus(undefined);
+              }}
+            />
+            <FilterChip
+              label={tr('cheques_filter_pending')}
+              active={status === PENDING}
+              onPress={() => {
+                chooseStatus(PENDING);
               }}
             />
             {CHEQUE_STATUSES.map((s) => (

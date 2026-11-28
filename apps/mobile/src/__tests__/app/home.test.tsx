@@ -98,6 +98,12 @@ describe('Home', () => {
       pathname: '/(tabs)/cheques',
       params: { status: 'cleared' },
     });
+    // Outstanding is every cheque not yet collected or bounced: upcoming and deposited.
+    await fireEvent.press(screen.getByText('Outstanding'));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/(tabs)/cheques',
+      params: { status: 'pending' },
+    });
     await fireEvent.press(screen.getByText('At risk (bounced)'));
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/(tabs)/cheques',

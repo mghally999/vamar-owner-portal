@@ -1,11 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  todayInDubai,
-  type ChequeStatus,
-  type ExpenseKind,
-  type TimelineKind,
-  type WorkOrderStatus,
-} from './shared';
+import { todayInDubai, type ExpenseKind, type TimelineKind, type WorkOrderStatus } from './shared';
+import { chequeStatusQuery, type ChequeStatusFilter } from './cheque-filter';
 import type { PeriodQuery } from './period';
 import { qs, request } from './api';
 import type {
@@ -47,7 +42,7 @@ export interface ChequeFilters {
   to?: string | undefined;
   buildingId?: string | undefined;
   unitId?: string | undefined;
-  status?: ChequeStatus | undefined;
+  status?: ChequeStatusFilter | undefined;
 }
 
 export function useCheques(filters: ChequeFilters) {
@@ -55,7 +50,7 @@ export function useCheques(filters: ChequeFilters) {
     queryKey: ['cheques', filters],
     queryFn: ({ pageParam }) =>
       request<Page<ChequeItem>>(
-        `/api/owner/cheques${qs({ ...filters, cursor: pageParam, limit: 50 })}`,
+        `/api/owner/cheques${qs({ ...filters, status: chequeStatusQuery(filters.status), cursor: pageParam, limit: 50 })}`,
       ),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,

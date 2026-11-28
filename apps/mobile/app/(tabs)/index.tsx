@@ -223,7 +223,7 @@ export default function HomeScreen() {
             </Link>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
               {tile(tr('home_collected'), d?.rent.collectedFils, chequesHref('cleared'))}
-              {tile(tr('home_outstanding'), d?.rent.outstandingFils, chequesHref('upcoming'))}
+              {tile(tr('home_outstanding'), d?.rent.outstandingFils, chequesHref('pending'))}
               {tile(tr('home_atRisk'), d?.rent.atRiskFils, chequesHref('bounced'))}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>

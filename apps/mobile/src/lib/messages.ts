@@ -67,6 +67,7 @@ const en = {
 
   cheques_filter_all: 'All properties',
   cheques_filter_status: 'All statuses',
+  cheques_filter_pending: 'Outstanding',
   cheques_empty: 'No cheques match these filters.',
   cheque_detail: 'Cheque',
   cheque_no: 'Cheque no.',
@@ -423,6 +424,7 @@ const ar: Record<MessageKey, string> = {
 
   cheques_filter_all: 'كل العقارات',
   cheques_filter_status: 'كل الحالات',
+  cheques_filter_pending: 'المتبقي',
   cheques_empty: 'لا توجد شيكات مطابقة لهذه الفلاتر.',
   cheque_detail: 'الشيك',
   cheque_no: 'رقم الشيك',

@@ -112,6 +112,26 @@ describe('Cheques', () => {
     });
   });
 
+  it("lists every cheque behind Home's Outstanding figure: upcoming and deposited", async () => {
+    routeState.params = { status: 'pending' };
+    await renderApp(<ChequesScreen />);
+    await waitFor(() => {
+      expect(lastQuery()).toMatchObject({ status: 'upcoming,deposited' });
+    });
+    expect(
+      screen.getByRole('button', { name: 'Outstanding' }).props.accessibilityState,
+    ).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'All statuses' }));
+    await waitFor(() => {
+      expect(lastQuery().status).toBeUndefined();
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Outstanding' }));
+    await waitFor(() => {
+      expect(lastQuery()).toMatchObject({ status: 'upcoming,deposited' });
+    });
+    expect(router.setParams).toHaveBeenLastCalledWith({ status: 'pending' });
+  });
+
   it('shows the cheques on a calendar with the List | Calendar toggle', async () => {
     await renderApp(<ChequesScreen />);
     await screen.findByText('5 Oct 2026');
