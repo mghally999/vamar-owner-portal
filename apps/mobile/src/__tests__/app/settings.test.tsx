@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking, Text } from 'react-native';
 import { todayInDubai } from '@vamar/shared';
 import SettingsScreen from '../../../app/settings';
@@ -79,6 +79,48 @@ describe('Settings', () => {
     });
     expect(await getItem('lang')).toBe('ar');
     expect(updates.reloadAsync).toHaveBeenCalled();
+  });
+
+  it('reloads only once the server has the new language, or after 3 seconds', async () => {
+    let answer: (reply: { body: unknown }) => void = () => undefined;
+    mockApi({
+      'PATCH /api/owner/me': () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    await open();
+    await fireEvent.press(screen.getByRole('button', { name: 'العربية' }));
+    await waitFor(() => {
+      expect(sent('PATCH /api/owner/me')).toHaveLength(1);
+    });
+    expect(updates.reloadAsync).not.toHaveBeenCalled();
+    answer({ body: { ok: true } });
+    await waitFor(() => {
+      expect(updates.reloadAsync).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('does not wait more than 3 seconds for a server that does not answer', async () => {
+    mockApi({ 'PATCH /api/owner/me': () => new Promise(() => undefined) });
+    await open();
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    try {
+      await fireEvent.press(screen.getByRole('button', { name: 'العربية' }));
+      await act(() => {
+        jest.advanceTimersByTime(2_900);
+      });
+      expect(updates.reloadAsync).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(200);
+        await Promise.resolve();
+      });
+      await waitFor(() => {
+        expect(updates.reloadAsync).toHaveBeenCalledTimes(1);
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('switches the theme and remembers it', async () => {

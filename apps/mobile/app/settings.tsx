@@ -29,6 +29,20 @@ import {
 } from '@/ui';
 import { YearStatementPicker } from '@/ui/year-statement';
 
+/** How long a language switch waits for the server to save the new language before reloading. */
+const LANG_SAVE_WAIT_MS = 3000;
+
+/** Resolves when `p` settles or after `ms`, whichever comes first. */
+function withinMs(p: Promise<unknown>, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    void p.finally(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
 /** A device without a model name is named by its platform; an unknown one is shown as it came. */
 const PLATFORM_LABEL: Partial<Record<string, MessageKey>> = {
   ios: 'device_ios',
@@ -112,8 +126,12 @@ export default function SettingsScreen() {
                 variant={lang === l ? 'primary' : 'secondary'}
                 onPress={() => {
                   if (lang === l) return;
-                  setLang.mutate(l);
-                  void switchLang(l);
+                  // The server's language words the push notifications: the app reloads once the
+                  // server has it, or after 3 s at most (offline, a slow server).
+                  void withinMs(
+                    setLang.mutateAsync(l).catch(() => undefined),
+                    LANG_SAVE_WAIT_MS,
+                  ).then(() => switchLang(l));
                 }}
                 style={{ minHeight: 40, paddingHorizontal: 12 }}
               />
