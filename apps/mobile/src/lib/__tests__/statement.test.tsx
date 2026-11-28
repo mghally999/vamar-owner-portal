@@ -92,6 +92,8 @@ describe('shareStatement', () => {
     fileSystem.cacheDirectory = null;
     await expect(shareStatement(input())).resolves.toBeUndefined();
     expect(sharing.shareAsync).toHaveBeenCalledTimes(1);
+    // The file that exists, not the address it could not be moved to.
+    expect(sharing.shareAsync).toHaveBeenCalledWith('file:///tmp/print-1.pdf', expect.anything());
   });
 
   it('does not open a share sheet where sharing is unavailable', async () => {

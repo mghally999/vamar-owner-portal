@@ -52,12 +52,15 @@ export async function sharePeriodStatementHtml(
     base64: false,
   });
   const name = `vamar-statement-${label.replace(/[\s–]+/g, '-')}.pdf`;
-  const dest = `${FileSystem.cacheDirectory ?? ''}${name}`;
+  // Named after the period when it can be moved; otherwise the printed file is shared as it is.
+  let file = uri;
   try {
+    const dest = `${FileSystem.cacheDirectory ?? ''}${name}`;
     await FileSystem.moveAsync({ from: uri, to: dest });
+    file = dest;
   } catch {
-    // keep original uri
+    // keep the original uri
   }
   if (await Sharing.isAvailableAsync())
-    await Sharing.shareAsync(dest, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+    await Sharing.shareAsync(file, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
 }
