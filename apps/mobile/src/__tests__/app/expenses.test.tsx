@@ -76,7 +76,7 @@ describe('Expenses tab', () => {
     // A shared fixed cost shows the owner's share of the total.
     expect(screen.getByText('October salaries')).toBeTruthy();
     expect(screen.getByText('AED 2,600')).toBeTruthy();
-    expect(screen.getByText('Your share of 2,600 / 6,500')).toBeTruthy();
+    expect(screen.getByText('Your share 2,600 of 6,500')).toBeTruthy();
     expect(screen.getByText('Oasis Tower 1204 · 12 Oct 2026')).toBeTruthy();
     expect(screen.getAllByText('Variable').length).toBeGreaterThan(1);
   });
@@ -156,6 +156,8 @@ describe('Expenses tab', () => {
     expect(await screen.findByText('إصلاح المصعد رقم 2')).toBeTruthy();
     expect(screen.getByText('إجمالي الفترة')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'ثابتة' })).toBeTruthy();
+    // The shared cost reads as one sentence, not a blanked template with numbers after it.
+    expect(screen.getByText('حصتك 2,600 من 6,500')).toBeTruthy();
   });
 });
 
@@ -322,6 +324,6 @@ describe('Expenses tab filters and amounts', () => {
       },
     });
     await renderApp(<ExpensesScreen />);
-    expect(await screen.findByText('Your share of 1,234.50 / 2,469 · VAT 117.55')).toBeTruthy();
+    expect(await screen.findByText('Your share 1,234.50 of 2,469 · VAT 117.55')).toBeTruthy();
   });
 });

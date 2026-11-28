@@ -229,13 +229,10 @@ export default function ExpensesScreen() {
                     <Text variant="caption" color="faint" tnum>
                       {e.shared
                         ? tr('expense_yourShare', {
-                            share: '',
-                            total: '',
+                            share: num(e.amountFils),
+                            total: num(e.grossTotalFils),
                           })
-                            .replace(/\s+/g, ' ')
-                            .trim()
                         : ''}
-                      {e.shared ? ` ${num(e.amountFils)} / ${num(e.grossTotalFils)}` : ''}
                       {e.grossVatFils > 0
                         ? `${e.shared ? ' · ' : ''}${tr('expense_vat')} ${num(e.grossVatFils)}`
                         : ''}
