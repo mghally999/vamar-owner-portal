@@ -267,6 +267,7 @@ describe('Unit detail', () => {
     expect(await screen.findByText('Vacant since 1 Aug 2026 · Your share 25%')).toBeTruthy();
     expect(screen.queryByText('Annual rent')).toBeNull();
     expect(screen.getByText('No cheques match these filters.')).toBeTruthy();
+    expect(screen.getByText('No contracts on this unit yet.')).toBeTruthy();
   });
 
   it('labels a unit that was never rented and contracts in Arabic', async () => {

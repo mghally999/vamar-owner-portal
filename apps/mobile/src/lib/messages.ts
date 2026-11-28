@@ -92,6 +92,7 @@ const en = {
   unit_neverRented: 'Never rented',
   unit_annualRent: 'Annual rent',
   unit_contracts: 'Contracts',
+  unit_contracts_empty: 'No contracts on this unit yet.',
   unit_cheques: 'Cheques',
   unit_share: 'Your share {pct}%',
 
@@ -450,6 +451,7 @@ const ar: Record<MessageKey, string> = {
   unit_neverRented: 'لم تُؤجَّر بعد',
   unit_annualRent: 'الإيجار السنوي',
   unit_contracts: 'العقود',
+  unit_contracts_empty: 'لا توجد عقود على هذه الوحدة بعد.',
   unit_cheques: 'الشيكات',
   unit_share: 'حصتك {pct}%',
 

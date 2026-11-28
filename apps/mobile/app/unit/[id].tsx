@@ -191,6 +191,8 @@ export default function UnitDetailScreen() {
         <SectionTitle>{tr('unit_contracts')}</SectionTitle>
         {!u ? (
           <Skeleton height={80} radius={12} />
+        ) : u.contracts.length === 0 ? (
+          <EmptyState title={tr('unit_contracts_empty')} />
         ) : (
           <Card style={{ paddingHorizontal: 16 }}>
             {u.contracts.map((c, i) => (
