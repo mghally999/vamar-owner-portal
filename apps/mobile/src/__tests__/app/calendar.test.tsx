@@ -131,6 +131,16 @@ describe('Calendar', () => {
     expect(await screen.findByText(formatMonth(today, 'en'))).toBeTruthy();
   });
 
+  it('says there is nothing in words for an empty range, in both languages', async () => {
+    mockApi({ 'GET /api/owner/calendar': { body: { items: [], holidays: [] } } });
+    const first = await renderApp(<CalendarScreen />);
+    expect(await screen.findByText('No items')).toBeTruthy();
+    await first.unmount();
+    await renderApp(<CalendarScreen />, { lang: 'ar' });
+    expect(await screen.findByText('لا عناصر')).toBeTruthy();
+    expect(screen.queryByText('0 عنصر')).toBeNull();
+  });
+
   it('counts in the right plural form in Arabic: one, two, three to ten, eleven on', async () => {
     const first = await renderApp(<CalendarScreen />, { lang: 'ar' });
     expect(await screen.findByText('5 عناصر')).toBeTruthy();

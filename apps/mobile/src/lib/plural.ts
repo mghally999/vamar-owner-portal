@@ -5,9 +5,11 @@
  */
 import type { Lang } from './shared';
 
-export type PluralForm = 'one' | 'two' | 'few' | 'many' | 'other';
+export type PluralForm = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
 
 export function pluralForm(n: number, lang: Lang): PluralForm {
+  // Nothing at all is said in words where a text has the form ("No items"); else as "other".
+  if (n === 0) return 'zero';
   if (lang === 'en') return n === 1 ? 'one' : 'other';
   if (n === 1) return 'one';
   if (n === 2) return 'two';

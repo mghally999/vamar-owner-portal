@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text } from 'react-native';
-import { formatPeriod, resolvePreset, todayInDubai } from '@vamar/shared';
+import { formatDate, formatPeriod, resolvePreset, todayInDubai } from '@vamar/shared';
 import HomeScreen from '../../../app/(tabs)/index';
 import { useAuth, type AuthState } from '@/lib/auth';
 import { ltr } from '@/lib/bidi';
@@ -128,6 +128,9 @@ describe('Home', () => {
     expect(router.push).toHaveBeenLastCalledWith('/calendar');
     await fireEvent.press(screen.getByText('2 open disputes'));
     expect(router.push).toHaveBeenLastCalledWith('/(tabs)/disputes');
+    // The occupancy opens the units too.
+    await fireEvent.press(screen.getByText('3 of 4 units rented'));
+    expect(router.push).toHaveBeenLastCalledWith('/(tabs)/properties');
   });
 
   it('switches period with the chips and the More sheet; the year is one tap away', async () => {
@@ -173,7 +176,8 @@ describe('Home', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Custom range' }));
     await fireEvent.press(await screen.findByRole('button', { name: /^From:/ }));
     const thisMonth = resolvePreset('this_month', today);
-    await fireEvent.press(await screen.findByLabelText(thisMonth.from));
+    // Days are read out as dates ("1 Nov 2026"), not as ISO text.
+    await fireEvent.press(await screen.findByLabelText(formatDate(thisMonth.from, 'en')));
     await fireEvent.press(screen.getByRole('button', { name: 'Apply' }));
     await waitFor(() => {
       expect(lastQuery()).toEqual({ from: thisMonth.from, to: today });

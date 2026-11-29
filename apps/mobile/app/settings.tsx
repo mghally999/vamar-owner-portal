@@ -281,6 +281,10 @@ export default function SettingsScreen() {
                           {tr('this_device')}
                         </Text>
                       ) : null}
+                      {/* Two phones of one model (or two browsers) told apart by their sign-in. */}
+                      <Text variant="caption" color="faint" tnum>
+                        {tr('device_since', { date: date(dubaiDay(d.firstSeen)) })}
+                      </Text>
                     </View>
                     <Text variant="caption" color="faint" tnum>
                       {date(dubaiDay(d.lastSeen))}

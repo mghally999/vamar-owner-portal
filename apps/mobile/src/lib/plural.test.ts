@@ -7,7 +7,7 @@ describe('plural forms', () => {
     expect(
       [0, 1, 2, 3, 10, 11, 99, 100, 101, 102, 103, 111].map((n) => pluralForm(n, 'ar')),
     ).toEqual([
-      'other',
+      'zero',
       'one',
       'two',
       'few',
@@ -24,7 +24,7 @@ describe('plural forms', () => {
 
   it('follows the English rules', () => {
     expect([0, 1, 2, 11].map((n) => pluralForm(n, 'en'))).toEqual([
-      'other',
+      'zero',
       'one',
       'other',
       'other',

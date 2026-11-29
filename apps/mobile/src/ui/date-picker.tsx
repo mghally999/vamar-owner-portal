@@ -122,7 +122,7 @@ export function MonthCalendar({
   max?: PlainDate | undefined;
 }) {
   const t = useTheme();
-  const { lang, t: tr, isRTL } = useI18n();
+  const { lang, t: tr, isRTL, date } = useI18n();
   const [cursor, setCursor] = useState<PlainDate>(`${value.slice(0, 7)}-01` as PlainDate);
   const [y, m] = cursor.split('-').map(Number) as [number, number];
   const rows = monthGrid(y, m, weekStart);
@@ -179,7 +179,7 @@ export function MonthCalendar({
               <Pressable
                 key={cell.date}
                 accessibilityRole="button"
-                accessibilityLabel={cell.date}
+                accessibilityLabel={date(cell.date)}
                 accessibilityState={{ selected, disabled }}
                 disabled={disabled}
                 onPress={() => {

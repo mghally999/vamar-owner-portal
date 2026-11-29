@@ -60,6 +60,8 @@ describe('Settings', () => {
     await open();
     expect(await screen.findByText('Salem Al Kaabi')).toBeTruthy();
     expect(await screen.findByText('Pixel 8')).toBeTruthy();
+    // Like devices are told apart by when they were signed in.
+    expect(screen.getAllByText('Signed in on 1 Sep 2026').length).toBeGreaterThan(0);
     expect(screen.getByText('This device')).toBeTruthy();
     // A device without a model name is shown by its platform; revoked devices are hidden.
     expect(screen.getByText('iPhone')).toBeTruthy();

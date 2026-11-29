@@ -404,21 +404,26 @@ export default function HomeScreen() {
           {!d ? (
             <Skeleton height={120} radius={24} />
           ) : (
-            <Card style={{ padding: 16 }}>
-              <Text tnum>
-                <Text weight="medium" tnum>
-                  {d.occupancy.occupied}
-                </Text>
-                <Text variant="secondary">{` ${tr('home_of')} `}</Text>
-                <Text weight="medium" tnum>
-                  {d.occupancy.total}
-                </Text>
-                <Text variant="secondary">{` ${tr('home_unitsRented')}`}</Text>
-              </Text>
-              <View style={{ paddingTop: 13 }}>
-                <ProgressBar pct={d.occupancy.pct} />
-              </View>
-            </Card>
+            // As every figure on Home, it opens the list behind it: the units.
+            <Link href="/(tabs)/properties" asChild>
+              <Pressable accessibilityRole="button">
+                <Card style={{ padding: 16 }}>
+                  <Text tnum>
+                    <Text weight="medium" tnum>
+                      {d.occupancy.occupied}
+                    </Text>
+                    <Text variant="secondary">{` ${tr('home_of')} `}</Text>
+                    <Text weight="medium" tnum>
+                      {d.occupancy.total}
+                    </Text>
+                    <Text variant="secondary">{` ${tr('home_unitsRented')}`}</Text>
+                  </Text>
+                  <View style={{ paddingTop: 13 }}>
+                    <ProgressBar pct={d.occupancy.pct} />
+                  </View>
+                </Card>
+              </Pressable>
+            </Link>
           )}
 
           {/* Disputes */}
