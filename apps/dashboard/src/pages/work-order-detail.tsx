@@ -193,7 +193,8 @@ export function WorkOrderDetailPage() {
               </span>
               {w.completedAt ? (
                 <span className="tnum">
-                  {t('wo_completedAt')}: {date(w.completedAt.slice(0, 10))}
+                  {/* The Dubai day: work finished before 04:00 in Dubai is the day before in UTC. */}
+                  {t('wo_completedAt')}: {date(todayInDubai(new Date(w.completedAt)))}
                 </span>
               ) : null}
             </span>

@@ -41,7 +41,7 @@ const FILTERS = { status: '', buildingId: '', ownerId: '' };
 const CHEQUES_SORT = ['dueDate', 'unit', 'tenant', 'chequeNo', 'amount', 'status'] as const;
 
 export function ChequesPage() {
-  const { t, pick } = useI18n();
+  const { t, pick, lang } = useI18n();
   const auth = useAuth();
   const qc = useQueryClient();
   const settings = useSettings();
@@ -171,7 +171,17 @@ export function ChequesPage() {
               {t(`cheque_status_${s}` as MessageKey)}
             </option>
           ))}
-          {status.includes(',') ? <option value={status}>{status}</option> : null}
+          {/* A link from a tile can filter by several statuses: named, not shown as codes. */}
+          {status.includes(',') ? (
+            <option value={status}>
+              {new Intl.ListFormat(lang, { type: 'disjunction' }).format(
+                status
+                  .split(',')
+                  .filter((s) => (CHEQUE_STATUSES as readonly string[]).includes(s))
+                  .map((s) => t(`cheque_status_${s}` as MessageKey)),
+              )}
+            </option>
+          ) : null}
         </Select>
         <Select
           value={buildingId}

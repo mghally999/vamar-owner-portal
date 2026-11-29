@@ -37,6 +37,7 @@ export const actionMessagesEn = {
   bank_delete_mapping_confirm: 'Delete the saved column mapping for {bank}?',
   search_failed: 'The search could not be run.',
   tenant_search: 'Search tenants by name',
+  unit_bedroomsShort: '{n} BR',
 } as const;
 
 export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
@@ -76,4 +77,5 @@ export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
   bank_delete_mapping_confirm: 'هل تريد حذف مطابقة الأعمدة المحفوظة لبنك {bank}؟',
   search_failed: 'تعذّر تنفيذ البحث.',
   tenant_search: 'البحث عن مستأجر بالاسم',
+  unit_bedroomsShort: '{n} غرف نوم',
 };

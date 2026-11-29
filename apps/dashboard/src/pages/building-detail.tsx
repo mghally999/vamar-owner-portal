@@ -215,7 +215,10 @@ export function BuildingDetailPage() {
                     <td className="px-4 py-3 text-ink-soft">
                       {pick(UNIT_TYPE_LABEL[u.type].ar, UNIT_TYPE_LABEL[u.type].en)}
                       {u.bedrooms ? (
-                        <span className="text-ink-faint"> · {u.bedrooms} BR</span>
+                        <span className="text-ink-faint">
+                          {' · '}
+                          {t('unit_bedroomsShort', { n: u.bedrooms })}
+                        </span>
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
@@ -660,7 +663,9 @@ function SharesDialog({
                     value={o.id}
                     disabled={rows.some((x, j) => j !== i && x.ownerId === o.id)}
                   >
-                    {pick(o.nameAr, o.nameEn)} · {o.phoneE164}
+                    {/* An option holds text only: the phone is isolated with LRI and PDI so an
+                        Arabic name does not reorder its + and digits. */}
+                    {`${pick(o.nameAr, o.nameEn)} · \u2066${o.phoneE164}\u2069`}
                   </option>
                 ))}
               </Select>

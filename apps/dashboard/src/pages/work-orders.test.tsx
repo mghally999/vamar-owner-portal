@@ -361,7 +361,8 @@ describe('WorkOrderDetailPage', () => {
   });
 
   it('a done order shows when it was completed; record the invoice and cancel leave the page', async () => {
-    const done = workOrderDetail({ status: 'done', completedAt: '2026-10-25T09:00:00.000Z' });
+    // 01:30 on 25 Oct in Dubai, still 24 Oct in UTC: the Dubai day is shown.
+    const done = workOrderDetail({ status: 'done', completedAt: '2026-10-24T21:30:00.000Z' });
     const { router, user } = await renderApp('/work-orders/wo-1', {
       role: 'editor',
       routes: routes({ 'GET /api/staff/work-orders/:id': done }),

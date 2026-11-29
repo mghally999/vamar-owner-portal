@@ -194,7 +194,10 @@ export function UnitPage() {
                 <div key={h.id} className="row-line px-4 py-3 last:border-b-0">
                   <p className="flex flex-wrap items-center gap-2 text-[15px]">
                     {h.fromStatus ? <UnitStatusChip status={h.fromStatus} /> : null}
-                    <span aria-hidden>→</span>
+                    {/* Points in the reading direction: from the old status to the new one. */}
+                    <span aria-hidden className="inline-block rtl:-scale-x-100">
+                      →
+                    </span>
                     <UnitStatusChip status={h.toStatus} />
                   </p>
                   <p className="mt-1 text-[13px] text-ink-soft" dir="auto">

@@ -391,7 +391,8 @@ describe('ChequesPage', () => {
     });
     await screen.findByText('No Number');
     // A status list from a link (overview cards) stays selectable as it came.
-    expect(screen.getByRole('option', { name: 'upcoming,deposited' })).toBeTruthy();
+    // Several statuses from a tile's link are named, not shown as codes.
+    expect(screen.getByRole('option', { name: 'Upcoming or Deposited' })).toBeTruthy();
     // A cheque without a number is labelled by its id and shows dashes.
     const all = screen.getByRole('checkbox', { name: 'All' });
     await user.click(screen.getByRole('checkbox', { name: 'chq-9' }));
