@@ -46,6 +46,29 @@ function rowOf(name: string): HTMLElement {
   return row;
 }
 
+describe('admin-only pages opened by address', () => {
+  it.each([
+    ['/staff', 'Staff users', 'GET /api/staff/staff'],
+    ['/audit', 'Audit log', 'GET /api/staff/audit'],
+  ])('%s shows the admins-only message to data entry staff', async (path, title, request) => {
+    const { api } = await renderApp(path, { role: 'editor' });
+    expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
+    expect(screen.getByText('Only an admin can change this.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Invite staff' })).toBeNull();
+    expect(screen.queryByText(/database may be waking up/)).toBeNull();
+    const [method, url] = request.split(' ');
+    expect(api.to(method ?? '', url ?? '')).toEqual([]);
+  });
+
+  it('a 403 from the API shows the permission message, not the waking database', async () => {
+    await renderApp('/staff', {
+      routes: { 'GET /api/staff/staff': apiError(403, 'forbidden', 'Requires admin role') },
+    });
+    expect(await screen.findByText('You do not have permission to do this.')).toBeTruthy();
+    expect(screen.queryByText(/database may be waking up/)).toBeNull();
+  });
+});
+
 describe('StaffPage', () => {
   it('lists staff without API-only viewers and protects the signed-in admin', async () => {
     await renderApp('/staff', { routes: routes() });

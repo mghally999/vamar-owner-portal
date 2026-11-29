@@ -280,7 +280,7 @@ export function MessagesPage() {
       {q.isPending ? (
         <SkeletonRows rows={4} cols={3} />
       ) : q.isError ? (
-        <ErrorState onRetry={() => void q.refetch()} />
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState title={t('messages_empty')} />
       ) : (
@@ -562,7 +562,7 @@ export function MessageThreadPage() {
         {q.error instanceof ApiRequestError && q.error.status === 404 ? (
           <EmptyState title={t('messages_notFound')} />
         ) : (
-          <ErrorState onRetry={() => void q.refetch()} />
+          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         )}
       </Page>
     );

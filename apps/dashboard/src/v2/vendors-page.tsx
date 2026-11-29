@@ -78,7 +78,7 @@ export function VendorsPage() {
       {q.isPending ? (
         <SkeletonRows cols={4} />
       ) : q.isError ? (
-        <ErrorState onRetry={() => void q.refetch()} />
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : q.data.length === 0 ? (
         <EmptyState title={t('vendors_empty')} />
       ) : (

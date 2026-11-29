@@ -370,7 +370,7 @@ export function BankStatementPage() {
             <SkeletonRows cols={5} rows={4} />
           </div>
         ) : candidates.isError ? (
-          <ErrorState onRetry={() => void candidates.refetch()} />
+          <ErrorState error={candidates.error} onRetry={() => void candidates.refetch()} />
         ) : (
           // A new statement or a fresh cheque list starts a fresh selection.
           <Results

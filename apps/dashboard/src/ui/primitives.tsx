@@ -10,6 +10,7 @@ import {
   useRef,
 } from 'react';
 import type { ChequeStatus, ContractStatus, DisputeStatus } from '@vamar/shared';
+import { ApiRequestError } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
 
@@ -261,8 +262,19 @@ export function EmptyState({
   );
 }
 
-export function ErrorState({ message, onRetry }: { message?: string; onRetry?: () => void }) {
+export function ErrorState({
+  message,
+  onRetry: retry,
+  error,
+}: {
+  message?: string;
+  onRetry?: () => void;
+  /** The failed query's error: a refusal for lack of permission is said so, and not retried. */
+  error?: unknown;
+}) {
   const { t } = useI18n();
+  const forbidden = error instanceof ApiRequestError && error.status === 403;
+  const onRetry = forbidden ? undefined : retry;
   // Pages pass a new arrow on every render. The timer calls the latest one through a ref, so a
   // re-render (a sibling query settling, a keystroke) no longer restarts the countdown and the
   // retry still comes every 10 s.
@@ -285,7 +297,9 @@ export function ErrorState({ message, onRetry }: { message?: string; onRetry?: (
       className="card flex flex-wrap items-center justify-between gap-3 border-status-bounced px-5 py-4"
     >
       <div>
-        <p className="text-[15px] text-danger">{message ?? t('error_generic')}</p>
+        <p className="text-[15px] text-danger">
+          {forbidden ? t('error_forbidden') : (message ?? t('error_generic'))}
+        </p>
         {onRetry ? <p className="text-[13px] text-ink-soft">{t('error_autoRetry')}</p> : null}
       </div>
       {onRetry ? (

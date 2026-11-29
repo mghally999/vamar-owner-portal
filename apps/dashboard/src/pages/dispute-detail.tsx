@@ -73,7 +73,7 @@ export function DisputeDetailPage() {
     [holidays.data],
   );
 
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const d = q.data as DisputeDetailV2 | undefined;
   const canEdit = auth.hasRole('editor');
   const linkedCheques = d?.cheques ?? [];

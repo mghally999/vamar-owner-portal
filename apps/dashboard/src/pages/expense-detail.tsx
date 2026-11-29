@@ -56,7 +56,7 @@ export function ExpenseDetailPage() {
   const [correction, setCorrection] = useState<ExpenseFormValues | null>(null);
   const showError = useApprovalError();
 
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const e = q.data;
   const editor = auth.hasRole('editor');
   // A post refused while an owner's answer is pending or rejected gets the approval wording.

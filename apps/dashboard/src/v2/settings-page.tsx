@@ -49,7 +49,7 @@ export function SettingsPage() {
     setSilenceDays(String(q.data.repairApprovalSilenceDays));
   }, [q.data]);
 
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   // parseAmountInput reads Arabic-Indic digits and separators; stripping everything but 0-9 and
   // '.' turned ١٠٠٠٠ into an empty string, saved as 0. An empty alert threshold still means 0.
   const thresholdFils = threshold.trim() === '' ? 0 : parseAmountInput(threshold);

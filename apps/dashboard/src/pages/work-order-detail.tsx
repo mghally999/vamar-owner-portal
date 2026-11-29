@@ -126,7 +126,7 @@ export function WorkOrderDetailPage() {
     setEstimate(filsToInputText(w.estimateFils));
   }
 
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const editor = auth.hasRole('editor');
   const locked = w?.status === 'cancelled';
   // Arabic-Indic digits and separators are read, not dropped (parseAmountInput).

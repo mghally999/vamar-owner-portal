@@ -94,7 +94,7 @@ export function ExpenseRulesPage() {
       {q.isPending ? (
         <SkeletonRows cols={5} rows={6} />
       ) : q.isError ? (
-        <ErrorState onRetry={() => void q.refetch()} />
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : q.data.length === 0 ? (
         <EmptyState title={t('rules_empty')} />
       ) : (

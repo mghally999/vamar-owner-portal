@@ -68,7 +68,7 @@ export function BuildingDetailPage() {
   const [tab, setTab] = useState<'units' | 'history'>('units');
   const [editingIds, setEditingIds] = useState(false);
 
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const b = q.data as (typeof q.data & Partial<BuildingIdentifiers>) | undefined;
 
   return (
@@ -329,7 +329,7 @@ function BuildingHistory({ buildingId }: { buildingId: string }) {
   const cursor = pages.cursors.at(-1);
   const q = useBuildingTimeline(buildingId, { ...pages.filter, cursor });
   const unique = useAccumulatedEntries(pages, q.data?.items);
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   return (
     <section className="flex flex-col gap-3">
       <TimelineKindFilter value={pages.kinds} onChange={pages.setKinds} />

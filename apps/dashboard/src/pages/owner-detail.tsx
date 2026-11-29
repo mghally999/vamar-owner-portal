@@ -34,7 +34,7 @@ export function OwnerDetailPage() {
   const [reason, setReason] = useState('');
   const [phoneError, setPhoneError] = useState<string | null>(null);
 
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const o = q.data;
 
   return (

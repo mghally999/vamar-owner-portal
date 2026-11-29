@@ -49,7 +49,7 @@ export function BuildingsPage() {
       {q.isPending ? (
         <SkeletonRows rows={4} cols={3} />
       ) : q.isError ? (
-        <ErrorState onRetry={() => void q.refetch()} />
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : q.data.length === 0 ? (
         <EmptyState
           title={t('buildings_empty')}

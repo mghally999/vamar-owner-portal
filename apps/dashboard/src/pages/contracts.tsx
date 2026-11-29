@@ -141,7 +141,7 @@ export function ContractsPage() {
       {q.isPending ? (
         <SkeletonRows cols={5} />
       ) : q.isError ? (
-        <ErrorState onRetry={() => void q.refetch()} />
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState title={t('contracts_empty')} />
       ) : (

@@ -221,7 +221,7 @@ export function WorkOrdersPage() {
       {q.isPending ? (
         <SkeletonRows cols={5} rows={6} />
       ) : q.isError ? (
-        <ErrorState onRetry={() => void q.refetch()} />
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState title={t('workOrders_empty')} />
       ) : view === 'board' ? (

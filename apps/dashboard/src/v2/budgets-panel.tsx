@@ -248,7 +248,7 @@ export function BuildingBudgetSection({ buildingId }: { buildingId: string }) {
       {q.isPending ? (
         <Skeleton className="h-32 w-full" />
       ) : q.isError ? (
-        <ErrorState onRetry={() => void q.refetch()} />
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !building || building.lines.length === 0 ? (
         <EmptyState title={t('budgets_emptyBuilding', { year })} />
       ) : (
@@ -416,7 +416,7 @@ export function BudgetsPage() {
       {q.isPending ? (
         <Skeleton className="h-48 w-full" />
       ) : q.isError ? (
-        <ErrorState onRetry={() => void q.refetch()} />
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : q.data.buildings.length === 0 ? (
         <EmptyState title={t('budgets_empty')} />
       ) : (

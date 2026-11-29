@@ -41,7 +41,7 @@ export function OverviewPage() {
   const navigate = useNavigate();
   const today = todayInDubai();
 
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const d = q.data;
   const s = summary.data;
   const prev = s?.previous;
@@ -56,7 +56,7 @@ export function OverviewPage() {
       <PeriodBar state={period} holidays={holidays} />
 
       {summary.isError ? (
-        <ErrorState onRetry={() => void summary.refetch()} />
+        <ErrorState error={summary.error} onRetry={() => void summary.refetch()} />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard

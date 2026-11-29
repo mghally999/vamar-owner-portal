@@ -83,7 +83,9 @@ const en = {
   error_autoRetry: 'The database may be waking up. Retrying automatically in a few seconds.',
   error_conflict: 'This change conflicts with existing data.',
   error_forbidden: 'You do not have permission to do this.',
-  apiError_gridIncomplete: 'Every cheque needs an amount, a cheque number and a bank before the contract can be activated.',
+  adminOnly: 'Only an admin can change this.',
+  apiError_gridIncomplete:
+    'Every cheque needs an amount, a cheque number and a bank before the contract can be activated.',
   apiError_totalMismatch: 'The cheque total differs from the annual rent. Confirm with a reason.',
   apiError_sharesInvalid: 'The ownership shares must add up to 100%.',
   apiError_invalidTransition: 'This status change is not allowed from the current status.',
@@ -94,7 +96,8 @@ const en = {
   apiError_unauthorized: 'Your session has ended. Please sign in again.',
   apiError_validation: 'Some details are not valid. Please check them and try again.',
   apiError_onlyDraftActivates: 'Only a draft contract can be activated.',
-  apiError_onlyDraftChanges: 'The tenant, dates and rent can be changed only while the contract is a draft.',
+  apiError_onlyDraftChanges:
+    'The tenant, dates and rent can be changed only while the contract is a draft.',
   apiError_contractOverlap: 'The unit already has an active contract for these dates.',
   apiError_renewState: 'Only an active or expired contract can be renewed.',
   apiError_renewalExists: 'A renewal draft already exists for this contract.',
@@ -109,7 +112,8 @@ const en = {
   apiError_voidNotPosted: 'Only a posted expense can be voided.',
   apiError_alreadyVoid: 'This expense is already void.',
   apiError_onlyDraftDeletes: 'Only a draft can be deleted.',
-  apiError_onlyDraftEdits: 'Only a draft can be edited. Void a posted expense and post a corrected copy.',
+  apiError_onlyDraftEdits:
+    'Only a draft can be edited. Void a posted expense and post a corrected copy.',
   apiError_needsUnit: 'Choose the unit.',
   apiError_ruleFixedOnly: 'Recurring rules are for fixed costs only.',
   apiError_categoryInactive: 'This category is no longer active.',
@@ -836,6 +840,7 @@ const ar: Record<MessageKey, string> = {
   error_autoRetry: 'قد تكون قاعدة البيانات قيد التشغيل. ستتم إعادة المحاولة تلقائياً خلال ثوانٍ.',
   error_conflict: 'هذا التغيير يتعارض مع بيانات موجودة.',
   error_forbidden: 'ليست لديك صلاحية لهذا الإجراء.',
+  adminOnly: 'المدير وحده يستطيع تغيير هذا.',
   apiError_gridIncomplete: 'يجب إدخال المبلغ ورقم الشيك والبنك لكل شيك قبل تفعيل العقد.',
   apiError_totalMismatch: 'إجمالي الشيكات يختلف عن الإيجار السنوي. يرجى التأكيد مع ذكر السبب.',
   apiError_sharesInvalid: 'يجب أن يكون مجموع حصص الملكية 100%.',

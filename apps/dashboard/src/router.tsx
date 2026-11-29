@@ -9,11 +9,12 @@ import {
   useRouter,
   type AnyRoute,
 } from '@tanstack/react-router';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { useAuth, type AuthState } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { AppShell } from '@/ui/shell';
-import { Skeleton } from '@/ui/primitives';
+import type { MessageKey } from '@/lib/messages';
+import { AppShell, Page } from '@/ui/shell';
+import { EmptyState, PageHeader, Skeleton } from '@/ui/primitives';
 import { LoginPage } from '@/pages/login';
 import { V2_PAGES } from '@/v2';
 
@@ -104,6 +105,26 @@ function lazyPage<T extends Record<string, unknown>>(loader: () => Promise<T>, n
   );
   // Not named `preload`: the router would then hold every navigation until the chunk arrives.
   return Object.assign(Page, { prefetch: loader });
+}
+
+/**
+ * A page only admins may open (the API refuses the others its data). Anyone else opening it by
+ * its address sees the Settings page's admins-only sentence instead of the page, its buttons and
+ * an error about the database waking up.
+ */
+function adminOnly(Inner: ComponentType & PrefetchablePage, titleKey: MessageKey) {
+  const Guarded = () => {
+    const auth = useAuth();
+    const { t } = useI18n();
+    if (auth.hasRole('admin')) return <Inner />;
+    return (
+      <Page>
+        <PageHeader title={t(titleKey)} />
+        <EmptyState title={t('adminOnly')} />
+      </Page>
+    );
+  };
+  return Object.assign(Guarded, { prefetch: Inner.prefetch });
 }
 
 const overviewRoute = createRoute({
@@ -219,12 +240,18 @@ const importRoute = createRoute({
 const staffRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/staff',
-  component: lazyPage(() => import('@/pages/staff'), 'StaffPage'),
+  component: adminOnly(
+    lazyPage(() => import('@/pages/staff'), 'StaffPage'),
+    'staff_title',
+  ),
 });
 const auditRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/audit',
-  component: lazyPage(() => import('@/pages/audit'), 'AuditPage'),
+  component: adminOnly(
+    lazyPage(() => import('@/pages/audit'), 'AuditPage'),
+    'audit_title',
+  ),
 });
 // Part B's pages (src/v2): declared here so the route tree keeps its typed params.
 const calendarRoute = createRoute({

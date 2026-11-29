@@ -100,7 +100,7 @@ export function OwnersPage() {
       {q.isPending ? (
         <SkeletonRows />
       ) : q.isError ? (
-        <ErrorState onRetry={() => void q.refetch()} />
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState
           title={search ? t('owners_empty_search') : t('owners_empty')}

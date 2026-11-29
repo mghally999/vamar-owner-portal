@@ -68,7 +68,7 @@ export function UnitPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const canEdit = auth.hasRole('editor');
 
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const u = q.data;
 
   return (
@@ -185,7 +185,7 @@ export function UnitPage() {
           {history.isPending ? (
             <Skeleton className="h-24 w-full" />
           ) : history.isError ? (
-            <ErrorState onRetry={() => void history.refetch()} />
+            <ErrorState error={history.error} onRetry={() => void history.refetch()} />
           ) : history.data.length === 0 ? (
             <Card className="px-5 py-6 text-[15px] text-ink-soft">{t('none')}</Card>
           ) : (
@@ -307,7 +307,7 @@ function UnitTimeline({ unitId }: { unitId: string }) {
   const cursor = pages.cursors.at(-1);
   const q = useUnitTimeline(unitId, { ...pages.filter, cursor });
   const unique = useAccumulatedEntries(pages, q.data?.items);
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   return (
     <div className="flex flex-col gap-3">
       <TimelineKindFilter value={pages.kinds} onChange={pages.setKinds} />

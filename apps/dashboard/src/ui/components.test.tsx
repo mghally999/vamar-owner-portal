@@ -5,6 +5,7 @@ import axe from 'axe-core';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlainDate } from '@vamar/shared';
+import { ApiRequestError } from '@/lib/api';
 import { LangProvider } from '@/lib/i18n';
 import { applyTheme, setTheme } from '@/lib/theme';
 import { ChequeGrid, type GridRowDraft } from './cheque-grid';
@@ -171,6 +172,23 @@ describe('ErrorState', () => {
     expect(calls).toEqual([3]);
     vi.advanceTimersByTime(10_000);
     expect(calls).toEqual([3, 4]);
+  });
+
+  it('says a 403 is a permission refusal and never waits for the database', () => {
+    vi.useFakeTimers();
+    const calls: number[] = [];
+    withLang(
+      'ar',
+      <ErrorState
+        error={new ApiRequestError(403, 'forbidden', 'Requires admin role')}
+        onRetry={() => calls.push(1)}
+      />,
+    );
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toBe('ليست لديك صلاحية لهذا الإجراء.');
+    expect(screen.queryByRole('button')).toBeNull();
+    vi.advanceTimersByTime(30_000);
+    expect(calls).toEqual([]);
   });
 
   it('does not retry on its own without a callback', () => {

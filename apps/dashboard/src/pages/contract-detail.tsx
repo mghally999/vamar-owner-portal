@@ -69,7 +69,7 @@ export function ContractDetailPage() {
     setDirty(false);
   }, [c]);
 
-  if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const editable = auth.hasRole('editor') && (c?.status === 'draft' || c?.status === 'active');
   const gridComplete = c ? validateChequeGrid(toGridRows(rows), c.annualRentFils).complete : false;
 
