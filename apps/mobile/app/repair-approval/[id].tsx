@@ -24,6 +24,7 @@ import {
 } from '@/ui';
 import { AttachmentButton, AttachmentImage } from '@/ui/attachment';
 import { QueryErrorState } from '@/ui/query-error';
+import { useAndroidKeyboardInset } from '@/lib/keyboard';
 
 const NOTE_MAX = 500;
 
@@ -41,14 +42,16 @@ export default function ApprovalScreen() {
   // reason it went away must stay on screen.
   const answer = useAnswerApproval(id);
   const alreadyAnswered = answer.isError && isAlreadyAnswered(answer.error);
+  const keyboard = useAndroidKeyboardInset();
   if (q.isError && !q.data)
     return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
 
   return (
     <ScrollView
-      contentContainerStyle={layout.screen}
+      // Android draws edge to edge: room for the keyboard below the fields.
+      contentContainerStyle={[layout.screen, { paddingBottom: 32 + keyboard }]}
       keyboardShouldPersistTaps="handled"
-      // iOS: the fields scroll above the keyboard (Android resizes the window itself).
+      // iOS: the fields scroll above the keyboard.
       automaticallyAdjustKeyboardInsets
     >
       <View style={{ gap: 6, paddingVertical: 8 }}>

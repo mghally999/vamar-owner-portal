@@ -14,6 +14,7 @@ import { useMessageText } from '@/lib/message-text';
 import { fonts, useTheme } from '@/lib/theme';
 import { Text, layout } from '@/ui';
 import { MessageComposer } from '@/ui/message-parts';
+import { useAndroidKeyboardInset } from '@/lib/keyboard';
 
 function isLinkType(v: string | undefined): v is MessageLinkType {
   return (MESSAGE_LINK_TYPES as readonly string[]).includes(v ?? '');
@@ -29,6 +30,7 @@ export default function NewThreadScreen() {
   const router = useRouter();
   const t = useTheme();
   const tm = useMessageText();
+  const keyboard = useAndroidKeyboardInset();
   const { lang } = useI18n();
   const linkType = isLinkType(params.linkType) && params.linkId ? params.linkType : undefined;
   // Follows the language until the owner types their own, so it is never left in the other one.
@@ -39,9 +41,10 @@ export default function NewThreadScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={layout.screen}
+      // Android draws edge to edge: room for the keyboard below the fields.
+      contentContainerStyle={[layout.screen, { paddingBottom: 32 + keyboard }]}
       keyboardShouldPersistTaps="handled"
-      // iOS: the fields scroll above the keyboard (Android resizes the window itself).
+      // iOS: the fields scroll above the keyboard.
       automaticallyAdjustKeyboardInsets
     >
       <View style={{ gap: 8 }}>

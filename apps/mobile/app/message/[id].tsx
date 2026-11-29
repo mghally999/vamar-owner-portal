@@ -1,6 +1,7 @@
 import { Link, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { useAndroidKeyboardInset } from '@/lib/keyboard';
 import { useMarkRead, useReply, useThread } from '@/lib/message-queries';
 import { useMessageText } from '@/lib/message-text';
 import { Card, Skeleton, Text, layout } from '@/ui';
@@ -33,6 +34,13 @@ export default function ThreadScreen() {
   // Oldest first with the reply box last: open at the newest message, and follow each new one.
   const scroll = useRef<ScrollView>(null);
   const shownLast = useRef<string | undefined>(undefined);
+  // Android: room for the keyboard under the reply box, scrolled to once that room is laid out,
+  // so the box and Send stay above the keyboard.
+  const followKeyboard = useRef(false);
+  const onKeyboard = useCallback(() => {
+    followKeyboard.current = true;
+  }, []);
+  const keyboard = useAndroidKeyboardInset(onKeyboard);
 
   if (q.isError && !q.data)
     return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
@@ -40,11 +48,16 @@ export default function ThreadScreen() {
   return (
     <ScrollView
       ref={scroll}
-      contentContainerStyle={layout.screen}
+      contentContainerStyle={[layout.screen, { paddingBottom: 32 + keyboard }]}
       keyboardShouldPersistTaps="handled"
-      // iOS: the reply box scrolls above the keyboard (Android resizes the window itself).
+      // iOS: the reply box scrolls above the keyboard (Android: the inset above).
       automaticallyAdjustKeyboardInsets
       onContentSizeChange={() => {
+        if (followKeyboard.current) {
+          followKeyboard.current = false;
+          scroll.current?.scrollToEnd({ animated: true });
+          return;
+        }
         if (!lastId || shownLast.current === lastId) return;
         // The first time without animation (the screen opens there), later ones scroll.
         scroll.current?.scrollToEnd({ animated: shownLast.current !== undefined });

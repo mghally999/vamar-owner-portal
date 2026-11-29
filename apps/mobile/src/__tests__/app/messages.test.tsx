@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { ScrollView } from 'react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Keyboard, Platform, ScrollView, StyleSheet } from 'react-native';
 import ChequeDetailScreen from '../../../app/cheque/[id]';
 import ThreadScreen from '../../../app/message/[id]';
 import NewThreadScreen from '../../../app/message/new';
@@ -305,6 +305,51 @@ describe('Thread, scrolling and text size', () => {
     // Same last message (a poll, a resize): stays where the owner is.
     await fireEvent(view, 'contentSizeChange', 400, 1700);
     expect(scrollToEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the reply box above the Android keyboard, which no longer shrinks the window', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const listeners = new Map<string, (e: { endCoordinates: { height: number } }) => void>();
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+      event: string,
+      listener: (e: { endCoordinates: { height: number } }) => void,
+    ) => {
+      listeners.set(event, listener);
+      return { remove: jest.fn() };
+    }) as never);
+    const scrollToEnd = (ScrollView.prototype as unknown as { scrollToEnd: jest.Mock }).scrollToEnd;
+    routeState.params = { id: 'th-1' };
+    mockApi({
+      'GET /api/owner/messages/th-1': { body: detail() },
+      'POST /api/owner/messages/th-1/read': { body: { ok: true } },
+    });
+    await renderApp(<ThreadScreen />);
+    await screen.findByText('Is this cheque <b>registered</b>?');
+    const scrollView = () => {
+      const [view] = screen.container.queryAll(
+        (node) =>
+          typeof node.type === 'string' && typeof node.props.onContentSizeChange === 'function',
+      );
+      if (!view) throw new Error('no scroll view');
+      return view;
+    };
+    await fireEvent(scrollView(), 'contentSizeChange', 400, 1600);
+    scrollToEnd.mockClear();
+    await act(() => {
+      listeners.get('keyboardDidShow')?.({ endCoordinates: { height: 300 } });
+    });
+    expect(StyleSheet.flatten(scrollView().props.contentContainerStyle)).toMatchObject({
+      paddingBottom: 332,
+    });
+    // Once the room is laid out, the box is scrolled into view.
+    await fireEvent(scrollView(), 'contentSizeChange', 400, 1900);
+    expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
+    await act(() => {
+      listeners.get('keyboardDidHide')?.({ endCoordinates: { height: 0 } });
+    });
+    expect(StyleSheet.flatten(scrollView().props.contentContainerStyle)).toMatchObject({
+      paddingBottom: 32,
+    });
   });
 
   it('caps how far the writing box grows with the phone text size, as text does', async () => {
