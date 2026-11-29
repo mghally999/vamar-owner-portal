@@ -155,7 +155,7 @@ export function useMutation<
                   ...opts,
                   onError: (...cb: Parameters<typeof own>) => {
                     markErrorHandled(cb[0]);
-                    return own(...cb);
+                    own(...cb);
                   },
                 },
               ]
@@ -166,5 +166,5 @@ export function useMutation<
     }),
     [mutateAsync],
   );
-  return { ...m, ...wrapped } as UseMutationResult<TData, TError, TVariables, TContext>;
+  return { ...m, ...wrapped };
 }

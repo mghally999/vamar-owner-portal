@@ -113,7 +113,7 @@ export function CategoriesPage() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                loading={save.isPending && save.variables?.id === c.id}
+                                loading={save.isPending && save.variables.id === c.id}
                                 // A refused change shows the notice for failed actions.
                                 onClick={() => {
                                   save.mutate(

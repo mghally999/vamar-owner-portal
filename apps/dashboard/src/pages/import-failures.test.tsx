@@ -2,6 +2,7 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import * as XLSX from 'xlsx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type * as Batch from '@/lib/batch';
 import { apiError, type ApiCall, type Routes } from '@/test/api';
 import { renderApp } from '@/test/render';
 
@@ -11,7 +12,7 @@ vi.mock('@/lib/firebase', () => ({
 }));
 // One row per batch, so a two-row sheet is sent in two requests.
 vi.mock('@/lib/batch', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/batch')>()),
+  ...(await importOriginal<typeof Batch>()),
   IMPORT_BATCH_SIZE: 1,
 }));
 

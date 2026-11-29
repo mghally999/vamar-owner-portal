@@ -237,7 +237,7 @@ export function ExpenseForm({
         initial.vendorId,
         initial.reasonAr.trim(),
         initial.reasonEn.trim(),
-        initial.invoiceNo?.trim() || null,
+        (initial.invoiceNo ?? '').trim() || null,
         initial.invoiceDate,
         initial.coversFrom,
         initial.coversTo,

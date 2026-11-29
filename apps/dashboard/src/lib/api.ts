@@ -188,15 +188,22 @@ export async function openProtectedFile(
     const res = await authFetch(`${BASE}${path}`);
     if (!res.ok) await unwrap(res);
     const blob = await res.blob();
-    const type = file.mime || blob.type || 'application/octet-stream';
-    const named = new File([blob], file.fileName || 'file', { type });
+    // An empty name or type (older rows) falls back like a missing one.
+    const name = file.fileName === undefined || file.fileName === '' ? 'file' : file.fileName;
+    const type =
+      file.mime !== undefined && file.mime !== ''
+        ? file.mime
+        : blob.type !== ''
+          ? blob.type
+          : 'application/octet-stream';
+    const named = new File([blob], name, { type });
     const url = URL.createObjectURL(named);
     if (tab) tab.location.href = url;
     else {
       // Pop-ups blocked: save the file under its own name instead.
       const a = document.createElement('a');
       a.href = url;
-      a.download = file.fileName || 'file';
+      a.download = name;
       a.rel = 'noopener';
       document.body.appendChild(a);
       a.click();
