@@ -9,7 +9,7 @@ import { summary } from '@/test/fixtures';
 import type { PlainDate } from '@vamar/shared';
 
 // The statement modules read the web variant, as the web build does.
-jest.mock('../statement', () => jest.requireActual('../statement.web'));
+jest.mock('../statement', () => jest.requireActual<typeof web>('../statement.web'));
 
 const g = globalThis as Record<string, unknown>;
 
