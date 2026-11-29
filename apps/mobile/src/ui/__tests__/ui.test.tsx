@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Platform, StyleSheet } from 'react-native';
 import type { ReactNode } from 'react';
 import { LangProvider } from '@/lib/i18n';
 import { ThemeProvider } from '@/lib/theme';
-import { Amount, EmptyState, ErrorState, ProgressBar, StatusChip } from '..';
+import { Amount, EmptyState, ErrorState, Money, ProgressBar, StatusChip, Text } from '..';
 import { FilterChip } from '../filter-chip';
 import { MonthSwitcher } from '../month-switcher';
 import { PeriodSwitcher } from '../period-switcher';
@@ -123,6 +124,29 @@ describe('owner app UI', () => {
     );
     expect((await screen.findByText('Al Noor Tower')).props.numberOfLines).toBe(1);
     expect(screen.getByText('This year').props.numberOfLines).toBe(1);
+  });
+
+  it.each([
+    ['android', undefined],
+    ['ios', ['tabular-nums']],
+    ['web', ['tabular-nums']],
+  ] as const)(
+    'draws tabular digits on %s only where they are measured too',
+    async (os, variant) => {
+      jest.replaceProperty(Platform, 'OS', os);
+      await renderIn('en', <Text tnum>AED 5,083</Text>);
+      expect(StyleSheet.flatten(screen.getByText('AED 5,083').props.style).fontVariant).toEqual(
+        variant,
+      );
+    },
+  );
+
+  it('keeps an amount whole in a row and breaks lines greedily on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await renderIn('en', <Money fils={508_300} />);
+    const amount = screen.getByText('AED 5,083');
+    expect(StyleSheet.flatten(amount.props.style)).toMatchObject({ flexShrink: 0 });
+    expect(amount.props.textBreakStrategy).toBe('simple');
   });
 
   it('offers a retry on the error state', async () => {

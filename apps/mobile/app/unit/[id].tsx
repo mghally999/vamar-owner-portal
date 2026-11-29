@@ -202,8 +202,10 @@ export default function UnitDetailScreen() {
               <View key={c.id}>
                 {i > 0 ? <Separator /> : null}
                 <View style={{ minHeight: 56, justifyContent: 'center', gap: 2 }}>
-                  <Row style={{ justifyContent: 'space-between' }}>
-                    <Text weight="medium">{c.tenantName}</Text>
+                  <Row style={{ justifyContent: 'space-between', gap: 8 }}>
+                    <Text weight="medium" style={{ flexShrink: 1 }}>
+                      {c.tenantName}
+                    </Text>
                     <Money fils={c.annualRentFils} variant="secondary" />
                   </Row>
                   <Text variant="caption" color="soft" tnum>

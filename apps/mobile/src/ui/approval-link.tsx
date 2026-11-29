@@ -46,7 +46,7 @@ export function WorkOrderApprovalCard({ workOrderId }: { workOrderId: string }) 
         <Card style={{ padding: 16, gap: 6, borderColor: t.colors.warning }}>
           <Text weight="semibold">{ta('approval_card_title')}</Text>
           <Row style={{ justifyContent: 'space-between', gap: 12 }}>
-            <Text variant="secondary" color="soft">
+            <Text variant="secondary" color="soft" style={{ flexShrink: 1 }}>
               {ta('approval_share')}
             </Text>
             <Money fils={mine.shareFils} variant="secondary" />

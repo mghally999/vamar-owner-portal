@@ -61,8 +61,13 @@ export function Text({
     onHeroSoft: t.colors.onHeroSoft,
     onHeader: t.colors.onHeader,
   }[color ?? 'ink'];
+  const android = Platform.OS === 'android';
   return (
     <RNText
+      // Android: greedy line breaking. The default ("highQuality") can lay a line out narrower
+      // than it draws it, so the last word (an amount, "30%", "answer") wraps onto a line the
+      // measured height hides.
+      textBreakStrategy="simple"
       {...rest}
       allowFontScaling
       maxFontSizeMultiplier={1.3}
@@ -80,7 +85,10 @@ export function Text({
         },
         // Native: 'left' is the reading start under I18nManager. Web: CSS direction decides.
         Platform.OS === 'web' ? null : { textAlign: 'left' as const },
-        tnum ? { fontVariant: ['tabular-nums'] } : null,
+        // Tabular digits line amounts up. Not on Android: the new architecture measures the text
+        // without the font feature and draws it with it (wider digits), and the overflow hides
+        // the number of an amount after a list row is reused ("AED" alone).
+        tnum && !android ? { fontVariant: ['tabular-nums'] } : null,
         style,
       ]}
     />
@@ -110,7 +118,8 @@ export function Money({
 }) {
   const { money } = useI18n();
   return (
-    <Text variant={variant} weight={weight} color={color} tnum style={style}>
+    // An amount never gives up width in a row: the text beside it wraps instead.
+    <Text variant={variant} weight={weight} color={color} tnum style={[{ flexShrink: 0 }, style]}>
       {money(fils)}
     </Text>
   );

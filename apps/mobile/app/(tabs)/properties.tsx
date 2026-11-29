@@ -167,8 +167,8 @@ export default function PropertiesScreen() {
                   borderTopColor: t.colors.border,
                 }}
               >
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <Text weight="medium" tnum>
+                <Row style={{ justifyContent: 'space-between', gap: 8 }}>
+                  <Text weight="medium" tnum style={{ flexShrink: 1 }}>
                     {u.unitNo}
                     {u.shareBp < 10_000 ? (
                       <Text variant="caption" color="faint" tnum>

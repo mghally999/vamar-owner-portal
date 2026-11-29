@@ -10,7 +10,18 @@ import type { ApprovalDetail } from '@/lib/approval-types';
 import { dubaiDay } from '@/lib/dubai-day';
 import { useI18n } from '@/lib/i18n';
 import { fonts, statusColors, useTheme } from '@/lib/theme';
-import { Button, Card, Money, Row, SectionTitle, Separator, Skeleton, Text, layout } from '@/ui';
+import {
+  Button,
+  Card,
+  Money,
+  Row,
+  SectionTitle,
+  Separator,
+  Skeleton,
+  Text,
+  layout,
+  textAlignEnd,
+} from '@/ui';
 import { AttachmentButton, AttachmentImage } from '@/ui/attachment';
 import { QueryErrorState } from '@/ui/query-error';
 
@@ -307,7 +318,11 @@ function AnswerSummary({ approval }: { approval: ApprovalDetail }) {
         <Text variant="secondary" color="soft">
           {ta('approval_your_answer')}
         </Text>
-        <Text variant="secondary" weight="medium">
+        <Text
+          variant="secondary"
+          weight="medium"
+          style={{ flexShrink: 1, textAlign: textAlignEnd() }}
+        >
           {REPAIR_APPROVAL_STATUS_LABEL[approval.status][lang]}
         </Text>
       </Row>

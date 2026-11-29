@@ -16,6 +16,7 @@ import {
   StatusChip,
   Text,
   layout,
+  textAlignEnd,
 } from '@/ui';
 import { AskVamar } from '@/ui/ask-vamar';
 import { QueryErrorState } from '@/ui/query-error';
@@ -79,7 +80,12 @@ export default function DisputeDetailScreen() {
                   {label}
                 </Text>
                 {typeof value === 'string' ? (
-                  <Text variant="secondary" weight="medium" tnum>
+                  <Text
+                    variant="secondary"
+                    weight="medium"
+                    tnum
+                    style={{ flexShrink: 1, textAlign: textAlignEnd() }}
+                  >
                     {value}
                   </Text>
                 ) : (
