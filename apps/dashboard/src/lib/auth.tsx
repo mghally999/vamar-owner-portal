@@ -56,7 +56,8 @@ const REFRESH_EVERY_MS = (ACCESS_TOKEN_MINUTES - 3) * 60_000;
 const CHECK_EVERY_MS = 60_000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [stage, setStage] = useState<AuthStage>('loading');
+  // Without a stored session there is nothing to check, so protected routes redirect at once.
+  const [stage, setStage] = useState<AuthStage>(() => (hasSessionFlag() ? 'loading' : 'anonymous'));
   const [user, setUser] = useState<StaffUser | null>(null);
   const [totpEnrolled, setTotpEnrolled] = useState(false);
   const [preToken, setPreToken] = useState<string | null>(null);

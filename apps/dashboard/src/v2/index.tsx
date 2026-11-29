@@ -17,11 +17,13 @@ const fallback = (
 
 function lazyPage<T extends Record<string, unknown>>(loader: () => Promise<T>, name: keyof T) {
   const C = lazy(async () => ({ default: (await loader())[name] as ComponentType }));
-  return () => (
+  const Page = () => (
     <Suspense fallback={fallback}>
       <C />
     </Suspense>
   );
+  // Fetched by the shell gate while the session is checked (router.tsx).
+  return Object.assign(Page, { prefetch: loader });
 }
 
 export const V2_PAGES = {

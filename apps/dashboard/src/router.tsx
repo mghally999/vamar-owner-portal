@@ -6,9 +6,12 @@ import {
   Navigate,
   Outlet,
   redirect,
+  useRouter,
+  type AnyRoute,
 } from '@tanstack/react-router';
-import { lazy, Suspense } from 'react';
-import type { AuthState } from '@/lib/auth';
+import { lazy, Suspense, useEffect } from 'react';
+import { useAuth, type AuthState } from '@/lib/auth';
+import { useI18n } from '@/lib/i18n';
 import { AppShell } from '@/ui/shell';
 import { Skeleton } from '@/ui/primitives';
 import { LoginPage } from '@/pages/login';
@@ -29,18 +32,59 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
+/** A lazy page whose code can be fetched before it is shown. */
+interface PrefetchablePage {
+  prefetch?: () => Promise<unknown>;
+}
+
+/** Shown instead of the shell while the stored session is being checked. */
+function SessionPending() {
+  const { t } = useI18n();
+  return (
+    <div role="status" className="flex min-h-dvh items-center justify-center bg-bg">
+      <span
+        className="size-6 rounded-full border-2 border-primary border-t-transparent motion-safe:animate-spin"
+        aria-hidden
+      />
+      <span className="sr-only">{t('loading')}</span>
+    </div>
+  );
+}
+
+/**
+ * The shell and its pages mount only for a completed sign-in. While the stored session is still
+ * being checked nothing protected mounts, so a visitor whose session has ended sends none of the
+ * pages' requests (each a 401) on the way to the login page. The page's code downloads meanwhile,
+ * so a signed-in start is no slower than when the shell rendered at once.
+ */
+function ShellGate() {
+  const auth = useAuth();
+  const router = useRouter();
+  const pending = auth.stage === 'loading';
+  useEffect(() => {
+    if (!pending) return;
+    const routes = router.routesById as Record<string, AnyRoute | undefined>;
+    for (const match of router.state.matches) {
+      const page = routes[match.routeId]?.options.component as PrefetchablePage | undefined;
+      void page?.prefetch?.().catch(() => undefined);
+    }
+  }, [pending, router]);
+  if (pending) return <SessionPending />;
+  if (auth.stage !== 'authenticated') return <Navigate to="/login" replace />;
+  return <AppShell />;
+}
+
 /** Everything under the shell requires a completed TOTP sign-in. */
 const shellRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'shell',
   beforeLoad: ({ context }) => {
+    // Still checking the stored session: ShellGate waits for the answer.
     if (context.auth.stage === 'loading') return;
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing
     if (context.auth.stage !== 'authenticated') throw redirect({ to: '/login' });
   },
-  component: () => {
-    return <AppShell />;
-  },
+  component: ShellGate,
 });
 
 const fallback = (
@@ -53,11 +97,13 @@ const fallback = (
 
 function lazyPage<T extends Record<string, unknown>>(loader: () => Promise<T>, name: keyof T) {
   const C = lazy(async () => ({ default: (await loader())[name] as React.ComponentType }));
-  return () => (
+  const Page = () => (
     <Suspense fallback={fallback}>
       <C />
     </Suspense>
   );
+  // Not named `preload`: the router would then hold every navigation until the chunk arrives.
+  return Object.assign(Page, { prefetch: loader });
 }
 
 const overviewRoute = createRoute({
