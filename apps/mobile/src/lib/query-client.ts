@@ -56,15 +56,16 @@ export function connectFocusManager(): void {
 /**
  * Empties the cache when a session ends (sign-out, or a session refused by the server): the next
  * owner on this phone or browser must not see the previous owner's figures, even for a moment.
- * By then the owner's screens are gone; what is still on screen (the root layout's version check)
- * keeps its query.
+ * What is still on screen then (the root layout's version check, a screen still leaving) keeps
+ * its query; at the next sign-in those are emptied too, before any owner screen asks for them.
  */
 export function useClearCacheWhenSignedOut(client: QueryClient, stage: AuthStage): void {
   const previous = useRef(stage);
   useEffect(() => {
     const ended = previous.current === 'authenticated' && stage === 'anonymous';
+    const signedIn = previous.current === 'anonymous' && stage === 'authenticated';
     previous.current = stage;
-    if (!ended) return;
+    if (!ended && !signedIn) return;
     const cache = client.getQueryCache();
     for (const query of cache.findAll()) if (query.getObserversCount() === 0) cache.remove(query);
     client.getMutationCache().clear();

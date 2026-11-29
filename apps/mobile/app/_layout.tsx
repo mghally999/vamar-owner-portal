@@ -4,7 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { Platform, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { approvalText } from '@/lib/approval-messages';
@@ -14,6 +14,7 @@ import { LangProvider, useI18n } from '@/lib/i18n';
 import { PeriodProvider } from '@/lib/period';
 import { statusBarStyle } from '@/lib/status-bar';
 import { useDubaiToday } from '@/lib/use-dubai-today';
+import type { PlainDate } from '@/lib/shared';
 import {
   connectFocusManager,
   connectOnlineManager,
@@ -78,15 +79,25 @@ export default function RootLayout() {
           <ThemeProvider>
             <QueryClientProvider client={queryClient}>
               <AuthProvider>
-                <PeriodProvider today={today}>
+                <OwnerPeriod today={today}>
                   <Root />
-                </PeriodProvider>
+                </OwnerPeriod>
               </AuthProvider>
             </QueryClientProvider>
           </ThemeProvider>
         </LangProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/** The period of the owner signed in: reset when they sign out or another owner signs in. */
+function OwnerPeriod({ children, today }: { children: ReactNode; today: PlainDate }) {
+  const auth = useAuth();
+  return (
+    <PeriodProvider today={today} owner={auth.owner?.id ?? null}>
+      {children}
+    </PeriodProvider>
   );
 }
 

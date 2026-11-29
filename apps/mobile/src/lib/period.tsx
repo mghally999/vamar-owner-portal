@@ -3,7 +3,15 @@
  * of Home and kept in memory while the app runs; the API resolves presets against today in
  * Asia/Dubai, and the app resolves them too for labels and for the cheque list's date filter.
  */
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   firstDayOfMonth,
   formatPeriod,
@@ -156,8 +164,25 @@ const Ctx = createContext<PeriodState | null>(null);
  * `today` is the Dubai day the presets resolve against (the root layout passes one that follows
  * the calendar, see use-dubai-today.ts); without it, the day the selection was made.
  */
-export function PeriodProvider({ children, today }: { children: ReactNode; today?: PlainDate }) {
+export function PeriodProvider({
+  children,
+  today,
+  owner = null,
+}: {
+  children: ReactNode;
+  today?: PlainDate;
+  /** Who is signed in: the period one owner chose is not carried over to the next. */
+  owner?: string | null;
+}) {
   const [selection, setSelection] = useState<PeriodSelection>(() => initialSelection());
+  // Back to this month when the owner signs out or another one signs in. Not when the saved owner
+  // is restored at start-up (none before), which would drop the period of a notification's link.
+  const shownFor = useRef(owner);
+  useEffect(() => {
+    const before = shownFor.current;
+    shownFor.current = owner;
+    if (before !== null && before !== owner) setSelection(DEFAULT_SELECTION);
+  }, [owner]);
   const value = useMemo<PeriodState>(
     () => ({
       selection,

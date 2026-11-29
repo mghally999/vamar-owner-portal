@@ -38,13 +38,15 @@ describe('the query cache across owners', () => {
       </QueryClientProvider>,
     );
     expect(client.getQueryData(['summary', 'this_month'])).toEqual({ netFils: 100 });
+    // Signing in starts from an empty cache: nothing kept from before can show for this owner.
     await view.rerender(
       <QueryClientProvider client={client}>
         <Harness stage="authenticated" />
       </QueryClientProvider>,
     );
     expect(await screen.findByText('owner-1')).toBeTruthy();
-    expect(client.getQueryData(['summary', 'this_month'])).toEqual({ netFils: 100 });
+    expect(client.getQueryData(['summary', 'this_month'])).toBeUndefined();
+    client.setQueryData(['summary', 'this_month'], { netFils: 100 });
 
     await view.rerender(
       <QueryClientProvider client={client}>
@@ -54,6 +56,38 @@ describe('the query cache across owners', () => {
     expect(client.getQueryData(['summary', 'this_month'])).toBeUndefined();
     // A query still on screen keeps its data (the root layout's version check).
     expect(client.getQueryData(['me'])).toBe('owner-1');
+    client.clear();
+  });
+
+  it('empties at the next sign-in what a screen still held at sign-out, so it never shows for another owner', async () => {
+    const client = createQueryClient();
+    function Leaving() {
+      // A screen of the first owner still mounted (leaving) when the session ends.
+      const q = useQuery({
+        queryKey: ['summary', 'this_month'],
+        queryFn: () => Promise.resolve({ netFils: 100 }),
+        staleTime: Infinity,
+      });
+      return <Text>{q.data ? 'figures' : 'none'}</Text>;
+    }
+    function App({ stage, screenShown }: { stage: AuthStage; screenShown: boolean }) {
+      useClearCacheWhenSignedOut(client, stage);
+      return screenShown ? <Leaving /> : <Screen stage={stage} />;
+    }
+    const at = (stage: AuthStage, screenShown: boolean) => (
+      <QueryClientProvider client={client}>
+        <App stage={stage} screenShown={screenShown} />
+      </QueryClientProvider>
+    );
+    const view = await render(at('authenticated', true));
+    expect(await screen.findByText('figures')).toBeTruthy();
+    await view.rerender(at('anonymous', true));
+    // Still on screen as the session ended: kept for now.
+    expect(client.getQueryData(['summary', 'this_month'])).toEqual({ netFils: 100 });
+    await view.rerender(at('anonymous', false));
+    await view.rerender(at('authenticated', false));
+    // Gone before the next owner's screens could show it.
+    expect(client.getQueryData(['summary', 'this_month'])).toBeUndefined();
     client.clear();
   });
 

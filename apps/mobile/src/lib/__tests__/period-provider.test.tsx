@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, Text, type AppStateStatus } from 'react-native';
 import { PeriodProvider, usePeriod } from '@/lib/period';
 import { useDubaiToday } from '@/lib/use-dubai-today';
@@ -40,5 +40,57 @@ describe('the period while the app stays open', () => {
       emit?.('active');
     });
     expect(screen.getByText('2026-11-01 2026-11-30')).toBeTruthy();
+  });
+});
+
+describe('the period across owners', () => {
+  function Chooser() {
+    const { selection, setSelection } = usePeriod();
+    return (
+      <Text
+        onPress={() => {
+          setSelection({ kind: 'preset', preset: 'this_year' });
+        }}
+      >
+        {selection.kind === 'preset' ? selection.preset : selection.kind}
+      </Text>
+    );
+  }
+
+  it('goes back to this month when the owner signs out, but not when the saved one is restored', async () => {
+    const view = await render(
+      <PeriodProvider owner={null}>
+        <Chooser />
+      </PeriodProvider>,
+    );
+    await view.rerender(
+      <PeriodProvider owner="owner-khalid">
+        <Chooser />
+      </PeriodProvider>,
+    );
+    await fireEvent.press(screen.getByText('this_month'));
+    expect(screen.getByText('this_year')).toBeTruthy();
+    // Restoring the owner at start-up (none before) kept the choice; signing out drops it.
+    await view.rerender(
+      <PeriodProvider owner={null}>
+        <Chooser />
+      </PeriodProvider>,
+    );
+    expect(screen.getByText('this_month')).toBeTruthy();
+  });
+
+  it("does not carry one owner's period to the next", async () => {
+    const view = await render(
+      <PeriodProvider owner="owner-khalid">
+        <Chooser />
+      </PeriodProvider>,
+    );
+    await fireEvent.press(screen.getByText('this_month'));
+    await view.rerender(
+      <PeriodProvider owner="owner-fatima">
+        <Chooser />
+      </PeriodProvider>,
+    );
+    expect(screen.getByText('this_month')).toBeTruthy();
   });
 });
