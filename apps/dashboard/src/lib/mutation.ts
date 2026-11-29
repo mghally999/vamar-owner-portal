@@ -67,6 +67,8 @@ export function clearActionNotices(): void {
 // Who handles an error ------------------------------------------------------------------------------
 
 const handled = new WeakSet<object>();
+/** Errors of mutations that may show a notice (not silent, not a lost session). */
+const notifiable = new WeakSet<object>();
 
 /** Marks an error as shown by the caller, so the global notice leaves it alone. */
 export function markErrorHandled(e: unknown): void {
@@ -82,11 +84,31 @@ export function onMutationError(error: unknown, meta: Record<string, unknown> | 
   if (meta?.['silent'] === true) return;
   // A lost session already sends the user to the sign-in page.
   if (error instanceof ApiRequestError && error.status === 401) return;
+  if (typeof error === 'object' && error !== null) notifiable.add(error);
   // The caller's catch runs once the mutation has finished its own callbacks, a few microtasks
   // after this; a macrotask later every promise handler has run.
   setTimeout(() => {
     if (!isHandled(error)) showActionError(error);
   }, 0);
+}
+
+/**
+ * The safety net for `void x.mutateAsync(...).then(...)` without a catch: the promise was taken,
+ * so the error counts as handled, but nobody showed it. When such a rejection reaches the window
+ * unhandled, the notice shows it after all.
+ */
+export function onUnhandledRejection(event: PromiseRejectionEvent): void {
+  const reason: unknown = event.reason;
+  if (typeof reason !== 'object' || reason === null || !notifiable.has(reason)) return;
+  event.preventDefault();
+  showActionError(reason);
+}
+
+export function installUnhandledActionNotice(target: Window = window): () => void {
+  target.addEventListener('unhandledrejection', onUnhandledRejection);
+  return () => {
+    target.removeEventListener('unhandledrejection', onUnhandledRejection);
+  };
 }
 
 export function createQueryClient(config: QueryClientConfig = {}): QueryClient {

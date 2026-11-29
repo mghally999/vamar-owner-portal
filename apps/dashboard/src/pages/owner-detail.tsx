@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
 import { sharePct, UNIT_TYPES } from '@vamar/shared';
+import { actionErrorKey } from '@/lib/action-errors';
 import { ApiRequestError } from '@/lib/api';
 import { useChangeOwnerPhone, useOwner, useSetOwnerStatus } from '@/lib/queries';
 import { Dialog } from '@/ui/dialog';
@@ -29,6 +30,7 @@ export function OwnerDetailPage() {
   const setStatus = useSetOwnerStatus(ownerId);
   const changePhone = useChangeOwnerPhone(ownerId);
   const [confirmDisable, setConfirmDisable] = useState(false);
+  const [disableError, setDisableError] = useState<string | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [newPhone, setNewPhone] = useState('+971');
   const [reason, setReason] = useState('');
@@ -86,6 +88,7 @@ export function OwnerDetailPage() {
                 <Button
                   variant="danger"
                   onClick={() => {
+                    setDisableError(null);
                     setConfirmDisable(true);
                   }}
                 >
@@ -187,9 +190,16 @@ export function OwnerDetailPage() {
               variant="danger"
               loading={setStatus.isPending}
               onClick={() => {
-                void setStatus.mutateAsync('disabled').then(() => {
-                  setConfirmDisable(false);
-                });
+                setDisableError(null);
+                setStatus
+                  .mutateAsync('disabled')
+                  .then(() => {
+                    setConfirmDisable(false);
+                  })
+                  // The dialog stays open and says why; the owner is still enabled.
+                  .catch((err: unknown) => {
+                    setDisableError(t(actionErrorKey(err)));
+                  });
               }}
             >
               {t('confirm')}
@@ -197,7 +207,13 @@ export function OwnerDetailPage() {
           </>
         }
       >
-        <span />
+        {disableError ? (
+          <p role="alert" className="text-[13px] text-danger">
+            {disableError}
+          </p>
+        ) : (
+          <span />
+        )}
       </Dialog>
 
       <Dialog

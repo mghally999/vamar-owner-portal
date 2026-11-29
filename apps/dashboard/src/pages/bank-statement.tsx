@@ -21,6 +21,7 @@ import {
   type ParsedStatement,
   type StatementMatch,
 } from '@vamar/shared';
+import { actionErrorKey } from '@/lib/action-errors';
 import { ApiRequestError } from '@/lib/api';
 import {
   useBankCandidates,
@@ -347,9 +348,17 @@ export function BankStatementPage() {
                 variant="ghost"
                 loading={remove.isPending}
                 onClick={() => {
-                  void remove.mutateAsync(savedBank).then(() => {
-                    setSavedBank('');
-                  });
+                  if (!window.confirm(t('bank_delete_mapping_confirm', { bank: savedBank })))
+                    return;
+                  setSaveError(null);
+                  remove
+                    .mutateAsync(savedBank)
+                    .then(() => {
+                      setSavedBank('');
+                    })
+                    .catch((e: unknown) => {
+                      setSaveError(t(actionErrorKey(e)));
+                    });
                 }}
               >
                 {t('bank_delete_mapping')}

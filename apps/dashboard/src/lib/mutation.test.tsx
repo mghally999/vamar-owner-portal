@@ -6,7 +6,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ActionNotices } from '@/ui/action-notices';
 import { ApiRequestError } from './api';
 import { LangProvider } from './i18n';
-import { clearActionNotices, createQueryClient, useMutation } from './mutation';
+import {
+  clearActionNotices,
+  createQueryClient,
+  getActionNotices,
+  onUnhandledRejection,
+  useMutation,
+} from './mutation';
 
 afterEach(() => {
   cleanup();
@@ -113,6 +119,32 @@ describe('global mutation error notice', () => {
     await click();
     expect(own).toBe(1);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('still shows an action error whose promise was taken but never caught', async () => {
+    let lost: unknown = null;
+    renderHarness((m) => {
+      m.mutateAsync(500).catch((e: unknown) => {
+        lost = e;
+      });
+    });
+    await click();
+    expect(screen.queryByRole('alert')).toBeNull();
+    // What the window reports for `void m.mutateAsync(...).then(...)` with no catch.
+    const prevent = { called: false };
+    act(() => {
+      onUnhandledRejection({
+        reason: lost,
+        preventDefault: () => {
+          prevent.called = true;
+        },
+      } as unknown as PromiseRejectionEvent);
+    });
+    expect(prevent.called).toBe(true);
+    expect(screen.getByRole('alert').textContent).toContain('The server had a problem');
+    // Other rejections are left alone.
+    onUnhandledRejection({ reason: new Error('other') } as unknown as PromiseRejectionEvent);
+    expect(getActionNotices()).toHaveLength(1);
   });
 
   it('stays quiet for a silent mutation and for a lost session', async () => {

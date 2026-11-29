@@ -113,13 +113,18 @@ export function CategoriesPage() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() =>
-                                  void save
-                                    .mutateAsync({ id: c.id, active: !c.active })
-                                    .then(() => {
-                                      setNotice(t('saved'));
-                                    })
-                                }
+                                loading={save.isPending && save.variables?.id === c.id}
+                                // A refused change shows the notice for failed actions.
+                                onClick={() => {
+                                  save.mutate(
+                                    { id: c.id, active: !c.active },
+                                    {
+                                      onSuccess: () => {
+                                        setNotice(t('saved'));
+                                      },
+                                    },
+                                  );
+                                }}
                               >
                                 {c.active ? t('categories_deactivate') : t('categories_activate')}
                               </Button>

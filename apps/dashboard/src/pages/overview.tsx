@@ -261,13 +261,16 @@ export function OverviewPage() {
                     size="sm"
                     variant="secondary"
                     loading={renew.isPending && renew.variables === c.id}
-                    onClick={() =>
-                      void renew
-                        .mutateAsync(c.id)
-                        .then((r) =>
-                          navigate({ to: '/contracts/$contractId', params: { contractId: r.id } }),
-                        )
-                    }
+                    // A failed renewal shows the notice for failed actions (lib/mutation).
+                    onClick={() => {
+                      renew.mutate(c.id, {
+                        onSuccess: (r) =>
+                          void navigate({
+                            to: '/contracts/$contractId',
+                            params: { contractId: r.id },
+                          }),
+                      });
+                    }}
                   >
                     {t('overview_renewNow')}
                   </Button>
