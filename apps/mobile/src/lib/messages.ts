@@ -21,6 +21,8 @@ const en = {
   otp_wrong: 'The code is not correct. Try again.',
   otp_expired: 'This code has expired. Send a new code.',
   otp_sendNew: 'This code can no longer be checked. Send a new code.',
+  otp_resendFailed:
+    'A new code could not be sent, and the earlier one no longer works. Send a new code again.',
   otp_failed: 'Something went wrong. Check your connection and try again.',
   otp_resend: 'Send a new code',
   otp_resent: 'We sent a new code.',
@@ -420,6 +422,7 @@ const ar: Record<MessageKey, string> = {
   otp_wrong: 'الرمز غير صحيح. حاول مرة أخرى.',
   otp_expired: 'انتهت صلاحية هذا الرمز. أرسل رمزاً جديداً.',
   otp_sendNew: 'تعذّر التحقق من هذا الرمز. أرسل رمزاً جديداً.',
+  otp_resendFailed: 'تعذّر إرسال رمز جديد ولم يعد الرمز السابق صالحاً. أرسل رمزاً جديداً مرة أخرى.',
   otp_failed: 'حدث خطأ ما. تحقق من الاتصال وحاول مرة أخرى.',
   otp_resend: 'إرسال رمز جديد',
   otp_resent: 'أرسلنا رمزاً جديداً.',

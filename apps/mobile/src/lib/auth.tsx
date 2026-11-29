@@ -181,13 +181,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [biometricsEnabled]);
 
-  // The latest request wins: a request given up on (a time limit on the screen) that answers
-  // after a newer one cannot put its older verification back.
   const sendSeq = useRef(0);
+  const lastPhone = useRef<string | null>(null);
   const sendCode = useCallback(async (phoneE164: string, options?: { resend?: boolean }) => {
+    // The same number again (after a request given up on, or "Change number" and back) is a
+    // resend: without its token Firebase treats it as the first request and never answers.
+    // The native SDK makes a plain request when it has no token yet.
+    const resend = options?.resend === true || phoneE164 === lastPhone.current;
+    lastPhone.current = phoneE164;
     const seq = ++sendSeq.current;
-    const next = await startPhoneSignIn(phoneE164, options?.resend === true);
-    if (seq !== sendSeq.current) return;
+    const native = Platform.OS !== 'web';
+    if (native) {
+      // The phone SDK keeps one verification for the whole app: every request drops the one the
+      // last code belongs to, and the last answer to arrive sets it (NativeRNFBTurboAuth:
+      // mVerificationId = null at each request, written by onCodeSent; confirm checks only it).
+      // So while a request is out, no code can be checked, and the answer that arrives is the one.
+      confirmation.current = null;
+      idToken.current = null;
+    }
+    const next = await startPhoneSignIn(phoneE164, resend);
+    // In a browser each verification is its own: the newest request wins, and an older one that
+    // answers late cannot put its verification back.
+    if (!native && seq !== sendSeq.current) return;
     confirmation.current = next;
     idToken.current = null;
   }, []);

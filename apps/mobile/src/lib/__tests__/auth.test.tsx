@@ -336,7 +336,35 @@ describe('signing in', () => {
     });
   });
 
-  it('keeps the newest verification when an older request answers last', async () => {
+  it('on a phone, checks no code while a request is out, as the phone SDK drops its verification', async () => {
+    await start();
+    await act(() => current().sendCode('+971501234567'));
+    // A second request that does not answer: the one verification the SDK keeps is gone.
+    firebaseAuthModule.signInWithPhoneNumber.mockReturnValueOnce(new Promise(() => undefined));
+    void current().sendCode('+971501234567', { resend: true });
+    await expect(current().verifyCode('123456')).rejects.toBeInstanceOf(VerificationLostError);
+  });
+
+  it('asks again for the same number as a resend, so Firebase answers it', async () => {
+    await start();
+    await act(() => current().sendCode('+971501234567'));
+    expect(firebaseAuth.signInWithPhoneNumber).toHaveBeenCalledTimes(1);
+    // The same number again (after giving up, or "Change number" and back) carries the resend.
+    await act(() => current().sendCode('+971501234567'));
+    expect(firebaseAuthModule.signInWithPhoneNumber).toHaveBeenLastCalledWith(
+      '+971501234567',
+      true,
+    );
+    // Another number is a first request.
+    await act(() => current().sendCode('+971559876543'));
+    expect(firebaseAuth.signInWithPhoneNumber).toHaveBeenLastCalledWith(
+      expect.anything(),
+      '+971559876543',
+    );
+  });
+
+  it('in a browser, keeps the newest verification when an older request answers last', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
     const first = { confirm: jest.fn(() => Promise.reject(new Error('old verification'))) };
     const second = {
       confirm: jest.fn(() =>
@@ -344,13 +372,13 @@ describe('signing in', () => {
       ),
     };
     let answerFirst: (c: typeof first) => void = () => undefined;
-    firebaseAuth.signInWithPhoneNumber
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          answerFirst = resolve;
-        }) as never,
-      )
-      .mockReturnValueOnce(Promise.resolve(second) as never);
+    firebaseAuth.signInWithPhoneNumber.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answerFirst = resolve;
+      }) as never,
+    );
+    // The same number asked again goes out as a resend.
+    firebaseAuthModule.signInWithPhoneNumber.mockReturnValueOnce(Promise.resolve(second) as never);
     mockApi({ 'POST /api/auth/owner/exchange': { body: exchange } });
     await start();
     // The first request is given up on; the second answers; then the first, late.

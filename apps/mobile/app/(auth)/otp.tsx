@@ -56,9 +56,10 @@ export default function OtpScreen() {
     setResent(false);
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      // Firebase can leave a second request unanswered for minutes. The code already sent stays
-      // usable meanwhile (a new verification replaces it only once it arrives), so the owner is
-      // told and can type it, or ask again.
+      // Firebase can leave a second request unanswered for minutes; past the limit the owner is
+      // told and can ask again. In a browser the code already sent stays usable meanwhile. The
+      // phone SDK keeps one verification and drops it with every request, so there the earlier
+      // code no longer works and the owner is told to ask for a new one.
       await Promise.race([
         auth.sendCode(phone, { resend: true }),
         new Promise<never>((_, reject) => {
@@ -75,7 +76,7 @@ export default function OtpScreen() {
       }, RESEND_COOLDOWN_MS);
     } catch (e) {
       if (__DEV__) console.warn('[otp] resend failed', e);
-      setError(tr('phone_sendFailed'));
+      setError(tr(Platform.OS === 'web' ? 'phone_sendFailed' : 'otp_resendFailed'));
     } finally {
       clearTimeout(timer);
       setResending(false);

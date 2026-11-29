@@ -1,12 +1,12 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Keyboard, Linking, StyleSheet, Text } from 'react-native';
+import { Keyboard, Linking, Platform, StyleSheet, Text } from 'react-native';
 import PhoneScreen from '../../../app/(auth)/index';
 import NotRegisteredScreen from '../../../app/(auth)/not-registered';
 import OtpScreen from '../../../app/(auth)/otp';
 import { useAuth } from '@/lib/auth';
 import { mockApi, offline, sent } from '@/test/api';
 import { owner } from '@/test/fixtures';
-import { confirmation, firebaseAuth, firebaseAuthModule } from '@/test/native';
+import { confirmation, firebaseAuth, firebaseAuthModule, firebaseUser } from '@/test/native';
 import { renderApp } from '@/test/render';
 import { routeState, router } from '@/test/router';
 
@@ -324,15 +324,71 @@ describe('Verification code', () => {
         new Error('auth/too-many-requests'),
       );
       await fireEvent.press(resend());
+      // On a phone the refused request has already dropped the earlier verification.
       expect(
         await screen.findByText(
-          'We could not send the code to this number. Check the number and try again.',
+          'A new code could not be sent, and the earlier one no longer works. Send a new code again.',
         ),
       ).toBeTruthy();
       expect(screen.queryByText('We sent a new code.')).toBeNull();
     });
 
-    it('gives up on a new code after 20 seconds and keeps the one already sent usable', async () => {
+    /**
+     * The phone SDK as it is (NativeRNFBTurboAuth.java): one verification for the whole app,
+     * dropped by every request and set by the last answer to arrive; a code is checked against
+     * it, whatever confirmation object the app holds. Requests after the first never answer here.
+     */
+    function singleNativeVerification() {
+      let current: number | null = null;
+      let next = 0;
+      const request = () => {
+        current = null;
+        next += 1;
+        if (next > 1) return new Promise<never>(() => undefined);
+        current = next;
+        return Promise.resolve({
+          confirm: (code: string) =>
+            current === null
+              ? Promise.reject(
+                  new Error(
+                    'Cannot create PhoneAuthCredential without either sessionInfo + smsCode',
+                  ),
+                )
+              : code === '123456'
+                ? Promise.resolve({ user: firebaseUser })
+                : Promise.reject(new Error('auth/invalid-verification-code')),
+        });
+      };
+      firebaseAuthModule.signInWithPhoneNumber.mockImplementation(request as never);
+      firebaseAuth.signInWithPhoneNumber.mockImplementation(request as never);
+    }
+
+    it('on a phone, says the earlier code is gone once a new one could not be sent', async () => {
+      singleNativeVerification();
+      await open();
+      await act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+      await fireEvent.press(resend());
+      await act(() => {
+        jest.advanceTimersByTime(20_000);
+      });
+      expect(
+        await screen.findByText(
+          'A new code could not be sent, and the earlier one no longer works. Send a new code again.',
+        ),
+      ).toBeTruthy();
+      expect(resend().props.accessibilityState).toMatchObject({ disabled: false });
+      // The earlier code cannot be checked any more: the screen asks for a new one.
+      await fireEvent.changeText(screen.getByLabelText('Enter the code'), '123456');
+      expect(
+        await screen.findByText('This code can no longer be checked. Send a new code.'),
+      ).toBeTruthy();
+      expect(screen.getByText('stage:anonymous')).toBeTruthy();
+    });
+
+    it('in a browser, keeps the code already sent usable when a new one could not be sent', async () => {
+      jest.replaceProperty(Platform, 'OS', 'web');
       mockApi({
         'POST /api/auth/owner/exchange': { body: { accessToken: 'a', refreshToken: 'r', owner } },
         'POST /api/owner/push-token': { body: { ok: true } },
@@ -341,7 +397,7 @@ describe('Verification code', () => {
       await act(() => {
         jest.advanceTimersByTime(30_000);
       });
-      // Firebase never answers the second request.
+      // Firebase never answers the second request; in a browser the first stays its own.
       firebaseAuthModule.signInWithPhoneNumber.mockReturnValueOnce(new Promise(() => undefined));
       await fireEvent.press(resend());
       await act(() => {
@@ -352,8 +408,6 @@ describe('Verification code', () => {
           'We could not send the code to this number. Check the number and try again.',
         ),
       ).toBeTruthy();
-      expect(resend().props.accessibilityState).toMatchObject({ disabled: false });
-      // The first code still signs in.
       await fireEvent.changeText(screen.getByLabelText('Enter the code'), '123456');
       expect(await screen.findByText('stage:authenticated')).toBeTruthy();
     });
