@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { sharePct, todayInDubai, UNIT_TYPES, validateShares } from '@vamar/shared';
 import { ApiRequestError } from '@/lib/api';
+import { fieldError } from '@/lib/form-errors';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useBuilding, useCreateUnit, useOwners, useSetUnitOwners } from '@/lib/queries';
@@ -540,7 +541,7 @@ function UnitDialog({
         className="grid gap-4 sm:grid-cols-2"
         noValidate
       >
-        <Field label={t('unit_no')} required error={form.formState.errors.unitNo?.message}>
+        <Field label={t('unit_no')} required error={fieldError(form.formState.errors.unitNo, t)}>
           <Input {...form.register('unitNo')} numeric invalid={!!form.formState.errors.unitNo} />
         </Field>
         <Field label={t('unit_type')} required>
@@ -552,11 +553,27 @@ function UnitDialog({
             ))}
           </Select>
         </Field>
-        <Field label={t('unit_bedrooms')} error={form.formState.errors.bedrooms?.message}>
-          <Input {...form.register('bedrooms')} numeric inputMode="numeric" />
+        <Field
+          label={t('unit_bedrooms')}
+          error={fieldError(form.formState.errors.bedrooms, t, 'number')}
+        >
+          <Input
+            {...form.register('bedrooms')}
+            numeric
+            inputMode="numeric"
+            invalid={!!form.formState.errors.bedrooms}
+          />
         </Field>
-        <Field label={t('unit_size')} error={form.formState.errors.sizeSqft?.message}>
-          <Input {...form.register('sizeSqft')} numeric inputMode="numeric" />
+        <Field
+          label={t('unit_size')}
+          error={fieldError(form.formState.errors.sizeSqft, t, 'number')}
+        >
+          <Input
+            {...form.register('sizeSqft')}
+            numeric
+            inputMode="numeric"
+            invalid={!!form.formState.errors.sizeSqft}
+          />
         </Field>
         {err ? <p className="text-[13px] text-danger sm:col-span-2">{err}</p> : null}
       </form>

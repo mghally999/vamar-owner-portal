@@ -107,6 +107,21 @@ describe('BuildingDetailPage', () => {
     });
   });
 
+  it('checks the add unit form in the page language', async () => {
+    const { api, user } = await renderApp('/buildings/bld-1', {
+      lang: 'ar',
+      routes: { 'GET /api/staff/buildings/bld-1': buildingDetail() },
+    });
+    await user.click(await screen.findByRole('button', { name: 'إضافة وحدة' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/غرف النوم/), 'abc');
+    await user.click(within(dialog).getByRole('button', { name: 'إنشاء' }));
+    expect(await within(dialog).findByText('هذا الحقل مطلوب.')).toBeTruthy();
+    expect(within(dialog).getByText('أدخل عدداً صحيحاً سليماً.')).toBeTruthy();
+    expect(dialog.textContent).not.toMatch(/Too small|Invalid|expected/);
+    expect(api.to('POST', '/api/staff/units')).toHaveLength(0);
+  });
+
   it('reports a duplicate unit number', async () => {
     const { user } = await renderApp('/buildings/bld-1', {
       routes: {

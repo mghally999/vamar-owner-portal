@@ -77,6 +77,19 @@ describe('BuildingsPage', () => {
     expect(api.to('GET', '/api/staff/buildings').length).toBeGreaterThan(1);
   });
 
+  it('shows the required fields in Arabic, never zod English text', async () => {
+    const { user } = await renderApp('/buildings', {
+      role: 'editor',
+      lang: 'ar',
+      routes: { 'GET /api/staff/buildings': { items: [] } },
+    });
+    await user.click(at(await screen.findAllByRole('button', { name: 'مبنى جديد' }), 0));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'إنشاء' }));
+    expect((await within(dialog).findAllByText('هذا الحقل مطلوب.')).length).toBe(3);
+    expect(dialog.textContent).not.toMatch(/Too small|expected/);
+  });
+
   it('hides creation from viewers and shows the error state', async () => {
     await renderApp('/buildings', {
       role: 'viewer',

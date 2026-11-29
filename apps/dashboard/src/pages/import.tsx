@@ -11,6 +11,7 @@ let xlsx: typeof Xlsx | null = null;
 const loadXlsx = async () => (xlsx ??= await import('xlsx'));
 import { request } from '@/lib/api';
 import { IMPORT_BATCH_SIZE } from '@/lib/batch';
+import { issueMessageKey, kindOfField } from '@/lib/form-errors';
 import { useI18n } from '@/lib/i18n';
 import {
   cellText,
@@ -63,10 +64,17 @@ export function ImportPage() {
         ok: parsed.success,
         errors: parsed.success
           ? []
-          : parsed.error.issues.map((is) => `${is.path.join('.')}: ${is.message}`),
+          : parsed.error.issues.map((is) => {
+              // The column's name and a translated message, never zod's English text.
+              const key = String(is.path[0] ?? '');
+              const field = FIELDS[target].find((f) => f.key === key);
+              const label = field ? field.label[lang] : is.path.join('.');
+              const value = data[key];
+              return `${label}: ${t(issueMessageKey({ code: is.code, input: value }, kindOfField(key)))}`;
+            }),
       };
     });
-  }, [rows, mapping, target]);
+  }, [rows, mapping, target, lang, t]);
   const okRows = dryRun.filter((r) => r.ok);
 
   async function onFile(file: File) {

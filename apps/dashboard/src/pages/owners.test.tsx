@@ -122,6 +122,23 @@ describe('OwnersPage', () => {
     });
   });
 
+  it('shows the form checks in Arabic, never zod English text', async () => {
+    const { api, user } = await renderApp('/owners', {
+      role: 'editor',
+      lang: 'ar',
+      routes: { 'GET /api/staff/owners': page([]) },
+    });
+    await user.click(at(await screen.findAllByRole('button', { name: 'مالك جديد' }), 0));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'إنشاء' }));
+    expect((await within(dialog).findAllByText('هذا الحقل مطلوب.')).length).toBe(2);
+    expect(
+      within(dialog).getByText('أدخل رقم جوال إماراتياً بالصيغة الدولية، مثل +971501234567.'),
+    ).toBeTruthy();
+    expect(dialog.textContent).not.toMatch(/Too small|E\.164|expected/);
+    expect(api.to('POST', '/api/staff/owners')).toHaveLength(0);
+  });
+
   it('explains a duplicate phone number from the API', async () => {
     const { user } = await renderApp('/owners', {
       routes: {

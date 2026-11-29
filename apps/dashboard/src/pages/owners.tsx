@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { createOwnerSchema, type CreateOwnerInput } from '@vamar/shared';
 import { ApiRequestError } from '@/lib/api';
+import { fieldError } from '@/lib/form-errors';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { prefetchOwner, useCreateOwner, useOwners } from '@/lib/queries';
@@ -237,17 +238,25 @@ export function OwnerDialog({
         className="flex flex-col gap-4"
         noValidate
       >
-        <Field label={t('owner_nameAr')} required error={form.formState.errors.nameAr?.message}>
+        <Field
+          label={t('owner_nameAr')}
+          required
+          error={fieldError(form.formState.errors.nameAr, t)}
+        >
           <Input {...form.register('nameAr')} invalid={!!form.formState.errors.nameAr} dir="rtl" />
         </Field>
-        <Field label={t('owner_nameEn')} required error={form.formState.errors.nameEn?.message}>
+        <Field
+          label={t('owner_nameEn')}
+          required
+          error={fieldError(form.formState.errors.nameEn, t)}
+        >
           <Input {...form.register('nameEn')} invalid={!!form.formState.errors.nameEn} dir="ltr" />
         </Field>
         <Field
           label={t('owner_phone')}
           required
           hint={t('owner_phone_hint')}
-          error={form.formState.errors.phoneE164?.message}
+          error={fieldError(form.formState.errors.phoneE164, t, 'phone')}
         >
           <Input
             {...form.register('phoneE164')}
@@ -256,7 +265,7 @@ export function OwnerDialog({
             inputMode="tel"
           />
         </Field>
-        <Field label={t('owner_email')} error={form.formState.errors.email?.message}>
+        <Field label={t('owner_email')} error={fieldError(form.formState.errors.email, t, 'email')}>
           <Input
             type="email"
             dir="ltr"

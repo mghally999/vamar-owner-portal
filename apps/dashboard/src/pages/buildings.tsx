@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { createBuildingSchema, occupancyPct, type CreateBuildingInput } from '@vamar/shared';
 import { useAuth } from '@/lib/auth';
+import { fieldError } from '@/lib/form-errors';
 import { useI18n } from '@/lib/i18n';
 import { prefetchBuilding, useBuildings, useCreateBuilding } from '@/lib/queries';
 import { Dialog } from '@/ui/dialog';
@@ -148,13 +149,25 @@ function BuildingDialog({
         className="flex flex-col gap-4"
         noValidate
       >
-        <Field label={t('building_nameAr')} required error={form.formState.errors.nameAr?.message}>
+        <Field
+          label={t('building_nameAr')}
+          required
+          error={fieldError(form.formState.errors.nameAr, t)}
+        >
           <Input {...form.register('nameAr')} dir="rtl" invalid={!!form.formState.errors.nameAr} />
         </Field>
-        <Field label={t('building_nameEn')} required error={form.formState.errors.nameEn?.message}>
+        <Field
+          label={t('building_nameEn')}
+          required
+          error={fieldError(form.formState.errors.nameEn, t)}
+        >
           <Input {...form.register('nameEn')} dir="ltr" invalid={!!form.formState.errors.nameEn} />
         </Field>
-        <Field label={t('building_area')} required error={form.formState.errors.area?.message}>
+        <Field
+          label={t('building_area')}
+          required
+          error={fieldError(form.formState.errors.area, t)}
+        >
           <Input
             {...form.register('area')}
             placeholder="Business Bay, Dubai"
