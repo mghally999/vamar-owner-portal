@@ -143,6 +143,13 @@ export function DisputeDetailPage() {
                 aria-label={t('dispute_hearing')}
                 value={(hearing ?? d.nextHearingDate ?? '') as PlainDate | ''}
                 onChange={(next) => {
+                  // Clearing the date saves at once, so it is confirmed first.
+                  if (
+                    next === null &&
+                    (hearing ?? d.nextHearingDate ?? '') !== '' &&
+                    !window.confirm(t('dispute_hearing_clearConfirm'))
+                  )
+                    return;
                   setHearing(next ?? '');
                   if ((next ?? '') !== (d.nextHearingDate ?? ''))
                     update.mutate({ nextHearingDate: next });

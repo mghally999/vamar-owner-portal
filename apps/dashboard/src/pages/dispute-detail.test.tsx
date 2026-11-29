@@ -154,6 +154,7 @@ describe('DisputeDetailPage', () => {
         nextHearingDate: '2026-12-01',
       });
     });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.change(hearing, { target: { value: '' } });
     fireEvent.blur(hearing);
     await vi.waitFor(() => {
@@ -161,11 +162,36 @@ describe('DisputeDetailPage', () => {
         nextHearingDate: null,
       });
     });
+    expect(confirm).toHaveBeenCalledWith('Remove the next hearing date from this case?');
+    confirm.mockRestore();
 
     await user.selectOptions(screen.getByDisplayValue('Open'), 'closed');
     await vi.waitFor(() => {
       expect(api.last('PATCH', '/api/staff/disputes/dsp-1').body).toEqual({ status: 'closed' });
     });
+  });
+
+  it('asks before the clear button removes the hearing date', async () => {
+    const { api, user } = await renderApp('/disputes/dsp-1', {
+      role: 'editor',
+      lang: 'ar',
+      routes: routes(),
+    });
+    await screen.findByDisplayValue('12/11/2026');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await user.click(screen.getByRole('button', { name: 'مسح التاريخ' }));
+    expect(confirm).toHaveBeenCalledWith('هل تريد حذف موعد الجلسة القادمة من هذه القضية؟');
+    // Kept: nothing was sent and the date is still shown.
+    expect(api.to('PATCH', '/api/staff/disputes/dsp-1')).toEqual([]);
+    expect(screen.getByDisplayValue('12/11/2026')).toBeTruthy();
+    confirm.mockReturnValue(true);
+    await user.click(screen.getByRole('button', { name: 'مسح التاريخ' }));
+    await vi.waitFor(() => {
+      expect(api.last('PATCH', '/api/staff/disputes/dsp-1').body).toEqual({
+        nextHearingDate: null,
+      });
+    });
+    confirm.mockRestore();
   });
 
   it('adds an internal update', async () => {
