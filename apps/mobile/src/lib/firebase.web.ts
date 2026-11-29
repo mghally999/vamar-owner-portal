@@ -32,27 +32,33 @@ if (emulatorHost) {
 
 export type Confirmation = ConfirmationResult;
 
-let verifier: RecaptchaVerifier | null = null;
-
-function invisibleVerifier(): RecaptchaVerifier {
-  if (!verifier) {
-    const el = document.createElement('div');
-    el.id = 'vamar-recaptcha';
-    document.body.appendChild(el);
-    verifier = new RecaptchaVerifier(auth, el, { size: 'invisible' });
-  }
-  return verifier;
+/**
+ * An invisible reCAPTCHA of its own for one request. A challenge serves once: reused after a
+ * successful send, the next request in the same page only fetched the reCAPTCHA settings and
+ * never asked for a code. Each request now has its own and removes it when it ends, so a request
+ * given up on that ends late cannot clear the challenge a newer request is using.
+ */
+function invisibleVerifier(): { verifier: RecaptchaVerifier; dispose: () => void } {
+  const el = document.createElement('div');
+  document.body.appendChild(el);
+  const verifier = new RecaptchaVerifier(auth, el, { size: 'invisible' });
+  return {
+    verifier,
+    dispose: () => {
+      verifier.clear();
+      el.remove();
+    },
+  };
 }
 
 /** `_resend` matters only to the native SDK; a browser request always sends a new code. */
 export async function startPhoneSignIn(phoneE164: string, _resend = false): Promise<Confirmation> {
+  const challenge = invisibleVerifier();
   try {
-    return await signInWithPhoneNumber(auth, phoneE164, invisibleVerifier());
-  } catch (e) {
-    // A used or expired challenge cannot be reused; the next attempt gets a fresh one.
-    verifier?.clear();
-    verifier = null;
-    throw e;
+    return await signInWithPhoneNumber(auth, phoneE164, challenge.verifier);
+  } finally {
+    // The confirmation does not need the challenge: done with it, sent or not.
+    challenge.dispose();
   }
 }
 
