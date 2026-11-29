@@ -1,6 +1,7 @@
 import { Link } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import { REPAIR_APPROVAL_STATUS_LABEL } from '@/lib/shared';
+import { noLongerNeedsAnswer } from '@/lib/approval-answer';
 import { useApprovalText } from '@/lib/approval-messages';
 import { useApprovals } from '@/lib/approval-queries';
 import { useI18n } from '@/lib/i18n';
@@ -41,7 +42,13 @@ export default function ApprovalsScreen() {
                 <Text weight="semibold" numberOfLines={2} style={{ flex: 1 }}>
                   {pick(a.titleAr, a.titleEn)}
                 </Text>
-                <Chip label={REPAIR_APPROVAL_STATUS_LABEL[a.status][lang]} />
+                <Chip
+                  label={
+                    noLongerNeedsAnswer(a)
+                      ? ta('approval_not_needed')
+                      : REPAIR_APPROVAL_STATUS_LABEL[a.status][lang]
+                  }
+                />
               </Row>
               <Text variant="secondary" color="soft">
                 {pick(a.buildingNameAr, a.buildingNameEn)}

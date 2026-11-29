@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { REPAIR_APPROVAL_STATUS_LABEL, type RepairApprovalStatus } from '@/lib/shared';
 import { isImage } from '@/lib/attachments';
-import { isAlreadyAnswered } from '@/lib/approval-answer';
+import { isAlreadyAnswered, noLongerNeedsAnswer } from '@/lib/approval-answer';
 import { useApprovalText } from '@/lib/approval-messages';
 import { useAnswerApproval, useApproval } from '@/lib/approval-queries';
 import type { ApprovalDetail } from '@/lib/approval-types';
@@ -293,7 +293,7 @@ function AnswerForm({
 function AnswerSummary({ approval }: { approval: ApprovalDetail }) {
   const ta = useApprovalText();
   const { date, lang } = useI18n();
-  if (approval.status === 'pending')
+  if (noLongerNeedsAnswer(approval))
     return (
       <Card style={{ padding: 16 }}>
         <Text variant="secondary" color="soft">

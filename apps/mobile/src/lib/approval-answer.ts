@@ -13,3 +13,11 @@ export function isAlreadyAnswered(error: unknown): boolean {
 export function staleAfterAnswerError(error: unknown, id: string): string[][] {
   return isAlreadyAnswered(error) ? [['approval', id], ['approvals'], ['work-orders']] : [];
 }
+
+/**
+ * Still pending, yet no answer is taken any more: the job was cancelled, or Vamar started it.
+ * The request screen says it no longer needs an answer, and the list says the same.
+ */
+export function noLongerNeedsAnswer(a: { status: string; canAnswer: boolean }): boolean {
+  return a.status === 'pending' && !a.canAnswer;
+}

@@ -249,6 +249,33 @@ describe('Ways in', () => {
     });
   });
 
+  it('says in the list when a pending request no longer needs an answer, as the request does', async () => {
+    mockApi({
+      'GET /api/owner/approvals': {
+        body: {
+          items: [
+            approval(),
+            approval({ id: 'ap-2', titleEn: 'Repaint corridor', canAnswer: false, waiting: false }),
+          ],
+        },
+      },
+    });
+    await renderApp(<ApprovalsScreen />);
+    expect(await screen.findByText('Repaint corridor')).toBeTruthy();
+    // Only the one that can still be answered is awaiting an answer.
+    expect(screen.getAllByText('Awaiting answer')).toHaveLength(1);
+    expect(screen.getByText('Answer no longer needed')).toBeTruthy();
+  });
+
+  it('says in Arabic when a request no longer needs an answer', async () => {
+    mockApi({
+      'GET /api/owner/approvals': { body: { items: [approval({ canAnswer: false })] } },
+    });
+    await renderApp(<ApprovalsScreen />, { lang: 'ar' });
+    expect(await screen.findByText('لم يعد بحاجة لردك')).toBeTruthy();
+    expect(screen.queryByText('بانتظار الرد')).toBeNull();
+  });
+
   it('says when there are none', async () => {
     mockApi({ 'GET /api/owner/approvals': { body: { items: [] } } });
     await renderApp(<ApprovalsScreen />, { lang: 'ar' });

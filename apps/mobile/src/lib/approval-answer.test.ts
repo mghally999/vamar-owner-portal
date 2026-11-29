@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAlreadyAnswered, staleAfterAnswerError } from './approval-answer';
+import { isAlreadyAnswered, noLongerNeedsAnswer, staleAfterAnswerError } from './approval-answer';
 
 // The shape of ApiRequestError (src/lib/api.ts), which loads React Native and cannot run here.
 function apiError(status: number) {
@@ -21,5 +21,13 @@ describe('a refused approval answer', () => {
       expect(isAlreadyAnswered(e)).toBe(false);
       expect(staleAfterAnswerError(e, 'ap-1')).toEqual([]);
     }
+  });
+});
+
+describe('a request that no longer needs an answer', () => {
+  it('is one still pending that can no longer be answered', () => {
+    expect(noLongerNeedsAnswer({ status: 'pending', canAnswer: false })).toBe(true);
+    expect(noLongerNeedsAnswer({ status: 'pending', canAnswer: true })).toBe(false);
+    expect(noLongerNeedsAnswer({ status: 'approved', canAnswer: false })).toBe(false);
   });
 });
