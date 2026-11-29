@@ -161,7 +161,7 @@ export default function UnitDetailScreen() {
         {!u ? (
           <Skeleton height={160} radius={12} />
         ) : u.cheques.length === 0 ? (
-          <EmptyState title={tr('cheques_empty')} />
+          <EmptyState title={tr('unit_cheques_empty')} />
         ) : (
           <Card style={{ paddingHorizontal: 16 }}>
             {u.cheques.map((c, i) => (

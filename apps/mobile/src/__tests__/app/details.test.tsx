@@ -292,7 +292,9 @@ describe('Unit detail', () => {
     await renderApp(<UnitDetailScreen />, { signedIn: false });
     expect(await screen.findByText('Vacant since 1 Aug 2026 · Your share 25%')).toBeTruthy();
     expect(screen.queryByText('Annual rent')).toBeNull();
-    expect(screen.getByText('No cheques match these filters.')).toBeTruthy();
+    // The unit has no filters: its own wording, not the Cheques tab's.
+    expect(screen.getByText('No cheques for this unit yet.')).toBeTruthy();
+    expect(screen.queryByText('No cheques match these filters.')).toBeNull();
     expect(screen.getByText('No contracts on this unit yet.')).toBeTruthy();
   });
 
