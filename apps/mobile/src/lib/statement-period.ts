@@ -23,6 +23,7 @@ import {
 } from './shared';
 import { CHEQUE_STATUS_LABEL, DISPUTE_STATUS_LABEL } from './shared';
 import { qs, request } from './api';
+import { esc } from './statement-html';
 import { messages, type MessageKey } from './messages';
 import type { PeriodQuery } from './period';
 import {
@@ -127,9 +128,9 @@ export function periodStatementHtml(input: PeriodStatementInput, fontSrc: string
     .map(
       (c) => `<tr>
         <td class="n">${formatDate(c.dueDate as PlainDate, lang)}</td>
-        <td>${lang === 'ar' ? c.buildingNameAr : c.buildingNameEn} ${c.unitNo}</td>
-        <td>${c.tenantName}</td>
-        <td class="n">${c.chequeNo ?? '—'}</td>
+        <td>${esc(lang === 'ar' ? c.buildingNameAr : c.buildingNameEn)} ${esc(c.unitNo)}</td>
+        <td>${esc(c.tenantName)}</td>
+        <td class="n">${esc(c.chequeNo ?? '—')}</td>
         <td class="n amt">${amt(c.amountFils)}</td>
         <td>${CHEQUE_STATUS_LABEL[c.status][lang]}</td>
       </tr>`,
@@ -139,10 +140,10 @@ export function periodStatementHtml(input: PeriodStatementInput, fontSrc: string
     .map(
       (e) => `<tr>
         <td class="n">${formatDate(e.invoiceDate as PlainDate, lang)}</td>
-        <td>${lang === 'ar' ? e.categoryNameAr : e.categoryNameEn} · ${e.kind === 'fixed' ? t('statement_fixed') : t('statement_variable')}</td>
-        <td>${lang === 'ar' ? e.reasonAr : e.reasonEn}</td>
-        <td>${lang === 'ar' ? e.buildingNameAr : e.buildingNameEn}${e.unitNo ? ` ${e.unitNo}` : ''}</td>
-        <td class="n">${e.invoiceNo ?? '—'}</td>
+        <td>${esc(lang === 'ar' ? e.categoryNameAr : e.categoryNameEn)} · ${e.kind === 'fixed' ? t('statement_fixed') : t('statement_variable')}</td>
+        <td>${esc(lang === 'ar' ? e.reasonAr : e.reasonEn)}</td>
+        <td>${esc(lang === 'ar' ? e.buildingNameAr : e.buildingNameEn)}${e.unitNo ? ` ${esc(e.unitNo)}` : ''}</td>
+        <td class="n">${esc(e.invoiceNo ?? '—')}</td>
         <td class="n amt">${amt(e.amountFils)}</td>
       </tr>`,
     )
@@ -151,9 +152,9 @@ export function periodStatementHtml(input: PeriodStatementInput, fontSrc: string
   const disputeRows = disputes
     .map(
       (d) => `<tr>
-        <td class="n">${d.caseNo}</td>
-        <td class="n">${d.chequeNos.length ? d.chequeNos.join(listSep) : '—'}</td>
-        <td>${lang === 'ar' ? d.buildingNameAr : d.buildingNameEn} ${d.unitNo}</td>
+        <td class="n">${esc(d.caseNo)}</td>
+        <td class="n">${d.chequeNos.length ? esc(d.chequeNos.join(listSep)) : '—'}</td>
+        <td>${esc(lang === 'ar' ? d.buildingNameAr : d.buildingNameEn)} ${esc(d.unitNo)}</td>
         <td>${DISPUTE_STATUS_LABEL[d.status][lang]}</td>
         <td class="n">${d.nextHearingDate ? formatDate(d.nextHearingDate as PlainDate, lang) : '—'}</td>
         <td class="n amt">${amt(d.amountClaimedFils)}</td>
@@ -204,7 +205,7 @@ tfoot th{color:#25323a;font-weight:600;border-bottom:none;border-top:1.5px solid
 .note{margin-top:10px;padding:8px 10px;border:1px solid #8a5a12;border-radius:8px;color:#8a5a12}
 </style></head><body>
 <h1>${input.monthly ? t('statement_yearTitle') : t('statement_title')}</h1>
-<div class="muted">${input.ownerName} · ${formatPeriod(input.period, lang)}</div>
+<div class="muted">${esc(input.ownerName)} · ${formatPeriod(input.period, lang)}</div>
 ${input.truncated ? `<div class="note">${t('statement_truncated')}</div>` : ''}
 <div class="tiles">
 <div class="tile"><div class="muted">${t('statement_expectedRent')}</div><div class="v">${amt(summary.rent.expectedFils)}</div></div>

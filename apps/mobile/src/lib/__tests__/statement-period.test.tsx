@@ -45,6 +45,28 @@ const base = {
 };
 
 describe('period statement', () => {
+  it('writes names, reasons and numbers from the records as text, never as markup', () => {
+    const html = periodStatementHtml(
+      {
+        ...base,
+        lang: 'en',
+        ownerName: 'Salem <b>Al Kaabi</b>',
+        cheques: [cheque({ status: 'cleared', tenantName: '<img src=x onerror=alert(1)>' })],
+        expenses: [expense({ reasonEn: 'Pumps & "valves"', invoiceNo: '<script>x</script>' })],
+        disputes: [dispute({ caseNo: '<i>D-1</i>' })],
+      },
+      'x',
+    );
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('<i>');
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(html).toContain('Pumps &amp; &quot;valves&quot;');
+    expect(html).toContain('Salem &lt;b&gt;Al Kaabi&lt;/b&gt;');
+    expect(html).toContain('&lt;i&gt;D-1&lt;/i&gt;');
+  });
+
   it('lays out rent, expenses with reason and invoice number, and net, in both languages', () => {
     const en = periodStatementHtml({ ...base, lang: 'en' }, 'x');
     expect(en).toContain('Salem Al Kaabi · October 2026');

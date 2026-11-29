@@ -3,6 +3,19 @@ import { formatAmount, formatDate, formatMonth, type Lang, type PlainDate } from
 import { CHEQUE_STATUS_LABEL } from './shared';
 import type { ChequeItem } from './types';
 
+/**
+ * Text from the records (names, reasons, numbers) made safe for the statement's HTML: on the web
+ * the statement opens as a page of the app, where markup in a tenant name would run.
+ */
+export function esc(value: string | number | null | undefined): string {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 export interface StatementInput {
   ownerName: string;
   periodLabel: string;
@@ -26,10 +39,10 @@ export function statementHtml(input: StatementInput, fontSrc: string): string {
     .map(
       (c) => `<tr>
         <td class="n">${formatDate(c.dueDate as PlainDate, lang)}</td>
-        <td>${lang === 'ar' ? c.buildingNameAr : c.buildingNameEn} ${c.unitNo}</td>
-        <td>${c.tenantName}</td>
-        <td class="n">${c.chequeNo ?? '—'}</td>
-        <td>${c.bankName ?? '—'}</td>
+        <td>${esc(lang === 'ar' ? c.buildingNameAr : c.buildingNameEn)} ${esc(c.unitNo)}</td>
+        <td>${esc(c.tenantName)}</td>
+        <td class="n">${esc(c.chequeNo ?? '—')}</td>
+        <td>${esc(c.bankName ?? '—')}</td>
         <td class="n amt">${c.amountFils === null ? '—' : formatAmount(c.amountFils, lang)}</td>
         <td>${CHEQUE_STATUS_LABEL[c.status][lang]}</td>
       </tr>`,
@@ -50,7 +63,7 @@ th{font-size:11px;color:#5e676c;font-weight:500}
 .foot{margin-top:24px;font-size:10px;color:#5e676c}
 </style></head><body>
 <h1>${t('كشف حساب الشيكات', 'Cheque statement')}</h1>
-<div class="muted">${input.ownerName} · ${input.periodLabel}</div>
+<div class="muted">${esc(input.ownerName)} · ${esc(input.periodLabel)}</div>
 <div class="hero">${formatAmount(total, lang)}</div>
 <div class="muted">${t('تم صرفه', 'Cleared')}: ${formatAmount(cleared, lang)} · ${t('عدد الشيكات', 'Cheques')}: ${input.cheques.length}</div>
 <table><thead><tr>
