@@ -130,6 +130,22 @@ describe('Calendar', () => {
     expect(await screen.findByText(formatMonth(today, 'en'))).toBeTruthy();
   });
 
+  it('lets go of the tapped day when the arrows move to another month', async () => {
+    await renderApp(<CalendarScreen />);
+    await screen.findByText(formatMonth(today, 'en'));
+    await fireEvent.press(screen.getByLabelText(new RegExp(`^12 .*2 items`)));
+    expect(await screen.findByText(formatDate(inMonth(12), 'en'))).toBeTruthy();
+    for (const arrow of ['Next', 'Previous'] as const) {
+      await fireEvent.press(screen.getByRole('button', { name: arrow }));
+      // No day list for a day of the month that is no longer loaded.
+      expect(screen.queryByText(formatDate(inMonth(12), 'en'))).toBeNull();
+      expect(screen.queryByText('Nothing on this day.')).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
+      expect(await screen.findByText(formatDate(today, 'en'))).toBeTruthy();
+      await fireEvent.press(screen.getByLabelText(new RegExp(`^12 .*2 items`)));
+    }
+  });
+
   it('shows a year of mini months, a week, and an agenda', async () => {
     await renderApp(<CalendarScreen />);
     await screen.findByText(formatMonth(today, 'en'));

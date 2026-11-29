@@ -58,7 +58,10 @@ export default function ChequesScreen() {
   const cal = useCalendar(period.from, period.to, ['cheque_due', 'holiday'], {
     enabled: view === 'calendar' && !calendarTooLong,
   });
-  const [selectedDay, setSelectedDay] = useState<PlainDate | null>(null);
+  const [tappedDay, setSelectedDay] = useState<PlainDate | null>(null);
+  // A day tapped in another period is not one the calendar has loaded: no day list for it.
+  const selectedDay =
+    tappedDay !== null && tappedDay >= period.from && tappedDay <= period.to ? tappedDay : null;
 
   const rows = useMemo<Section[]>(() => {
     const items = q.data?.pages.flatMap((p) => p.items) ?? [];

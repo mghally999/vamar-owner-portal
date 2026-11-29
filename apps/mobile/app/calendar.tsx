@@ -59,8 +59,11 @@ export default function CalendarScreen() {
   const byDay = useMemo(() => groupByDay(items), [items]);
   const holidays = useMemo(() => new Set(q.data?.holidays ?? []), [q.data]);
 
+  // As the title jump does: the tapped day belongs to the range that was shown, whose items the
+  // next range no longer loads, so its list would say there is nothing on a day that has items.
   const move = (dir: -1 | 1) => {
     setCursor(moveCursor(view, cursor, dir));
+    setSelected(null);
   };
 
   const title =

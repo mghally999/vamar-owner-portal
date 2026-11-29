@@ -158,6 +158,32 @@ describe('Cheques', () => {
     expect(await screen.findByRole('button', { name: 'All properties' })).toBeTruthy();
   });
 
+  it('lets go of the tapped calendar day when the period moves on', async () => {
+    // The API answers each range with that range's items only.
+    const item = calendarItem({ date: thisMonth.from, endDate: thisMonth.from });
+    mockApi({
+      'GET /api/owner/calendar': (req) => ({
+        body: {
+          items: req.query.get('from') === thisMonth.from ? [item] : [],
+          holidays: [],
+        },
+      }),
+    });
+    await renderApp(<ChequesScreen />);
+    await screen.findByText('5 Oct 2026');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Calendar' }));
+    await fireEvent.press(await screen.findByLabelText(new RegExp(`^1 .*1 items`)));
+    expect(await screen.findByText('Cheque 000123 · Oasis Tower 1204')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
+    const next = resolvePreset('next_month', today);
+    await waitFor(() => {
+      const all = sent('GET /api/owner/calendar');
+      expect(all[all.length - 1]?.query.get('from')).toBe(next.from);
+    });
+    // The day belongs to the period before: no "Nothing on this day" for it.
+    expect(screen.queryByText('Nothing on this day.')).toBeNull();
+  });
+
   it('loads the next page when the list reaches its end', async () => {
     mockApi({
       'GET /api/owner/cheques': (req) =>
