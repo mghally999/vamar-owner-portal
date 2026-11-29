@@ -207,6 +207,9 @@ export function ReportsPage() {
         : [base, categories];
   }, [d, outstanding.data, report, lang, t, pick]);
 
+  // The owner statement exports nothing until an owner is chosen: the cached figures on screen
+  // before that are the whole portfolio's, and were exported titled "Owner statement".
+  const canExport = d !== undefined && !(needsOwner && ownerId === '');
   const titleText = `${t(`report_${report}` as MessageKey)}${needsOwner && ownerLabel ? ` · ${ownerLabel}` : ''}`;
   const subtitle = `${periodLabel} · ${buildingLabel} · ${t('report_generated', { date: date(todayInDubai()) })}`;
 
@@ -219,7 +222,7 @@ export function ReportsPage() {
             <Button
               variant="secondary"
               size="sm"
-              disabled={!d}
+              disabled={!canExport}
               onClick={() => {
                 void exportExcel(`vamar-${report}-${shown.from}-${shown.to}.xlsx`, sheets);
               }}
@@ -229,7 +232,7 @@ export function ReportsPage() {
             <Button
               variant="secondary"
               size="sm"
-              disabled={!d}
+              disabled={!canExport}
               title={t('report_print_hint')}
               onClick={() => {
                 if (!exportPdf(titleText, subtitle, sheets, dir)) setNotice(t('error_generic'));

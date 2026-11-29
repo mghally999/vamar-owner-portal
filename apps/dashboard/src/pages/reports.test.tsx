@@ -63,6 +63,11 @@ describe('ReportsPage', () => {
     await screen.findByRole('heading', { name: /Building P&L/ });
     await user.click(screen.getByRole('tab', { name: 'Owner statement' }));
     expect(await screen.findByText('Choose an owner to see their statement.')).toBeTruthy();
+    // Nothing to export before an owner is chosen (the cached portfolio figures are not theirs).
+    const excel = screen.getByRole('button', { name: 'Export to Excel' }) as HTMLButtonElement;
+    const pdf = screen.getByRole('button', { name: 'Export to PDF' }) as HTMLButtonElement;
+    expect(excel.disabled).toBe(true);
+    expect(pdf.disabled).toBe(true);
     const picker = screen.getByRole('combobox', { name: 'Owner' });
     await user.click(picker);
     await user.click(await screen.findByRole('option', { name: /Ahmed Al Mansouri/ }));
@@ -72,6 +77,8 @@ describe('ReportsPage', () => {
     expect(
       await screen.findByRole('heading', { name: /Owner statement · Ahmed Al Mansouri/ }),
     ).toBeTruthy();
+    expect(excel.disabled).toBe(false);
+    expect(pdf.disabled).toBe(false);
   });
 
   it('keeps the report, building and owner in the URL and names the owner after a reload', async () => {
