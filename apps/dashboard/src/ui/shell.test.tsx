@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiError, reply } from '@/test/api';
 import { overview, page, staffUser } from '@/test/fixtures';
 import { reportSummary, settings } from '@/test/fixtures-v2';
-import { at, renderApp } from '@/test/render';
+import { renderApp } from '@/test/render';
 
 vi.mock('@/lib/firebase', () => ({
   firebaseEmailLogin: vi.fn(),
@@ -103,26 +103,38 @@ describe('AppShell', () => {
 
   it('opens and closes the mobile menu', async () => {
     const { router, user } = await renderApp('/', { routes });
-    expect(screen.getAllByRole('navigation')).toHaveLength(1);
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Menu' }));
-    expect(screen.getAllByRole('navigation')).toHaveLength(2);
-    // The close button and the dimmed backdrop both close it.
-    const closers = screen.getAllByRole('button', { name: 'Close' });
-    expect(closers).toHaveLength(2);
-    await user.click(at(closers, 0));
-    expect(screen.getAllByRole('navigation')).toHaveLength(1);
+    let drawer = await screen.findByRole('dialog', { name: 'Menu' });
+    // Focus moves into the drawer and stays there: the page behind is inert.
+    expect(drawer.contains(document.activeElement)).toBe(true);
+    for (let i = 0; i < 40; i += 1) {
+      await user.tab();
+      expect(drawer.contains(document.activeElement)).toBe(true);
+    }
+    // The close button closes it.
+    await user.click(within(drawer).getByRole('button', { name: 'Close' }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
+    });
+    // Escape closes it.
     await user.click(screen.getByRole('button', { name: 'Menu' }));
-    await user.click(at(screen.getAllByRole('button', { name: 'Close' }), 1));
-    expect(screen.getAllByRole('navigation')).toHaveLength(1);
+    await screen.findByRole('dialog', { name: 'Menu' });
+    await user.keyboard('{Escape}');
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
+    });
 
     // Following a link from the drawer closes it as well.
     await user.click(screen.getByRole('button', { name: 'Menu' }));
-    const drawer = at(screen.getAllByRole('navigation'), 1);
+    drawer = await screen.findByRole('dialog', { name: 'Menu' });
     await user.click(within(drawer).getByRole('link', { name: 'Owners' }));
     await vi.waitFor(() => {
       expect(router.state.location.pathname).toBe('/owners');
     });
-    expect(screen.getAllByRole('navigation')).toHaveLength(1);
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
+    });
   });
 
   it('signs out and forgets the session', async () => {

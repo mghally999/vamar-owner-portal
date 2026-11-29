@@ -32,7 +32,7 @@ describe('ContractDetailPage', () => {
       },
     });
     expect(await screen.findByRole('heading', { name: 'Al Noor Tower · 801' })).toBeTruthy();
-    expect(screen.getByText('Ejari 0123456789')).toBeTruthy();
+    expect(screen.getByText('Ejari no. 0123456789')).toBeTruthy();
     expect(screen.getByText('Parking bay 14 included.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Renews contract' }).getAttribute('href')).toBe(
       '/contracts/con-0',
@@ -128,7 +128,7 @@ describe('ContractDetailPage', () => {
     const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByText(
-        'The cheque total is 90,000 AED but the annual rent is 95,000 AED. Type a reason to continue; it is recorded in the audit log.',
+        'The cheque total is AED 90,000 but the annual rent is AED 95,000. Type a reason to continue; it is recorded in the audit log.',
       ),
     ).toBeTruthy();
     // The edited grid was saved before the first activation attempt.

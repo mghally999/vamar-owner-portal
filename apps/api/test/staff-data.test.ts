@@ -359,4 +359,27 @@ describe('contracts and the cheque grid', () => {
     expect(audit.body.items.length).toBeGreaterThan(0);
     expect(audit.body.items.every((i) => i.action.startsWith('contract.'))).toBe(true);
   });
+
+  it('filters the audit log by Dubai calendar days, not UTC ones', async () => {
+    // In Dubai time: 01:30 and 23:30 on the 10th belong to the day; 03:30 on the 11th and 23:59
+    // on the 9th do not, although UTC days would put the first in the 9th and the third in the 10th.
+    const entries = [
+      { action: 'test.dubai_early', at: new Date('2026-03-09T21:30:00Z') },
+      { action: 'test.dubai_late', at: new Date('2026-03-10T19:30:00Z') },
+      { action: 'test.dubai_next', at: new Date('2026-03-10T23:30:00Z') },
+      { action: 'test.dubai_before', at: new Date('2026-03-09T19:59:00Z') },
+    ];
+    await w.db
+      .insert(schema.auditLog)
+      .values(entries.map((e) => ({ actorType: 'system' as const, entityType: 'test', ...e })));
+    const day = await w.json<{ items: { action: string }[] }>(
+      '/api/staff/audit?action=test.dubai_&from=2026-03-10&to=2026-03-10&limit=50',
+      { token: admin },
+    );
+    expect(day.status).toBe(200);
+    expect(day.body.items.map((i) => i.action).sort()).toEqual([
+      'test.dubai_early',
+      'test.dubai_late',
+    ]);
+  });
 });

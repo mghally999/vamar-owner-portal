@@ -171,3 +171,50 @@ export function qs(params: Record<string, string | number | boolean | undefined 
   const s = sp.toString();
   return s ? `?${s}` : '';
 }
+
+/**
+ * Opens a file the API streams only to signed-in staff (attachments). A plain link cannot send
+ * the Bearer token, so the file is fetched here and shown from a blob URL. The tab is opened
+ * synchronously, inside the click, so pop-up blockers allow it; it is pointed at the file once it
+ * has arrived, and closed again when the download fails.
+ */
+export async function openProtectedFile(
+  path: string,
+  file: { fileName?: string; mime?: string } = {},
+): Promise<void> {
+  const tab = window.open('', '_blank');
+  if (tab) tab.opener = null;
+  try {
+    const res = await authFetch(`${BASE}${path}`);
+    if (!res.ok) await unwrap(res);
+    const blob = await res.blob();
+    // An empty name or type (older rows) falls back like a missing one.
+    const name = file.fileName === undefined || file.fileName === '' ? 'file' : file.fileName;
+    const type =
+      file.mime !== undefined && file.mime !== ''
+        ? file.mime
+        : blob.type !== ''
+          ? blob.type
+          : 'application/octet-stream';
+    const named = new File([blob], name, { type });
+    const url = URL.createObjectURL(named);
+    if (tab) tab.location.href = url;
+    else {
+      // Pop-ups blocked: save the file under its own name instead.
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    // The tab has loaded the file well before this; the URL is released to free the memory.
+    window.setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 60_000);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}

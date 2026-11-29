@@ -164,6 +164,8 @@ describe('BuildingDetailPage', () => {
     // An owner already chosen in another row cannot be picked twice.
     const taken = within(at(owners, 1)).getByRole('option', { name: /\+971501234567/ });
     expect(taken).toHaveProperty('disabled', true);
+    // The phone is isolated (LRI ... PDI) so an Arabic name cannot reorder its + and digits.
+    expect(taken.textContent).toMatch(/ \u00b7 \u2066\+971501234567\u2069$/);
 
     await user.selectOptions(at(owners, 1), 'own-2');
     await user.type(at(percents, 1), '40');

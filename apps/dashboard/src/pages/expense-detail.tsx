@@ -50,6 +50,8 @@ export function ExpenseDetailPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
+  // Edits in the draft form that are not saved yet: posting would post the saved version.
+  const [unsaved, setUnsaved] = useState(false);
   const [voiding, setVoiding] = useState(false);
   const [reason, setReason] = useState('');
   const [withCorrection, setWithCorrection] = useState(false);
@@ -109,6 +111,7 @@ export function ExpenseDetailPage() {
                 variant="danger"
                 loading={remove.isPending}
                 onClick={() => {
+                  if (!window.confirm(t('expense_deleteConfirm'))) return;
                   remove
                     .mutateAsync(e.id)
                     .then(() => navigate({ to: '/expenses' }))
@@ -148,6 +151,7 @@ export function ExpenseDetailPage() {
             initial={e}
             submitLabel={t('save')}
             busy={update.isPending}
+            onDirtyChange={setUnsaved}
             onSubmit={(values) => {
               setError(null);
               update
@@ -191,6 +195,7 @@ export function ExpenseDetailPage() {
             </Button>
             <Button
               loading={post.isPending}
+              disabled={unsaved}
               onClick={() => {
                 post
                   .mutateAsync(expenseId)
@@ -212,6 +217,11 @@ export function ExpenseDetailPage() {
         {e ? (
           <p className="text-[15px]">
             {pick(e.reasonAr, e.reasonEn)} · {money(e.totalFils)}
+          </p>
+        ) : null}
+        {unsaved ? (
+          <p role="alert" className="mt-3 text-[15px] text-danger">
+            {t('expense_post_unsaved')}
           </p>
         ) : null}
       </Dialog>
@@ -298,6 +308,9 @@ export function ExpenseDetailPage() {
               ) : null}
               <ExpenseForm
                 initial={e}
+                // The corrected expense stays linked to the same dispute and work order.
+                disputeId={e.disputeId ?? undefined}
+                workOrderId={e.workOrder?.id}
                 submitLabel={t('confirm')}
                 onSubmit={(values) => {
                   setCorrection(values);

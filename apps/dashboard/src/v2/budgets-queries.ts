@@ -1,5 +1,6 @@
 /** Building budgets: the report (GET /api/staff/budgets) and the admin's writes. */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@/lib/mutation';
 import type { BudgetLine, CreateBudgetInput, PlainDate } from '@vamar/shared';
 import { qs, request } from '@/lib/api';
 import { keys } from '@/lib/queries';

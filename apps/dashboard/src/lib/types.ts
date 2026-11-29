@@ -303,6 +303,8 @@ export interface StaffRow {
   role: StaffRole;
   totpEnabled: boolean;
   totpRequired: boolean;
+  /** 2-step login may be switched off for this row (a demo account during the trial). */
+  totpOptional?: boolean;
   active: boolean;
   createdAt: string;
 }

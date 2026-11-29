@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiError, type ApiCall } from '@/test/api';
+import { apiError, stubNewTab, type ApiCall } from '@/test/api';
 import { chequeRow, disputeDetail } from '@/test/fixtures';
 import { renderApp } from '@/test/render';
 
@@ -211,12 +211,19 @@ describe('DisputeDetailPage', () => {
   });
 
   it('opens, uploads and removes attachments', async () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { tab, open } = stubNewTab();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { api, user, container } = await renderApp('/disputes/dsp-1', { routes: routes() });
     await user.click(await screen.findByRole('button', { name: 'claim.pdf' }));
+    // The tab opens during the click (no pop-up block), then shows the file once it arrived.
+    expect(open).toHaveBeenCalledWith('', '_blank');
     await vi.waitFor(() => {
-      expect(open).toHaveBeenCalledWith('blob:claim', '_blank', 'noopener');
+      expect(tab.location.href).toBe('blob:claim');
     });
+    expect(tab.opener).toBeNull();
+    const blob = vi.mocked(URL.createObjectURL).mock.calls[0]?.[0] as File;
+    expect(blob.name).toBe('claim.pdf');
+    expect(blob.type).toBe('application/pdf');
     expect(api.last('GET', '/api/staff/attachments/att-1').headers.get('authorization')).toBe(
       'Bearer access-1',
     );
@@ -235,7 +242,12 @@ describe('DisputeDetailPage', () => {
     // The remove button sits next to the file name.
     const row = screen.getByRole('button', { name: 'claim.pdf' }).parentElement;
     if (!row) throw new Error('no attachment row');
-    await user.click(within(row).getByRole('button', { name: 'Cancel' }));
+    // Deleting asks first; a "no" keeps the file.
+    confirm.mockReturnValueOnce(false);
+    await user.click(within(row).getByRole('button', { name: 'Delete file claim.pdf' }));
+    expect(api.to('DELETE', '/api/staff/attachments/att-1')).toHaveLength(0);
+    await user.click(within(row).getByRole('button', { name: 'Delete file claim.pdf' }));
+    expect(confirm).toHaveBeenLastCalledWith('Delete the file claim.pdf? This cannot be undone.');
     await vi.waitFor(() => {
       expect(api.to('DELETE', '/api/staff/attachments/att-1')).toHaveLength(1);
     });

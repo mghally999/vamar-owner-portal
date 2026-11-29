@@ -3,7 +3,7 @@
  * building, work-order search and paging, cancelled orders, rule validation, event lookups,
  * calendar filters by owner, search by plot and tenant, and the owner's work-order photos.
  */
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { schema } from '@vamar/db';
 import { addDays } from '@vamar/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -529,11 +529,19 @@ describe('calendar, search, records', () => {
       token: viewer,
     });
     expect(byPlot.body.items.some((h) => h.type === 'building' || h.type === 'unit')).toBe(true);
-    const byTenant = await w.json<{ items: { type: string }[] }>(
-      '/api/staff/search?q=Ahmed Saeed',
-      { token: viewer },
-    );
-    expect(byTenant.body.items.some((h) => h.type === 'tenant')).toBe(true);
+    const byTenant = await w.json<{
+      items: { type: string; id: string; parentId: string | null }[];
+    }>('/api/staff/search?q=Ahmed Saeed', { token: viewer });
+    const tenantHit = byTenant.body.items.find((h) => h.type === 'tenant');
+    expect(tenantHit).toBeDefined();
+    // A tenant hit carries the tenant's latest contract, which the dashboard opens.
+    const [latest] = await w.db
+      .select({ id: schema.contracts.id })
+      .from(schema.contracts)
+      .where(eq(schema.contracts.tenantId, tenantHit!.id))
+      .orderBy(desc(schema.contracts.startDate))
+      .limit(1);
+    expect(tenantHit!.parentId).toBe(latest?.id ?? null);
     const short = await w.json<{ items: { type: string }[] }>('/api/staff/search?q=ab&limit=3', {
       token: viewer,
     });

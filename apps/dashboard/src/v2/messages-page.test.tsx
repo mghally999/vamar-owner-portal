@@ -169,11 +169,8 @@ describe('/messages/$threadId', () => {
     expect(container.querySelector('main b')).toBeNull();
     expect(within(thread).getByText('وعليكم السلام، الشيك مسجّل لدينا.')).toBeTruthy();
     expect(within(thread).getByText('Salem Al Marri')).toBeTruthy();
-    expect(
-      within(thread)
-        .getByRole('link', { name: /cheque\.jpg/ })
-        .getAttribute('href'),
-    ).toBe('/api/staff/attachments/att-1');
+    // Files open through the API with the sign-in token, so they are buttons, not plain links.
+    expect(within(thread).getByRole('button', { name: /cheque\.jpg/ })).toBeTruthy();
     const about = screen.getByRole('link', { name: 'Cheque 849342 · Al Noor Tower 801' });
     expect(about.getAttribute('href')).toBe('/cheques/chq-1');
     expect(screen.getByRole('link', { name: 'Khalid Al Mansoori' }).getAttribute('href')).toBe(

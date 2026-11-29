@@ -1,5 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
+import { normaliseDigits } from '@vamar/shared';
+import { actionErrorKey } from '@/lib/action-errors';
 import { ApiRequestError } from '@/lib/api';
 import { loadFirebase, useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -191,12 +193,21 @@ function TotpVerify({ onBack }: { onBack?: () => void }) {
     try {
       await auth.totpVerify(code);
     } catch (err) {
+      // Only a refused code is "wrong code"; a lock, a rate limit, a lost session, the server
+      // or the network each say what happened, and keep the code typed when it was not refused.
+      const errCode = err instanceof ApiRequestError ? err.code : '';
+      const status = err instanceof ApiRequestError ? err.status : 0;
+      const wrong = errCode === 'totp_invalid' || (status === 400 && errCode !== 'totp_locked');
       setError(
-        err instanceof ApiRequestError && err.code === 'totp_locked'
+        errCode === 'totp_locked'
           ? t('totp_locked')
-          : t('totp_wrong'),
+          : wrong
+            ? t('totp_wrong')
+            : status === 429
+              ? t('totp_rateLimited')
+              : t(actionErrorKey(err)),
       );
-      setCode('');
+      if (wrong || errCode === 'totp_locked') setCode('');
     } finally {
       setBusy(false);
     }
@@ -217,7 +228,8 @@ function TotpVerify({ onBack }: { onBack?: () => void }) {
           maxLength={6}
           value={code}
           onChange={(e) => {
-            setCode(e.target.value.replace(/\D/g, ''));
+            // An Arabic keyboard types Arabic-Indic digits: they count as the same digits.
+            setCode(normaliseDigits(e.target.value).replace(/\D/g, '').slice(0, 6));
           }}
           numeric
           className="text-center text-[24px] tracking-[0.3em]"

@@ -3,7 +3,7 @@
  * expenses by category, rent collection rate, occupancy over time, outstanding and bounced.
  * Export to Excel (SheetJS) and PDF (print view) in the browser.
  */
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   formatMonth,
   formatPeriod,
@@ -14,6 +14,7 @@ import {
 import { exportExcel, exportPdf, type ExportSheet } from '@/lib/export';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
+import type { ChequeRow } from '@/lib/types';
 import { usePeriodSearch } from '@/lib/period-search';
 import { useBuildings, useCheques, useOwner } from '@/lib/queries';
 import { useUrlFilters } from '@/lib/url-filters';
@@ -108,104 +109,128 @@ export function ReportsPage() {
       )
     : t('report_pickBuilding');
 
-  const sheets = useMemo<ExportSheet[]>(() => {
-    if (!d) return [];
-    const monthName = (k: string) => formatMonth(`${k}-01` as PlainDate, lang);
-    const aed = (fils: number) => fils / 100;
-    // The month table is the report itself, except where the report has a table of its own:
-    // there it is the second sheet and needs its own name (Excel refuses two sheets alike).
-    const base: ExportSheet = {
-      name:
-        report === 'byCategory' || report === 'outstanding'
-          ? t('report_sheet_months')
-          : t(`report_${report}` as MessageKey),
-      rows: [
-        [
-          t('report_month'),
-          t('report_expected'),
-          t('report_collected'),
-          t('report_outstanding_label'),
-          t('report_atRisk'),
-          t('overview_fixed'),
-          t('overview_variable'),
-          t('report_expenses'),
-          t('report_net'),
-          t('report_rate'),
-          t('report_occupied'),
-          t('report_totalUnits'),
+  /** The sheets for a list of outstanding cheques (the loaded pages, or all of them). */
+  const buildSheets = useCallback(
+    (chequeRows: ChequeRow[]): ExportSheet[] => {
+      if (!d) return [];
+      const monthName = (k: string) => formatMonth(`${k}-01` as PlainDate, lang);
+      const aed = (fils: number) => fils / 100;
+      // The month table is the report itself, except where the report has a table of its own:
+      // there it is the second sheet and needs its own name (Excel refuses two sheets alike).
+      const base: ExportSheet = {
+        name:
+          report === 'byCategory' || report === 'outstanding'
+            ? t('report_sheet_months')
+            : t(`report_${report}` as MessageKey),
+        rows: [
+          [
+            t('report_month'),
+            t('report_expected'),
+            t('report_collected'),
+            t('report_outstanding_label'),
+            t('report_atRisk'),
+            t('overview_fixed'),
+            t('overview_variable'),
+            t('report_expenses'),
+            t('report_net'),
+            t('report_rate'),
+            t('report_occupied'),
+            t('report_totalUnits'),
+          ],
+          ...d.buckets.map((b) => [
+            monthName(b.key),
+            aed(b.expectedFils),
+            aed(b.collectedFils),
+            aed(b.outstandingFils),
+            aed(b.atRiskFils),
+            aed(b.fixedFils),
+            aed(b.variableFils),
+            aed(b.totalFils),
+            aed(b.netFils),
+            b.collectionRatePct,
+            b.occupiedUnits,
+            b.totalUnits,
+          ]),
+          [
+            t('total'),
+            aed(d.rent.expectedFils),
+            aed(d.rent.collectedFils),
+            aed(d.rent.outstandingFils),
+            aed(d.rent.atRiskFils),
+            aed(d.expenses.fixedFils),
+            aed(d.expenses.variableFils),
+            aed(d.expenses.totalFils),
+            aed(d.netFils),
+            d.rent.collectionRatePct,
+            d.occupancy.occupiedUnits,
+            d.occupancy.totalUnits,
+          ],
         ],
-        ...d.buckets.map((b) => [
-          monthName(b.key),
-          aed(b.expectedFils),
-          aed(b.collectedFils),
-          aed(b.outstandingFils),
-          aed(b.atRiskFils),
-          aed(b.fixedFils),
-          aed(b.variableFils),
-          aed(b.totalFils),
-          aed(b.netFils),
-          b.collectionRatePct,
-          b.occupiedUnits,
-          b.totalUnits,
-        ]),
-        [
-          t('total'),
-          aed(d.rent.expectedFils),
-          aed(d.rent.collectedFils),
-          aed(d.rent.outstandingFils),
-          aed(d.rent.atRiskFils),
-          aed(d.expenses.fixedFils),
-          aed(d.expenses.variableFils),
-          aed(d.expenses.totalFils),
-          aed(d.netFils),
-          d.rent.collectionRatePct,
-          d.occupancy.occupiedUnits,
-          d.occupancy.totalUnits,
+      };
+      const categories: ExportSheet = {
+        name: t('report_byCategory'),
+        rows: [
+          [t('report_category'), t('expense_kind'), t('report_count'), t('amount')],
+          ...d.byCategory.map((c) => [
+            pick(c.nameAr, c.nameEn),
+            t(`expense_kind_${c.kind}`),
+            c.count,
+            aed(c.totalFils),
+          ]),
         ],
-      ],
-    };
-    const categories: ExportSheet = {
-      name: t('report_byCategory'),
-      rows: [
-        [t('report_category'), t('expense_kind'), t('report_count'), t('amount')],
-        ...d.byCategory.map((c) => [
-          pick(c.nameAr, c.nameEn),
-          t(`expense_kind_${c.kind}`),
-          c.count,
-          aed(c.totalFils),
-        ]),
-      ],
-    };
-    const chequeRows = outstanding.data?.pages.flatMap((p) => p.items) ?? [];
-    const outstandingSheet: ExportSheet = {
-      name: t('report_outstanding'),
-      rows: [
-        [
-          t('dueDate'),
-          t('building'),
-          t('unit'),
-          t('tenant'),
-          t('cheque_no'),
-          t('amount'),
-          t('status'),
+      };
+      const outstandingSheet: ExportSheet = {
+        name: t('report_outstanding'),
+        rows: [
+          [
+            t('dueDate'),
+            t('building'),
+            t('unit'),
+            t('tenant'),
+            t('cheque_no'),
+            t('amount'),
+            t('status'),
+          ],
+          ...chequeRows.map((c) => [
+            c.dueDate,
+            pick(c.buildingNameAr, c.buildingNameEn),
+            c.unitNo,
+            c.tenantName,
+            c.chequeNo ?? '',
+            c.amountFils === null ? null : aed(c.amountFils),
+            t(`cheque_status_${c.status}` as MessageKey),
+          ]),
         ],
-        ...chequeRows.map((c) => [
-          c.dueDate,
-          pick(c.buildingNameAr, c.buildingNameEn),
-          c.unitNo,
-          c.tenantName,
-          c.chequeNo ?? '',
-          c.amountFils === null ? null : aed(c.amountFils),
-          t(`cheque_status_${c.status}` as MessageKey),
-        ]),
-      ],
-    };
-    return report === 'byCategory'
-      ? [categories, base]
-      : report === 'outstanding'
-        ? [outstandingSheet, base]
-        : [base, categories];
-  }, [d, outstanding.data, report, lang, t, pick]);
+      };
+      return report === 'byCategory'
+        ? [categories, base]
+        : report === 'outstanding'
+          ? [outstandingSheet, base]
+          : [base, categories];
+    },
+    [d, report, lang, t, pick],
+  );
+  const loadedCheques = useMemo(
+    () => outstanding.data?.pages.flatMap((p) => p.items) ?? [],
+    [outstanding.data],
+  );
+  const sheets = useMemo(() => buildSheets(loadedCheques), [buildSheets, loadedCheques]);
+  const [loadingAll, setLoadingAll] = useState(false);
+  /**
+   * An export holds every outstanding cheque, not only the pages shown: the rest are loaded first.
+   */
+  async function exportSheets(): Promise<ExportSheet[]> {
+    if (report !== 'outstanding' || !outstanding.hasNextPage) return sheets;
+    setLoadingAll(true);
+    try {
+      let r = await outstanding.fetchNextPage();
+      while (r.hasNextPage && !r.isError) r = await r.fetchNextPage();
+      if (r.isError) throw r.error;
+      return buildSheets(r.data?.pages.flatMap((p) => p.items) ?? []);
+    } finally {
+      setLoadingAll(false);
+    }
+  }
 
   // The owner statement exports nothing until an owner is chosen: the cached figures on screen
   // before that are the whole portfolio's, and were exported titled "Owner statement".
@@ -223,8 +248,13 @@ export function ReportsPage() {
               variant="secondary"
               size="sm"
               disabled={!canExport}
+              loading={loadingAll}
               onClick={() => {
-                void exportExcel(`vamar-${report}-${shown.from}-${shown.to}.xlsx`, sheets);
+                void exportSheets()
+                  .then((all) => exportExcel(`vamar-${report}-${shown.from}-${shown.to}.xlsx`, all))
+                  .catch(() => {
+                    setNotice(t('report_exportFailed'));
+                  });
               }}
             >
               {t('report_export_excel')}
@@ -233,9 +263,16 @@ export function ReportsPage() {
               variant="secondary"
               size="sm"
               disabled={!canExport}
+              loading={loadingAll}
               title={t('report_print_hint')}
               onClick={() => {
-                if (!exportPdf(titleText, subtitle, sheets, dir)) setNotice(t('error_generic'));
+                void exportSheets()
+                  .then((all) => {
+                    if (!exportPdf(titleText, subtitle, all, dir)) setNotice(t('error_generic'));
+                  })
+                  .catch(() => {
+                    setNotice(t('report_exportFailed'));
+                  });
               }}
             >
               {t('report_export_pdf')}
@@ -341,7 +378,11 @@ export function ReportsPage() {
           ) : null}
           {d.buckets.length > 1 ? (
             <BarChart
-              title={t('overview_chart')}
+              // Occupancy counts units: its own title, and values read as units, not dirhams.
+              title={report === 'occupancy' ? t('report_occupancy') : t('overview_chart')}
+              {...(report === 'occupancy'
+                ? { format: (n: number) => t('report_unitsCount', { n: num(n * 100) }) }
+                : {})}
               months={d.buckets.map((b) => b.key)}
               series={
                 report === 'occupancy'
@@ -349,7 +390,7 @@ export function ReportsPage() {
                       {
                         key: 'occupied',
                         label: t('report_occupied'),
-                        values: d.buckets.map((b) => b.occupiedUnits * 100),
+                        values: d.buckets.map((b) => b.occupiedUnits),
                       },
                     ]
                   : [

@@ -8,9 +8,12 @@ import {
   EXPENSE_STATUS_LABEL,
   type PlainDate,
 } from '@vamar/shared';
-import { getAccessToken } from '@/lib/api';
+import { actionErrorKey } from '@/lib/action-errors';
+import { openProtectedFile } from '@/lib/api';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { showActionError } from '@/lib/mutation';
 import {
   useAddDisputeUpdate,
   useDeleteAttachment,
@@ -53,6 +56,7 @@ import type { DisputeDetailV2 } from '@/v2/types';
 export function DisputeDetailPage() {
   const disputeId = useParams({ strict: false }).disputeId ?? '';
   const { t, pick, lang, dateTime } = useI18n();
+  const errorText = useApiErrorText();
   const { t: tv2 } = useV2();
   const auth = useAuth();
   const q = useDispute(disputeId);
@@ -67,6 +71,7 @@ export function DisputeDetailPage() {
   const [visible, setVisible] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [hearing, setHearing] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const hearingYear = Number((hearing ?? q.data?.nextHearingDate ?? '').slice(0, 4)) || undefined;
   const holidays = useHolidays(hearingYear);
   const holidaySet = useMemo(
@@ -79,11 +84,24 @@ export function DisputeDetailPage() {
   const canEdit = auth.hasRole('editor');
   const linkedCheques = d?.cheques ?? [];
 
-  async function openAttachment(id: string) {
-    const res = await fetch(`/api/staff/attachments/${id}`, {
-      headers: { authorization: `Bearer ${getAccessToken() ?? ''}` },
+  function openAttachment(a: { id: string; fileName: string; mime: string }) {
+    setFileError(null);
+    openProtectedFile(`/api/staff/attachments/${a.id}`, {
+      fileName: a.fileName,
+      mime: a.mime,
+    }).catch((e: unknown) => {
+      setFileError(t('file_openFailed', { reason: t(actionErrorKey(e)) }));
     });
-    if (res.ok) window.open(URL.createObjectURL(await res.blob()), '_blank', 'noopener');
+  }
+
+  function deleteAttachment(a: { id: string; fileName: string; mime: string }) {
+    if (!window.confirm(t('file_deleteConfirm', { name: a.fileName || a.mime }))) return;
+    setFileError(null);
+    del.mutate(a.id, {
+      onError: (e) => {
+        setFileError(errorText(e, t(actionErrorKey(e))));
+      },
+    });
   }
 
   return (
@@ -152,7 +170,17 @@ export function DisputeDetailPage() {
                     return;
                   setHearing(next ?? '');
                   if ((next ?? '') !== (d.nextHearingDate ?? ''))
-                    update.mutate({ nextHearingDate: next });
+                    update.mutate(
+                      { nextHearingDate: next },
+                      {
+                        // A refused date goes back to the saved one, so the page never shows a
+                        // hearing that was not saved.
+                        onError: (e) => {
+                          setHearing(null);
+                          showActionError(e);
+                        },
+                      },
+                    );
                 }}
                 clearable
                 warnNonWorking
@@ -285,7 +313,9 @@ export function DisputeDetailPage() {
         </SectionTitle>
         {fees.isPending ? (
           <Skeleton className="h-16 w-full" />
-        ) : fees.isError || fees.data.length === 0 ? (
+        ) : fees.isError ? (
+          <ErrorState onRetry={() => void fees.refetch()} />
+        ) : fees.data.length === 0 ? (
           <Card className="px-5 py-6 text-[15px] text-ink-soft">{tv2('disputes_noFees')}</Card>
         ) : (
           <Card className="overflow-hidden">
@@ -432,7 +462,9 @@ export function DisputeDetailPage() {
                     <button
                       type="button"
                       className="flex-1 truncate text-start text-[15px] hover:underline"
-                      onClick={() => void openAttachment(a.id)}
+                      onClick={() => {
+                        openAttachment(a);
+                      }}
                     >
                       {a.fileName || a.mime}
                     </button>
@@ -443,9 +475,10 @@ export function DisputeDetailPage() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        aria-label={t('cancel')}
+                        aria-label={`${t('file_delete')} ${a.fileName || a.mime}`}
+                        loading={del.isPending && del.variables === a.id}
                         onClick={() => {
-                          del.mutate(a.id);
+                          deleteAttachment(a);
                         }}
                       >
                         <Trash2 className="size-4" />
@@ -457,6 +490,11 @@ export function DisputeDetailPage() {
             )}
             {upload.isError ? (
               <p className="mt-2 text-[13px] text-danger">{t('error_generic')}</p>
+            ) : null}
+            {fileError ? (
+              <p role="alert" className="mt-2 text-[13px] text-danger">
+                {fileError}
+              </p>
             ) : null}
           </section>
 

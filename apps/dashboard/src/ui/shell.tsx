@@ -16,13 +16,13 @@ import {
   Users,
   UserCog,
   Wrench,
-  X,
 } from 'lucide-react';
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import type { MessageKey } from '@/lib/messages';
+import { ActionNotices } from './action-notices';
 import { Logo } from './logo';
 import { cx } from './primitives';
 import { useSearchShortcut } from './search-shortcut';
@@ -30,6 +30,10 @@ import { useSearchShortcut } from './search-shortcut';
 /** The palette (a dialog and the search request) loads the first time it is opened. */
 const SearchPalette = lazy(async () => ({
   default: (await import('./search-palette')).SearchPalette,
+}));
+/** The phone menu drawer (Radix dialog code) loads the first time the menu opens. */
+const PhoneDrawer = lazy(async () => ({
+  default: (await import('./phone-drawer')).PhoneDrawer,
 }));
 import { V2_NAV } from '@/v2';
 import { MessagesHeaderLink } from '@/v2/messages-link';
@@ -76,6 +80,8 @@ export function AppShell() {
   /** Mounted once opened so the dialog can animate closed and keep its state afterwards. */
   const [searchUsed, setSearchUsed] = useState(false);
   if (searchOpen && !searchUsed) setSearchUsed(true);
+  const [drawerUsed, setDrawerUsed] = useState(false);
+  if (open && !drawerUsed) setDrawerUsed(true);
   useSearchShortcut(setSearchOpen);
   const path = useRouterState({ select: (s) => s.location.pathname });
 
@@ -200,34 +206,21 @@ export function AppShell() {
           </button>
         </div>
       </header>
-      {open ? (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="flex h-dvh w-72 flex-col gap-6 overflow-y-auto bg-header px-3 py-5 text-on-header">
-            <div className="flex items-center justify-between">
-              <Brand />
-              <button
-                type="button"
-                className="flex size-11 items-center justify-center rounded-md"
-                onClick={() => {
-                  setOpen(false);
-                }}
-                aria-label={t('close')}
-              >
-                <X className="size-6" />
-              </button>
-            </div>
+      {/* The phone drawer (a Radix dialog: Escape, tap outside, focus kept inside) loads the
+          first time the menu opens. */}
+      {drawerUsed ? (
+        <Suspense fallback={null}>
+          <PhoneDrawer
+            open={open}
+            onOpenChange={setOpen}
+            title={t('nav_menu')}
+            closeLabel={t('close')}
+            brand={<Brand />}
+          >
             {nav}
             {footer}
-          </div>
-          <button
-            type="button"
-            className="flex-1 bg-[rgba(37,50,58,0.35)]"
-            onClick={() => {
-              setOpen(false);
-            }}
-            aria-label={t('close')}
-          />
-        </div>
+          </PhoneDrawer>
+        </Suspense>
       ) : null}
 
       <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 lg:px-8 lg:py-8">
@@ -238,6 +231,7 @@ export function AppShell() {
           <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
         </Suspense>
       ) : null}
+      <ActionNotices />
     </div>
   );
 }

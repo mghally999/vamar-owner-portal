@@ -5,11 +5,11 @@
  */
 import {
   useInfiniteQuery,
-  useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
+import { useMutation } from '@/lib/mutation';
 import { qs, request } from './api';
 import { keys } from './queries';
 import type { Attachment, Page } from './types';
@@ -108,6 +108,10 @@ function invalidateExpenses(qc: QueryClient, id?: string) {
   void qc.invalidateQueries({ queryKey: ['report'] });
   void qc.invalidateQueries({ queryKey: ['work-orders'] });
   void qc.invalidateQueries({ queryKey: ['work-order'] });
+  // Today's tiles (under ['overview']), the budgets and a dispute's legal fees count expenses too.
+  void qc.invalidateQueries({ queryKey: ['overview'] });
+  void qc.invalidateQueries({ queryKey: ['budgets'] });
+  void qc.invalidateQueries({ queryKey: ['v2', 'dispute-expenses'] });
   if (id) void qc.invalidateQueries({ queryKey: v2keys.expense(id) });
 }
 
@@ -187,6 +191,8 @@ export function useVoidExpense() {
 
 export function usePreviewAllocation() {
   return useMutation({
+    // A live preview while typing; a failure just leaves the preview empty.
+    meta: { silent: true },
     mutationFn: (input: Record<string, unknown>) =>
       request<{ method: string; items: AllocationPreviewRow[] }>(
         '/api/staff/expenses/preview-allocation',

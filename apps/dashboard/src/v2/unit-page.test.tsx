@@ -82,6 +82,17 @@ describe('UnitPage', () => {
     });
     expect(await screen.findByText('Cheque 000101 cleared')).toBeTruthy();
     expect(screen.queryByText('Variable expense: AC breakdown')).toBeNull();
+
+    // The last kind unticked: nothing, and no request without a filter (which means every kind).
+    const before = api.to('GET', '/api/staff/units/unit-801/timeline').length;
+    const last = screen
+      .getAllByRole('checkbox')
+      .find((b) => (b as HTMLInputElement).checked && b.closest('fieldset'));
+    if (!last) throw new Error('no ticked kind left');
+    await user.click(last);
+    expect(await screen.findByText('Nothing recorded yet for this unit.')).toBeTruthy();
+    expect(screen.queryByText('Cheque 000101 cleared')).toBeNull();
+    expect(api.to('GET', '/api/staff/units/unit-801/timeline')).toHaveLength(before);
   });
 
   it('changes the status with a reason (occupied is not offered) and edits the identifiers', async () => {

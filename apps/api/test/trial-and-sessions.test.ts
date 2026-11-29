@@ -91,6 +91,31 @@ describe('2-step login and the demo trial', () => {
     expect(r.body.preAuthToken).toBeTruthy();
   });
 
+  it('the staff list says for which rows 2-step login may be switched off', async () => {
+    const admin = await w.staffToken('admin@vamar.test');
+    await addStaff('optional-check@vamar.test', 'editor', true);
+    const list = async () => {
+      const r = await w.json<{ items: { email: string; totpOptional: boolean }[] }>(
+        '/api/staff/staff',
+        { token: admin },
+      );
+      expect(r.status).toBe(200);
+      return Object.fromEntries(r.body.items.map((i) => [i.email, i.totpOptional]));
+    };
+    // Outside the trial: never.
+    expect(Object.values(await list()).every((v) => !v)).toBe(true);
+    w.env.DEMO_TRIAL = 'true';
+    try {
+      const rows = await list();
+      // During the trial: only a listed demo account that is not an admin.
+      expect(rows['entry@vamar.test']).toBe(true);
+      expect(rows['admin@vamar.test']).toBe(false);
+      expect(rows['optional-check@vamar.test']).toBe(false);
+    } finally {
+      delete w.env.DEMO_TRIAL;
+    }
+  });
+
   it('matches the list by e-mail only and needs all three conditions', () => {
     const on = { DEMO_TRIAL: 'true' };
     expect(maySkipTotp(on, { email: 'Admin@Vamar.test ', totpRequired: false })).toBe(true);

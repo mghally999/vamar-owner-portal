@@ -10,12 +10,14 @@ import {
 } from '@vamar/shared';
 import { ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useI18n } from '@/lib/i18n';
 import { Dialog } from '@/ui/dialog';
 import {
   Button,
   Card,
   ContractStatusChip,
   DateText,
+  EmptyState,
   ErrorState,
   Field,
   Input,
@@ -60,6 +62,7 @@ export function UnitPage() {
   const params: { unitId?: string } = useParams({ strict: false });
   const unitId = params.unitId ?? '';
   const { t, pick, lang, date, dateTime } = useV2();
+  const app = useI18n();
   const auth = useAuth();
   const q = useUnitRecord(unitId);
   const history = useUnitStatusHistory(unitId);
@@ -68,6 +71,20 @@ export function UnitPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const canEdit = auth.hasRole('editor');
 
+  // An unknown unit is not a failure to retry every 10 seconds: it says so and links back.
+  if (q.isError && q.error instanceof ApiRequestError && q.error.status === 404)
+    return (
+      <Page>
+        <EmptyState
+          title={app.t('unit_notFound')}
+          action={
+            <Link to="/buildings" className="font-medium text-primary hover:underline">
+              {app.t('nav_properties')}
+            </Link>
+          }
+        />
+      </Page>
+    );
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const u = q.data;
 
@@ -194,7 +211,10 @@ export function UnitPage() {
                 <div key={h.id} className="row-line px-4 py-3 last:border-b-0">
                   <p className="flex flex-wrap items-center gap-2 text-[15px]">
                     {h.fromStatus ? <UnitStatusChip status={h.fromStatus} /> : null}
-                    <span aria-hidden>→</span>
+                    {/* Points in the reading direction: from the old status to the new one. */}
+                    <span aria-hidden className="inline-block rtl:-scale-x-100">
+                      →
+                    </span>
                     <UnitStatusChip status={h.toStatus} />
                   </p>
                   <p className="mt-1 text-[13px] text-ink-soft" dir="auto">

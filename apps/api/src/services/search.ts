@@ -158,7 +158,20 @@ export async function globalSearch(db: Dbx, q: string, limit: number): Promise<S
         .where(sql`${expenses.invoiceNo} ilike ${like}`)
         .limit(per),
       db
-        .select({ id: tenants.id, name: tenants.name, phone: tenants.phone })
+        .select({
+          id: tenants.id,
+          name: tenants.name,
+          phone: tenants.phone,
+          // The tenant's latest contract, which the hit opens (tenants have no page of their own).
+          // Written out: in a one-table select the column helpers lose their table name, and the
+          // inner "id" would then be the contract's own.
+          contractId: sql<string | null>`(
+            select c.id from contracts c
+            where c.tenant_id = "tenants"."id"
+            order by c.start_date desc
+            limit 1
+          )`,
+        })
         .from(tenants)
         .where(
           or(
@@ -235,7 +248,7 @@ export async function globalSearch(db: Dbx, q: string, limit: number): Promise<S
       titleAr: t.name,
       titleEn: t.name,
       detail: t.phone ?? '',
-      parentId: null,
+      parentId: t.contractId,
     });
   return hits.slice(0, limit);
 }

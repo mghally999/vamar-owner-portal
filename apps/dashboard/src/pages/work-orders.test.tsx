@@ -112,6 +112,20 @@ describe('WorkOrdersPage', () => {
       expect(api.last('GET', '/api/staff/work-orders').query['cursor']).toBe('next');
     });
     cleanup();
+    // The board loads more past the first 50 too.
+    const board = await renderApp('/work-orders', {
+      routes: routes({
+        'GET /api/staff/work-orders': (c: ApiCall) =>
+          c.query['cursor'] ? page([]) : page(ROWS, 'next'),
+      }),
+    });
+    await screen.findByText('AC not cooling');
+    await board.user.click(screen.getByRole('tab', { name: 'Board' }));
+    await board.user.click(screen.getByRole('button', { name: 'Load more' }));
+    await vi.waitFor(() => {
+      expect(board.api.last('GET', '/api/staff/work-orders').query['cursor']).toBe('next');
+    });
+    cleanup();
     await renderApp('/work-orders', { routes: routes({ 'GET /api/staff/work-orders': page([]) }) });
     expect(await screen.findByText('No work orders match.')).toBeTruthy();
     cleanup();
@@ -198,7 +212,7 @@ describe('WorkOrderDetailPage', () => {
       }),
     });
     expect(await screen.findByRole('heading', { name: 'AC not cooling' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'before.jpg' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'before.jpg' })).toBeTruthy();
     expect(screen.getByText('No invoice linked yet.')).toBeTruthy();
     await user.upload(
       screen.getByLabelText('Add photo'),
@@ -252,7 +266,7 @@ describe('WorkOrderDetailPage', () => {
     await vi.waitFor(() => {
       expect(api.to('GET', '/api/staff/work-orders/wo-1').length).toBeGreaterThan(loads);
     });
-    expect(await screen.findByRole('link', { name: 'after.jpg' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'after.jpg' })).toBeTruthy();
     // ...and the title typed but not saved is still there.
     expect(title).toHaveProperty('value', 'AC not cooling, unit 801');
   });
@@ -311,10 +325,13 @@ describe('WorkOrderDetailPage', () => {
           if (failSave === 'network') throw new TypeError('Failed to fetch');
           return workOrderRow({ id: 'wo-2', ...body });
         },
-        'GET /api/staff/expenses': (c: ApiCall) => ({
-          ...page(c.query['search'] === 'nothing' ? [] : [expenseRow({ invoiceNo: null })]),
-          totals: expenseTotals(),
-        }),
+        'GET /api/staff/expenses': (c: ApiCall) =>
+          c.query['search'] === 'broken'
+            ? apiError(500, 'internal')
+            : {
+                ...page(c.query['search'] === 'nothing' ? [] : [expenseRow({ invoiceNo: null })]),
+                totals: expenseTotals(),
+              },
       }),
     });
     expect(await screen.findByRole('heading', { name: 'AC not cooling' })).toBeTruthy();
@@ -349,6 +366,12 @@ describe('WorkOrderDetailPage', () => {
     expect(await within(dialog).findByText('— · 12 Oct 2026')).toBeTruthy();
     await user.type(within(dialog).getByRole('textbox', { name: 'Search' }), 'nothing');
     expect(await within(dialog).findByText('No expenses in this period.')).toBeTruthy();
+    // A search that fails says so, with a retry, instead of "no expenses".
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Search' }));
+    await user.type(within(dialog).getByRole('textbox', { name: 'Search' }), 'broken');
+    expect(await within(dialog).findByRole('alert')).toBeTruthy();
+    expect(within(dialog).queryByText('No expenses in this period.')).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Retry' })).toBeTruthy();
     await user.keyboard('{Escape}');
     await vi.waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
@@ -379,7 +402,8 @@ describe('WorkOrderDetailPage', () => {
   });
 
   it('a done order shows when it was completed; record the invoice and cancel leave the page', async () => {
-    const done = workOrderDetail({ status: 'done', completedAt: '2026-10-25T09:00:00.000Z' });
+    // 01:30 on 25 Oct in Dubai, still 24 Oct in UTC: the Dubai day is shown.
+    const done = workOrderDetail({ status: 'done', completedAt: '2026-10-24T21:30:00.000Z' });
     const { router, user } = await renderApp('/work-orders/wo-1', {
       role: 'editor',
       routes: routes({ 'GET /api/staff/work-orders/:id': done }),

@@ -353,3 +353,102 @@ export async function fileFingerprint(buf: ArrayBuffer): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
   return Array.from(digest.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+/** "nameAr", "nameAr (الاسم)" or "phone | الهاتف": the field key a template header starts with. */
+function headerKey(header: string): string {
+  return (header.trim().split(/[\s|(]/)[0] ?? '').trim().toLowerCase();
+}
+
+/**
+ * Columns of a sheet to the target's fields. A header that is the field key (as in
+ * vamar-import-template.xlsx) wins for every field first; only then are the remaining fields
+ * matched loosely by name, and never to a column another field already took, so "reasonEn"
+ * cannot land on the "reasonAr" column.
+ */
+export function autoMapColumns(target: Target, columns: string[]): Record<string, string> {
+  const mapping: Record<string, string> = {};
+  const used = new Set<string>();
+  for (const f of FIELDS[target]) {
+    const exact = columns.find((c) => !used.has(c) && headerKey(c) === f.key.toLowerCase());
+    if (exact) {
+      mapping[f.key] = exact;
+      used.add(exact);
+    }
+  }
+  for (const f of FIELDS[target]) {
+    if (mapping[f.key]) continue;
+    const hit = columns.find((c) => {
+      if (used.has(c)) return false;
+      // Another field's own key is not a loose match for this one.
+      if (FIELDS[target].some((o) => o.key !== f.key && headerKey(c) === o.key.toLowerCase()))
+        return false;
+      const n = c.toLowerCase().replace(/[^a-z\u0600-\u06ff]/g, '');
+      return (
+        n.includes(f.key.toLowerCase().replace('e164', '')) ||
+        n.includes(f.label.ar.replace(/[^\u0600-\u06ff]/g, '').slice(0, 4)) ||
+        n.includes(
+          f.label.en
+            .toLowerCase()
+            .replace(/[^a-z]/g, '')
+            .slice(0, 5),
+        )
+      );
+    });
+    if (hit) {
+      mapping[f.key] = hit;
+      used.add(hit);
+    }
+  }
+  return mapping;
+}
+
+/** What a dry-run problem is about, so the page can say it in the reader's language. */
+export type IssueKind =
+  | 'required'
+  | 'tooShort'
+  | 'tooLong'
+  | 'tooSmall'
+  | 'tooBig'
+  | 'notAllowed'
+  | 'format'
+  | 'number'
+  | 'invalid';
+
+export interface RowIssue {
+  /** The field key (first path segment), or '' for a problem of the whole row. */
+  field: string;
+  kind: IssueKind;
+  /** The schema's own words when it wrote them in both languages ("English · عربي"). */
+  text?: { en: string; ar: string };
+}
+
+/** A zod issue of a dry-run row, without zod's English. */
+export function rowIssue(
+  issue: { code: string; path: PropertyKey[]; message: string; origin?: string },
+  data: Record<string, unknown>,
+): RowIssue {
+  const field = typeof issue.path[0] === 'string' ? issue.path[0] : '';
+  const [en, ar] = issue.message.split(' · ');
+  const text = en && ar ? { en: en.trim(), ar: ar.trim() } : undefined;
+  const value = field ? data[field] : undefined;
+  const empty = value === undefined || value === null || value === '';
+  const kind: IssueKind = (() => {
+    if (text) return 'invalid';
+    if (empty && (issue.code === 'invalid_type' || issue.code === 'too_small')) return 'required';
+    switch (issue.code) {
+      case 'too_small':
+        return issue.origin === 'string' ? 'tooShort' : 'tooSmall';
+      case 'too_big':
+        return issue.origin === 'string' ? 'tooLong' : 'tooBig';
+      case 'invalid_value':
+        return 'notAllowed';
+      case 'invalid_format':
+        return 'format';
+      case 'invalid_type':
+        return typeof value === 'string' ? 'number' : 'invalid';
+      default:
+        return 'invalid';
+    }
+  })();
+  return { field, kind, ...(text ? { text } : {}) };
+}

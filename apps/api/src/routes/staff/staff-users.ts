@@ -10,7 +10,7 @@ import {
   uuidSchema,
 } from '@vamar/shared';
 import { staffOf } from '../../auth/middleware.js';
-import { isDemoTrial } from '../../config.js';
+import { isDemoTrial, isDemoTrialAccount } from '../../config.js';
 import { readDb, withTx } from '../../db.js';
 import type { AppEnv } from '../../env.js';
 import { actorFromContext } from '../../services/audit.js';
@@ -25,7 +25,16 @@ import {
 import { admin, idParam, sortOf } from './common.js';
 
 export const staffUsersRoutes = new Hono<AppEnv>()
-  .get('/staff', admin, async (c) => c.json({ items: await listStaff(readDb(c)) }))
+  .get('/staff', admin, async (c) => {
+    // Whether 2-step login may be switched off for the row (the rule updateStaff enforces), so
+    // the dashboard can say so instead of offering a switch the API refuses.
+    const trial = isDemoTrial(c.env);
+    const items = (await listStaff(readDb(c))).map((s) => ({
+      ...s,
+      totpOptional: trial && s.role !== 'admin' ? isDemoTrialAccount(s.email) : false,
+    }));
+    return c.json({ items });
+  })
   .post('/staff', admin, zValidator('json', inviteStaffSchema), async (c) =>
     c.json(
       await withTx(c, (tx) =>

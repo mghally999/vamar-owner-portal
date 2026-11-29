@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { formatNumber, validateChequeGrid, type PlainDate } from '@vamar/shared';
+import { actionErrorKey } from '@/lib/action-errors';
 import { ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApiErrorText } from '@/lib/api-errors';
@@ -35,7 +36,7 @@ import { ResponsiveTable } from '@/ui/responsive-table';
 
 export function ContractDetailPage() {
   const contractId = useParams({ strict: false }).contractId ?? '';
-  const { t, pick, lang } = useI18n();
+  const { t, pick, money } = useI18n();
   const errorText = useApiErrorText();
   const auth = useAuth();
   const navigate = useNavigate();
@@ -51,6 +52,7 @@ export function ContractDetailPage() {
   const [mismatch, setMismatch] = useState<{ total: number } | null>(null);
   const [reason, setReason] = useState('');
   const [terminating, setTerminating] = useState(false);
+  const [terminateError, setTerminateError] = useState<string | null>(null);
 
   const c = q.data;
   useEffect(() => {
@@ -120,7 +122,11 @@ export function ContractDetailPage() {
                 <DateText date={c.startDate} /> – <DateText date={c.endDate} />
               </span>
               <Money fils={c.annualRentFils} />
-              {c.ejariNo ? <span className="tnum text-ink-soft">Ejari {c.ejariNo}</span> : null}
+              {c.ejariNo ? (
+                <span className="tnum text-ink-soft">
+                  {t('contract_ejari')} {c.ejariNo}
+                </span>
+              ) : null}
               {c.previousContractId ? (
                 <Link
                   to="/contracts/$contractId"
@@ -153,13 +159,17 @@ export function ContractDetailPage() {
                 <Button
                   variant="secondary"
                   loading={renew.isPending}
-                  onClick={() =>
-                    void renew
+                  onClick={() => {
+                    setError(null);
+                    renew
                       .mutateAsync(c.id)
                       .then((r) =>
                         navigate({ to: '/contracts/$contractId', params: { contractId: r.id } }),
                       )
-                  }
+                      .catch((e: unknown) => {
+                        setError(errorText(e, t(actionErrorKey(e))));
+                      });
+                  }}
                 >
                   {t('contract_renew')}
                 </Button>
@@ -168,6 +178,7 @@ export function ContractDetailPage() {
                 <Button
                   variant="danger"
                   onClick={() => {
+                    setTerminateError(null);
                     setTerminating(true);
                   }}
                 >
@@ -272,8 +283,8 @@ export function ContractDetailPage() {
         description={
           c && mismatch
             ? t('contract_mismatch_body', {
-                total: `${formatNumber(mismatch.total, lang)} ${t('aed')}`,
-                rent: `${formatNumber(c.annualRentFils, lang)} ${t('aed')}`,
+                total: money(mismatch.total),
+                rent: money(c.annualRentFils),
               })
             : ''
         }
@@ -328,9 +339,16 @@ export function ContractDetailPage() {
               disabled={reason.trim().length < 3}
               loading={terminate.isPending}
               onClick={() => {
-                void terminate.mutateAsync(reason.trim()).then(() => {
-                  setTerminating(false);
-                });
+                setTerminateError(null);
+                terminate
+                  .mutateAsync(reason.trim())
+                  .then(() => {
+                    setTerminating(false);
+                  })
+                  // The dialog stays open with the reason typed, and says why it failed.
+                  .catch((e: unknown) => {
+                    setTerminateError(errorText(e, t(actionErrorKey(e))));
+                  });
               }}
             >
               {t('confirm')}
@@ -347,6 +365,11 @@ export function ContractDetailPage() {
             rows={3}
           />
         </Field>
+        {terminateError ? (
+          <p role="alert" className="mt-3 text-[13px] text-danger">
+            {terminateError}
+          </p>
+        ) : null}
       </Dialog>
     </Page>
   );

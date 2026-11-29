@@ -36,6 +36,7 @@ import {
   type PlainDate,
 } from '@vamar/shared';
 import { useAuth } from '@/lib/auth';
+import { showActionError } from '@/lib/mutation';
 import { useBuildings } from '@/lib/queries';
 import { Dialog } from '@/ui/dialog';
 import { OwnerPicker } from '@/ui/owner-picker';
@@ -44,6 +45,7 @@ import {
   Card,
   Checkbox,
   cx,
+  ErrorState,
   Field,
   Input,
   Money,
@@ -495,8 +497,12 @@ export function CalendarPage() {
       }
       const start = arg.event.start;
       const end = arg.event.end ?? arg.event.start;
+      // The calendar shows the API's Dubai times as wall-clock times (no zone), so a dropped
+      // time's clock reading is the Dubai time, whatever zone the browser is in.
+      const hhmm = (d: Date) =>
+        `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       const toIso = (d: Date, allDay: boolean) =>
-        allDay ? `${iso(d)}T00:00:00+04:00` : new Date(d.getTime()).toISOString();
+        `${iso(d)}T${allDay ? '00:00' : hhmm(d)}:00+04:00`;
       const endsAt = arg.event.allDay
         ? `${addDaysIso(iso(end), -1)}T23:59:59+04:00`
         : toIso(end, false);
@@ -508,8 +514,11 @@ export function CalendarPage() {
         .then(() => {
           setNotice(t('calendar_moved'));
         })
-        .catch(() => {
+        .catch((e: unknown) => {
+          // The event goes back where it was, and the notice says why.
           arg.revert();
+          setNotice(null);
+          showActionError(e);
         });
     },
     [moveEvent, t],
@@ -910,8 +919,9 @@ function ItemPanel({
               variant="danger"
               loading={del.isPending}
               onClick={() => {
+                // A failed delete keeps the panel open; the notice for failed actions says why.
                 if (window.confirm(t('calendar_deleteConfirm')))
-                  void del.mutateAsync(item.entityId).then(onClose);
+                  del.mutate(item.entityId, { onSuccess: onClose });
               }}
             >
               {t('calendar_deleteEvent')}
@@ -1036,121 +1046,126 @@ function EventDialog({
         </>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('calendar_titleAr')} required>
-          <Input
-            value={titleAr}
-            onChange={(e) => {
-              setTitleAr(e.target.value);
-            }}
-            dir="rtl"
-          />
-        </Field>
-        <Field label={t('calendar_titleEn')} required>
-          <Input
-            value={titleEn}
-            onChange={(e) => {
-              setTitleEn(e.target.value);
-            }}
-            dir="ltr"
-          />
-        </Field>
-        <Field label={t('date')} required>
-          <DatePicker
-            value={day as PlainDate | ''}
-            onChange={(next) => {
-              setDay(next ?? '');
-            }}
-            required
-          />
-          <DateWarning date={day} />
-        </Field>
-        <div className="flex items-end">
-          <Checkbox
-            label={t('calendar_allDay')}
-            checked={allDay}
-            onChange={(e) => {
-              setAllDay(e.target.checked);
-            }}
-          />
-        </div>
-        {!allDay ? (
-          <>
-            <Field label={t('calendar_starts')} required>
-              <Input
-                type="time"
-                value={startTime}
-                onChange={(e) => {
-                  setStartTime(e.target.value);
-                }}
-                numeric
-              />
-            </Field>
-            <Field label={t('calendar_ends')} required>
-              <Input
-                type="time"
-                value={endTime}
-                onChange={(e) => {
-                  setEndTime(e.target.value);
-                }}
-                numeric
-              />
-            </Field>
-          </>
-        ) : null}
-        <Field label={t('calendar_eventType')} required>
-          <Select
-            value={type}
-            onChange={(e) => {
-              setType(e.target.value as CalendarEventType);
-            }}
-          >
-            {CALENDAR_EVENT_TYPES.map((ty) => (
-              <option key={ty} value={ty}>
-                {CALENDAR_EVENT_TYPE_LABEL[ty][lang]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t('building')}>
-          <Select
-            value={buildingId}
-            onChange={(e) => {
-              setBuildingId(e.target.value);
-            }}
-          >
-            <option value="">—</option>
-            {buildings.data?.map((b) => (
-              <option key={b.id} value={b.id}>
-                {pick(b.nameAr, b.nameEn)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <div className="sm:col-span-2">
-          <Checkbox
-            label={t('calendar_visibleToOwner')}
-            checked={visible}
-            onChange={(e) => {
-              setVisible(e.target.checked);
-            }}
-          />
-        </div>
-        <div className="sm:col-span-2">
-          <Field label={t('calendar_notes')}>
-            <Textarea
-              value={notes}
+      {/* An event that could not be loaded is not shown as an empty form to fill in again. */}
+      {eventId && !loaded && existing.isError ? (
+        <ErrorState onRetry={() => void existing.refetch()} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('calendar_titleAr')} required>
+            <Input
+              value={titleAr}
               onChange={(e) => {
-                setNotes(e.target.value);
+                setTitleAr(e.target.value);
               }}
-              rows={2}
+              dir="rtl"
             />
           </Field>
+          <Field label={t('calendar_titleEn')} required>
+            <Input
+              value={titleEn}
+              onChange={(e) => {
+                setTitleEn(e.target.value);
+              }}
+              dir="ltr"
+            />
+          </Field>
+          <Field label={t('date')} required>
+            <DatePicker
+              value={day as PlainDate | ''}
+              onChange={(next) => {
+                setDay(next ?? '');
+              }}
+              required
+            />
+            <DateWarning date={day} />
+          </Field>
+          <div className="flex items-end">
+            <Checkbox
+              label={t('calendar_allDay')}
+              checked={allDay}
+              onChange={(e) => {
+                setAllDay(e.target.checked);
+              }}
+            />
+          </div>
+          {!allDay ? (
+            <>
+              <Field label={t('calendar_starts')} required>
+                <Input
+                  type="time"
+                  value={startTime}
+                  onChange={(e) => {
+                    setStartTime(e.target.value);
+                  }}
+                  numeric
+                />
+              </Field>
+              <Field label={t('calendar_ends')} required>
+                <Input
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => {
+                    setEndTime(e.target.value);
+                  }}
+                  numeric
+                />
+              </Field>
+            </>
+          ) : null}
+          <Field label={t('calendar_eventType')} required>
+            <Select
+              value={type}
+              onChange={(e) => {
+                setType(e.target.value as CalendarEventType);
+              }}
+            >
+              {CALENDAR_EVENT_TYPES.map((ty) => (
+                <option key={ty} value={ty}>
+                  {CALENDAR_EVENT_TYPE_LABEL[ty][lang]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t('building')}>
+            <Select
+              value={buildingId}
+              onChange={(e) => {
+                setBuildingId(e.target.value);
+              }}
+            >
+              <option value="">—</option>
+              {buildings.data?.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {pick(b.nameAr, b.nameEn)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="sm:col-span-2">
+            <Checkbox
+              label={t('calendar_visibleToOwner')}
+              checked={visible}
+              onChange={(e) => {
+                setVisible(e.target.checked);
+              }}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <Field label={t('calendar_notes')}>
+              <Textarea
+                value={notes}
+                onChange={(e) => {
+                  setNotes(e.target.value);
+                }}
+                rows={2}
+              />
+            </Field>
+          </div>
+          {error ? (
+            <p className="text-[13px] text-danger sm:col-span-2">{t('error_generic')}</p>
+          ) : null}
         </div>
-        {error ? (
-          <p className="text-[13px] text-danger sm:col-span-2">{t('error_generic')}</p>
-        ) : null}
-      </div>
+      )}
     </Dialog>
   );
 }

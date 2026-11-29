@@ -1,5 +1,6 @@
 /** Owner messages: the inbox, one thread, the header counts and the staff writes. */
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@/lib/mutation';
 import type { MessageLinkType, MessageSenderType, MessageThreadStatus } from '@vamar/shared';
 import { useEffect } from 'react';
 import { useActive } from '@/lib/activity';

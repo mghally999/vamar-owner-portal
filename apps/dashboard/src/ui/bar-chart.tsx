@@ -19,14 +19,18 @@ export function BarChart({
   series,
   title,
   height = 160,
+  format,
 }: {
   /** `YYYY-MM` keys, one per group. */
   months: string[];
   series: BarSeries[];
   title: string;
   height?: number;
+  /** How a value reads in the tooltips and the hidden table; amounts in fils by default. */
+  format?: (value: number) => string;
 }) {
   const { lang, money } = useI18n();
+  const show = format ?? money;
   const colors = ['var(--color-primary)', 'var(--color-status-bounced)', 'var(--color-border)'];
   const max = Math.max(1, ...series.flatMap((s) => s.values.map((v) => Math.abs(v))));
   const groupW = 100 / Math.max(1, months.length);
@@ -76,7 +80,7 @@ export function BarChart({
                   fill={s.color ?? colors[si % colors.length]}
                   rx={0.5}
                 >
-                  <title>{`${label(m)} · ${s.label}: ${money(v)}`}</title>
+                  <title>{`${label(m)} · ${s.label}: ${show(v)}`}</title>
                 </rect>
               );
             })}
@@ -114,7 +118,7 @@ export function BarChart({
             <tr key={m}>
               <th scope="row">{formatMonth(`${m}-01` as PlainDate, lang)}</th>
               {series.map((s) => (
-                <td key={s.key}>{money(s.values[gi] ?? 0)}</td>
+                <td key={s.key}>{show(s.values[gi] ?? 0)}</td>
               ))}
             </tr>
           ))}

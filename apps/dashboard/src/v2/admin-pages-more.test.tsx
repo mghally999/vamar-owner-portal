@@ -44,7 +44,8 @@ describe('SettingsPage, more', () => {
     await user.clear(threshold);
     await user.type(threshold, '1.2.3');
     expect(save).toHaveProperty('disabled', true);
-    expect(screen.getByText('Something went wrong. Please try again.')).toBeTruthy();
+    // The field says what it needs, not "something went wrong".
+    expect(screen.getByText('Enter an amount, such as 5,000.')).toBeTruthy();
     await user.clear(threshold);
     await user.type(threshold, '5000');
 

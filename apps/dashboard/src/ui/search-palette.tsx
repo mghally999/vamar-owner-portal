@@ -73,7 +73,11 @@ export function hitTarget(hit: SearchHit): { to: string; params?: Record<string,
     case 'expense':
       return { to: '/expenses/$expenseId', params: { expenseId: hit.id } };
     case 'tenant':
-      return { to: '/contracts' };
+      // Tenants have no page: the hit opens the tenant's latest contract (sent as parentId), or
+      // the contracts list for a tenant without one.
+      return hit.parentId
+        ? { to: '/contracts/$contractId', params: { contractId: hit.parentId } }
+        : { to: '/contracts' };
   }
 }
 
@@ -188,7 +192,20 @@ export function SearchPalette({
             </li>
           );
         })}
-        {query && !q.isPending && hits.length === 0 ? (
+        {query && q.isError ? (
+          <li role="presentation" className="flex items-center gap-3 px-2 py-3 text-[13px]">
+            <span role="alert" className="text-danger">
+              {t('search_failed')}
+            </span>
+            <button
+              type="button"
+              className="rounded-sm border border-line-strong px-2 py-1 hover:bg-sunken"
+              onClick={() => void q.refetch()}
+            >
+              {t('retry')}
+            </button>
+          </li>
+        ) : query && !q.isPending && hits.length === 0 ? (
           <li className="px-2 py-3 text-[13px] text-ink-soft">{t('search_empty')}</li>
         ) : null}
       </ul>

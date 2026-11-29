@@ -1,5 +1,8 @@
 /* UI copy for the dashboard. Arabic first. Keys are stable identifiers; values are what staff read. */
+import { actionMessagesAr, actionMessagesEn } from './messages-actions';
+
 const en = {
+  ...actionMessagesEn,
   // brand and nav
   appName: 'Vamar',
   nav_overview: 'Overview',
@@ -770,6 +773,7 @@ const en = {
 export type MessageKey = keyof typeof en;
 
 const ar: Record<MessageKey, string> = {
+  ...actionMessagesAr,
   appName: 'فامار',
   nav_overview: 'نظرة عامة',
   nav_menu: 'القائمة',

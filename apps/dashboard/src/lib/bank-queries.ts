@@ -1,5 +1,6 @@
 /** Bank statement matching: saved column mappings and the cheques a statement can settle. */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@/lib/mutation';
 import type { BankCsvMapping, CandidateCheque } from '@vamar/shared';
 import { qs, request } from './api';
 

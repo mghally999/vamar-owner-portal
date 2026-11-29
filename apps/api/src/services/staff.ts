@@ -160,8 +160,10 @@ export async function queryAudit(db: Dbx, q: AuditQuery) {
   if (q.entityType) conditions.push(eq(auditLog.entityType, q.entityType));
   if (q.entityId) conditions.push(eq(auditLog.entityId, q.entityId));
   if (q.action) conditions.push(sql`${auditLog.action} like ${q.action + '%'}`);
-  if (q.from) conditions.push(gte(auditLog.at, new Date(q.from)));
-  if (q.to) conditions.push(lte(auditLog.at, new Date(`${q.to}T23:59:59.999Z`)));
+  // from and to are Dubai calendar days (UTC+4, no daylight saving), not UTC ones: an entry at
+  // 01:00 in Dubai belongs to that day although it is still the day before in UTC.
+  if (q.from) conditions.push(gte(auditLog.at, new Date(`${q.from}T00:00:00+04:00`)));
+  if (q.to) conditions.push(lte(auditLog.at, new Date(`${q.to}T23:59:59.999+04:00`)));
   if (keyset.after) conditions.push(keyset.after);
   const rows = await db
     .select({

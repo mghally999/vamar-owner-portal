@@ -216,7 +216,10 @@ export function BuildingDetailPage() {
                     <td className="px-4 py-3 text-ink-soft">
                       {pick(UNIT_TYPE_LABEL[u.type].ar, UNIT_TYPE_LABEL[u.type].en)}
                       {u.bedrooms ? (
-                        <span className="text-ink-faint"> · {u.bedrooms} BR</span>
+                        <span className="text-ink-faint">
+                          {' · '}
+                          {t('unit_bedroomsShort', { n: u.bedrooms })}
+                        </span>
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
@@ -355,7 +358,7 @@ function BuildingIdentifiersDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { t } = useV2();
+  const { t, lib } = useV2();
   const save = useSetBuildingIdentifiers(building.id);
   const [plotNo, setPlotNo] = useState(building.plotNo ?? '');
   const [makaniNo, setMakaniNo] = useState(building.makaniNo ?? '');
@@ -371,7 +374,10 @@ function BuildingIdentifiersDialog({
   const makaniOk = makaniNo.trim() === '' || /^\d{10}$/.test(makaniNo.trim());
   const yearOk =
     completionYear.trim() === '' || /^(19[5-9]\d|20\d\d|2100)$/.test(completionYear.trim());
-  const floorsOk = floorsCount.trim() === '' || /^\d{1,3}$/.test(floorsCount.trim());
+  // 0 to 300, the range the API accepts (three digits let 999 through before).
+  const floorsOk =
+    floorsCount.trim() === '' ||
+    (/^\d{1,3}$/.test(floorsCount.trim()) && Number(floorsCount.trim()) <= 300);
   const valid = makaniOk && yearOk && floorsOk;
   const text = (v: string) => (v.trim() === '' ? null : v.trim());
   const num = (v: string) => (v.trim() === '' ? null : Number(v.trim()));
@@ -442,7 +448,7 @@ function BuildingIdentifiersDialog({
             numeric
           />
         </Field>
-        <Field label={t('records_completionYear')} error={yearOk ? undefined : t('error_generic')}>
+        <Field label={t('records_completionYear')} error={yearOk ? undefined : lib('field_year')}>
           <Input
             value={completionYear}
             onChange={(e) => {
@@ -453,7 +459,7 @@ function BuildingIdentifiersDialog({
             invalid={!yearOk}
           />
         </Field>
-        <Field label={t('records_floors')} error={floorsOk ? undefined : t('error_generic')}>
+        <Field label={t('records_floors')} error={floorsOk ? undefined : lib('field_floors')}>
           <Input
             value={floorsCount}
             onChange={(e) => {
@@ -677,7 +683,9 @@ function SharesDialog({
                     value={o.id}
                     disabled={rows.some((x, j) => j !== i && x.ownerId === o.id)}
                   >
-                    {pick(o.nameAr, o.nameEn)} · {o.phoneE164}
+                    {/* An option holds text only: the phone is isolated with LRI and PDI so an
+                        Arabic name does not reorder its + and digits. */}
+                    {`${pick(o.nameAr, o.nameEn)} · \u2066${o.phoneE164}\u2069`}
                   </option>
                 ))}
               </Select>

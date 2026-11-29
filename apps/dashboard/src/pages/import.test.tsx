@@ -79,6 +79,7 @@ describe('ImportPage', () => {
     const table = screen.getByRole('table');
     expect(within(table).getByText('+971501234567')).toBeTruthy();
     expect(within(table).getByText('en')).toBeTruthy();
+    // Problems are named by the field's label, in the reader's language, not by zod.
     expect(
       within(table).getByText(/^Phone: Enter a UAE mobile number in international format/),
     ).toBeTruthy();

@@ -98,6 +98,31 @@ describe('DisputesPage', () => {
     });
   });
 
+  it('loads more cases past the first page of 100', async () => {
+    const { api, user } = await renderApp('/disputes', {
+      routes: routes({
+        'GET /api/staff/disputes': (c: ApiCall) =>
+          c.query['cursor'] === 'cur-2'
+            ? {
+                items: [
+                  { chequeNos: [], ...disputeRow({ id: 'dsp-101', caseNo: 'RDC-2026-0999' }) },
+                ],
+                nextCursor: null,
+              }
+            : { items: [ROWS[0]], nextCursor: 'cur-2' },
+      }),
+    });
+    expect(await screen.findByText('RDC-2026-0412')).toBeTruthy();
+    expect(screen.queryByText('RDC-2026-0999')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('RDC-2026-0999')).toBeTruthy();
+    expect(api.last('GET', '/api/staff/disputes').query).toMatchObject({
+      cursor: 'cur-2',
+      limit: '100',
+    });
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+  });
+
   it('opens a case for a unit with its current contract', async () => {
     const { api, user } = await renderApp('/disputes', {
       role: 'editor',

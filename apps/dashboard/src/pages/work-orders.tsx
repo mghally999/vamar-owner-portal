@@ -225,7 +225,13 @@ export function WorkOrdersPage() {
       ) : rows.length === 0 ? (
         <EmptyState title={t('workOrders_empty')} />
       ) : view === 'board' ? (
-        <Board rows={rows} />
+        // The board shows the loaded pages too, with the same "Load more" as the list.
+        <>
+          <Board rows={rows} />
+          <Card>
+            <LoadMore query={q} />
+          </Card>
+        </>
       ) : (
         <Card className="overflow-x-auto">
           <ResponsiveTable className="w-full text-[15px] lg:min-w-[860px]">

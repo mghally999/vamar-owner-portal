@@ -193,7 +193,8 @@ export function WorkOrderDetailPage() {
               </span>
               {w.completedAt ? (
                 <span className="tnum">
-                  {t('wo_completedAt')}: {date(w.completedAt.slice(0, 10))}
+                  {/* The Dubai day: work finished before 04:00 in Dubai is the day before in UTC. */}
+                  {t('wo_completedAt')}: {date(todayInDubai(new Date(w.completedAt)))}
                 </span>
               ) : null}
             </span>
@@ -330,7 +331,7 @@ export function WorkOrderDetailPage() {
             hint={ap.t('approvals_estimate_hint', {
               amount: ap.money(settings.data?.repairApprovalThresholdFils ?? 500_000),
             })}
-            error={estimateValid ? undefined : t('error_generic')}
+            error={estimateValid ? undefined : t('field_amountPositive')}
           >
             <Input
               value={estimate}
@@ -540,7 +541,17 @@ function LinkExpenseDialog({
             </button>
           </li>
         ))}
-        {!q.isPending && rows.length === 0 ? (
+        {/* A failed search is not "no expenses". */}
+        {q.isError ? (
+          <li className="flex items-center gap-3 px-2 py-3 text-[13px]">
+            <span role="alert" className="text-danger">
+              {t('error_generic')}
+            </span>
+            <Button size="sm" variant="secondary" onClick={() => void q.refetch()}>
+              {t('retry')}
+            </Button>
+          </li>
+        ) : !q.isPending && rows.length === 0 ? (
           <li className="px-2 py-3 text-[13px] text-ink-soft">{t('expenses_empty')}</li>
         ) : null}
       </ul>
