@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { apiError } from '@/test/api';
 import { overview, page } from '@/test/fixtures';
 import { searchHits, v2Routes } from '@/test/fixtures-v2';
 import { renderApp } from '@/test/render';
@@ -133,6 +134,32 @@ describe('SearchPalette', () => {
       to: '/expenses/$expenseId',
       params: { expenseId: 'e' },
     });
+    // A tenant opens their latest contract; one without a contract the contracts list.
+    expect(hitTarget({ ...base, type: 'tenant', id: 't', parentId: 'con-7' })).toEqual({
+      to: '/contracts/$contractId',
+      params: { contractId: 'con-7' },
+    });
     expect(hitTarget({ ...base, type: 'tenant', id: 't' })).toEqual({ to: '/contracts' });
+  });
+
+  it('says so when the search fails instead of "nothing matches", and retries', async () => {
+    let fail = true;
+    const { api, user } = await renderApp('/', {
+      routes: {
+        ...routes,
+        'GET /api/staff/search': () =>
+          fail ? apiError(400, 'validation', 'bad') : { items: searchHits },
+      },
+    });
+    await screen.findByText('Expected rent');
+    await user.keyboard('{Control>}k{/Control}');
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('combobox', { name: 'Search' }), '000909');
+    expect(await within(dialog).findByText('The search could not be run.')).toBeTruthy();
+    expect(within(dialog).queryByText('Nothing matches.')).toBeNull();
+    fail = false;
+    await user.click(within(dialog).getByRole('button', { name: 'Retry' }));
+    expect(await within(dialog).findByText('Cheque 000909 · Al Noor Tower 801')).toBeTruthy();
+    expect(api.to('GET', '/api/staff/search').length).toBeGreaterThan(1);
   });
 });
