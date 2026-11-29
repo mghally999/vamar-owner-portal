@@ -102,3 +102,13 @@ export function mockApi(routes: Routes) {
 }
 
 export type MockApi = ReturnType<typeof mockApi>;
+
+/**
+ * window.open stubbed with a blank tab that records where it was sent, for files opened through
+ * `openProtectedFile` (the tab opens during the click, the file arrives later).
+ */
+export function stubNewTab() {
+  const tab = { opener: {} as unknown, location: { href: '' }, close: vi.fn() };
+  const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+  return { tab, open };
+}

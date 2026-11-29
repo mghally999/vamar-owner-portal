@@ -9,6 +9,9 @@ export const actionMessagesEn = {
   action_dismiss: 'Dismiss',
   file_openFailed: 'The file could not be opened. {reason}',
   file_deleteConfirm: 'Delete the file {name}? This cannot be undone.',
+  expense_deleteConfirm: 'Delete this draft expense? This cannot be undone.',
+  expense_post_unsaved:
+    'This draft has changes that are not saved. Save them first, then post, so the posted expense is the one you see.',
 } as const;
 
 export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
@@ -21,4 +24,7 @@ export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
   action_dismiss: 'إغلاق',
   file_openFailed: 'تعذّر فتح الملف. {reason}',
   file_deleteConfirm: 'هل تريد حذف الملف {name}؟ لا يمكن التراجع عن ذلك.',
+  expense_deleteConfirm: 'هل تريد حذف مسودة المصروف هذه؟ لا يمكن التراجع عن ذلك.',
+  expense_post_unsaved:
+    'في هذه المسودة تعديلات غير محفوظة. يرجى حفظها أولاً ثم الترحيل، ليكون المصروف المرحّل هو ما تراه.',
 };

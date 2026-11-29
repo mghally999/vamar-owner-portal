@@ -4,7 +4,8 @@
  */
 import { FileText, Image as ImageIcon, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { ApiRequestError } from '@/lib/api';
+import { actionErrorKey } from '@/lib/action-errors';
+import { ApiRequestError, openProtectedFile } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { useDeleteFile, useUploadFile, type FileEntityType } from '@/lib/queries-v2';
 import type { Attachment } from '@/lib/types';
@@ -30,6 +31,25 @@ export function FileList({
   const remove = useDeleteFile();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<string | null>(null);
+
+  function open(f: Attachment) {
+    setRowError(null);
+    openProtectedFile(`/api/staff/attachments/${f.id}`, {
+      fileName: f.fileName,
+      mime: f.mime,
+    }).catch((e: unknown) => {
+      setRowError(t('file_openFailed', { reason: t(actionErrorKey(e)) }));
+    });
+  }
+
+  function deleteFile(f: Attachment) {
+    if (!window.confirm(t('file_deleteConfirm', { name: f.fileName || f.id }))) return;
+    setRowError(null);
+    remove.mutateAsync(f.id).catch((e: unknown) => {
+      setRowError(t(actionErrorKey(e)));
+    });
+  }
 
   async function onFile(file: File) {
     setError(null);
@@ -57,15 +77,18 @@ export function FileList({
                 ) : (
                   <FileText className="size-5 shrink-0 text-ink-soft" aria-hidden />
                 )}
-                <a
-                  href={`/api/staff/attachments/${f.id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="min-w-0 flex-1 truncate font-medium hover:underline"
+                {/* A button, not a link: the file needs the sign-in token, which a new tab
+                    opened from a plain link would not send. */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    open(f);
+                  }}
+                  className="min-w-0 flex-1 truncate text-start font-medium hover:underline"
                   dir="auto"
                 >
                   {f.fileName || f.id}
-                </a>
+                </button>
                 <span className="text-[13px] text-ink-soft tnum">
                   {Math.max(1, Math.round(f.sizeBytes / 1024))} KB · {dateTime(f.createdAt)}
                 </span>
@@ -75,7 +98,9 @@ export function FileList({
                     variant="ghost"
                     aria-label={`${t('file_delete')} ${f.fileName || f.id}`}
                     loading={remove.isPending && remove.variables === f.id}
-                    onClick={() => void remove.mutateAsync(f.id).catch(() => undefined)}
+                    onClick={() => {
+                      deleteFile(f);
+                    }}
                   >
                     <Trash2 className="size-4" aria-hidden />
                   </Button>
@@ -85,6 +110,11 @@ export function FileList({
           </ul>
         </Card>
       )}
+      {rowError ? (
+        <p role="alert" className="text-[13px] text-danger">
+          {rowError}
+        </p>
+      ) : null}
       {canEdit ? (
         <div className="flex items-center gap-3">
           <input

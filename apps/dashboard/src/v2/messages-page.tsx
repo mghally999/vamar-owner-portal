@@ -14,7 +14,9 @@ import {
   textLength,
   type MessageThreadStatus,
 } from '@vamar/shared';
-import { ApiRequestError } from '@/lib/api';
+import { actionErrorKey } from '@/lib/action-errors';
+import { ApiRequestError, openProtectedFile } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { useBuildings } from '@/lib/queries';
 import { OwnerPicker } from '@/ui/owner-picker';
@@ -310,22 +312,39 @@ export function MessagesPage() {
 // Thread ------------------------------------------------------------------------------------------
 
 function FileLink({ file }: { file: MessageFile }) {
+  const app = useI18n();
+  const [error, setError] = useState<string | null>(null);
   const Icon = file.mime.startsWith('image/') ? ImageIcon : FileText;
+  // A button, not a link: the file needs the sign-in token, which a plain new tab would not send.
   return (
-    <a
-      href={`/api/staff/attachments/${file.id}`}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex max-w-full items-center gap-2 rounded-sm border border-line px-2 py-1 text-[13px] hover:bg-sunken"
-    >
-      <Icon className="size-4 shrink-0 text-ink-soft" aria-hidden />
-      <span className="truncate" dir="auto">
-        {file.fileName || file.id}
-      </span>
-      <span className="tnum shrink-0 text-ink-soft">
-        {Math.max(1, Math.round(file.sizeBytes / 1024))} KB
-      </span>
-    </a>
+    <span className="inline-flex max-w-full flex-col gap-1">
+      <button
+        type="button"
+        onClick={() => {
+          setError(null);
+          openProtectedFile(`/api/staff/attachments/${file.id}`, {
+            fileName: file.fileName,
+            mime: file.mime,
+          }).catch((e: unknown) => {
+            setError(app.t('file_openFailed', { reason: app.t(actionErrorKey(e)) }));
+          });
+        }}
+        className="inline-flex max-w-full items-center gap-2 rounded-sm border border-line px-2 py-1 text-[13px] hover:bg-sunken"
+      >
+        <Icon className="size-4 shrink-0 text-ink-soft" aria-hidden />
+        <span className="truncate" dir="auto">
+          {file.fileName || file.id}
+        </span>
+        <span className="tnum shrink-0 text-ink-soft">
+          {Math.max(1, Math.round(file.sizeBytes / 1024))} KB
+        </span>
+      </button>
+      {error ? (
+        <span role="alert" className="text-[13px] text-danger">
+          {error}
+        </span>
+      ) : null}
+    </span>
   );
 }
 
