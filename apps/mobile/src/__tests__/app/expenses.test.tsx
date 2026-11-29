@@ -75,7 +75,7 @@ describe('Expenses tab', () => {
     // The date has a line of its own, so a long property name cannot cut it.
     expect(screen.getAllByText('12 Oct 2026').length).toBeGreaterThan(0);
     expect(screen.getByText('AED 13,020')).toBeTruthy();
-    expect(screen.getByText('VAT 620')).toBeTruthy();
+    expect(screen.getByText('VAT on the invoice 620')).toBeTruthy();
     // A shared fixed cost shows the owner's share of the total.
     expect(screen.getByText('October salaries')).toBeTruthy();
     expect(screen.getByText('AED 2,600')).toBeTruthy();
@@ -385,6 +385,9 @@ describe('Expenses tab filters and amounts', () => {
       },
     });
     await renderApp(<ExpensesScreen />);
-    expect(await screen.findByText('Your share 1,234.50 of 2,469 · VAT 117.55')).toBeTruthy();
+    // The VAT is the invoice's, not a part of the owner's share.
+    expect(
+      await screen.findByText('Your share 1,234.50 of 2,469 · VAT on the invoice 117.55'),
+    ).toBeTruthy();
   });
 });

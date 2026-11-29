@@ -268,7 +268,8 @@ export default function ExpensesScreen() {
                           })
                         : ''}
                       {e.grossVatFils > 0
-                        ? `${e.shared ? ' · ' : ''}${tr('expense_vat')} ${num(e.grossVatFils)}`
+                        ? // The invoice's VAT, as on the expense screen, not a part of the share.
+                          `${e.shared ? ' · ' : ''}${tr('expense_invoiceVat')} ${num(e.grossVatFils)}`
                         : ''}
                     </Text>
                   ) : null}
