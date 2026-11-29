@@ -3,7 +3,7 @@ import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Switch, View } from 'react-native';
 import { todayInDubai } from '@/lib/shared';
-import { API_BASE, request } from '@/lib/api';
+import { API_BASE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { dubaiDay } from '@/lib/dubai-day';
 import { useI18n } from '@/lib/i18n';
@@ -15,7 +15,7 @@ import { closeStatementTab, openStatementTab, periodLabel, shareStatement } from
 import { THEME_NAMES } from '@vamar/tokens';
 import { useTheme, useThemeChoice } from '@/lib/theme';
 import type { MessageKey } from '@/lib/messages';
-import type { ChequeItem, Page } from '@/lib/types';
+import { fetchAllPages } from '@/lib/statement-period';
 import {
   Button,
   Card,
@@ -85,9 +85,8 @@ export default function SettingsScreen() {
     setStatementError(false);
     try {
       const today = todayInDubai();
-      const page = await request<Page<ChequeItem>>(
-        `/api/owner/cheques?month=${today.slice(0, 7)}&limit=100`,
-      );
+      // Every page: a month with more cheques than one page holds still lists all of them.
+      const page = await fetchAllPages('/api/owner/cheques', { month: today.slice(0, 7) });
       const ownerName = auth.owner ? (lang === 'ar' ? auth.owner.nameAr : auth.owner.nameEn) : '';
       await shareStatement(
         {

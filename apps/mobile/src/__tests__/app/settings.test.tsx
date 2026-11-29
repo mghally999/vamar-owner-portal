@@ -217,6 +217,24 @@ describe('Settings', () => {
     expect(screen.getByRole('button', { name: 'This month (PDF)' })).toBeTruthy();
   });
 
+  it('lists every cheque of the month in its statement, page after page', async () => {
+    mockApi({
+      'GET /api/owner/cheques': (req) =>
+        req.query.get('cursor') === 'p2'
+          ? { body: { items: [cheque({ id: 'c', tenantName: 'Second Page' })], nextCursor: null } }
+          : { body: { items: [cheque(), cheque({ id: 'b' })], nextCursor: 'p2' } },
+    });
+    await open();
+    await fireEvent.press(screen.getByRole('button', { name: 'This month (PDF)' }));
+    await waitFor(() => {
+      expect(sharing.shareAsync).toHaveBeenCalled();
+    });
+    expect(sent('GET /api/owner/cheques')).toHaveLength(2);
+    const html = print.printToFileAsync.mock.calls[0]?.[0].html ?? '';
+    expect(html).toContain('Cheques: 3');
+    expect(html).toContain('Second Page');
+  });
+
   it('makes the yearly statement for a year the owner picks', async () => {
     const y = Number(year);
     mockApi({
