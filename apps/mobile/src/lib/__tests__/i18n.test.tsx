@@ -1,6 +1,7 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 import { I18nManager, Platform, Text } from 'react-native';
 import { LangProvider, useI18n } from '@/lib/i18n';
+import { messages } from '@/lib/messages';
 import { getItem, setItem } from '@/lib/storage';
 import { localization, updates } from '@/test/native';
 
@@ -116,6 +117,14 @@ describe('switching language', () => {
     updates.reloadAsync.mockRejectedValue(new Error('no reload'));
     await act(() => current().switchLang('ar'));
     expect(screen.getByText('ar ready:true rtl:true')).toBeTruthy();
+  });
+});
+
+describe('Arabic texts with numbers', () => {
+  it('keeps the country code and the example number in reading order', () => {
+    const hint = messages.ar.phone_invalid;
+    expect(hint).toContain('\u2066+971\u2069');
+    expect(hint).toContain('\u206650 123 4567\u2069');
   });
 });
 

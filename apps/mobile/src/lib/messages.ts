@@ -406,7 +406,8 @@ const ar: Record<MessageKey, string> = {
   phone_subtitle: 'أدخل رقم الجوال المسجّل لدى فامار. سنرسل لك رمز التحقق.',
   phone_label: 'رقم الجوال',
   phone_continue: 'إرسال الرمز',
-  phone_invalid: 'أدخل الأرقام التسعة بعد 971+ وتبدأ بالرقم 5 (مثال: 50 123 4567).',
+  // The code and the example sit in left-to-right isolates so they read "+971" and "50 123 4567".
+  phone_invalid: 'أدخل الأرقام التسعة بعد \u2066+971\u2069 وتبدأ بالرقم 5 (مثال: \u206650 123 4567\u2069).',
   phone_sendFailed: 'تعذّر إرسال الرمز إلى هذا الرقم. تأكد من الرقم وحاول مرة أخرى.',
   otp_title: 'أدخل الرمز',
   otp_subtitle: 'أرسلنا رمزاً من 6 أرقام إلى {phone}.',
