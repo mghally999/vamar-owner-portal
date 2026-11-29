@@ -173,7 +173,7 @@ export default function UnitDetailScreen() {
                     accessibilityRole="button"
                     style={{ minHeight: 56, justifyContent: 'center', gap: 2 }}
                   >
-                    <Row style={{ justifyContent: 'space-between' }}>
+                    <Row style={{ justifyContent: 'space-between', gap: 8 }}>
                       <DateText date={c.dueDate} color="ink" />
                       <Money fils={c.amountFils} variant="secondary" />
                     </Row>

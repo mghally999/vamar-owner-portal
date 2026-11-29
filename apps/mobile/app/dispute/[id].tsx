@@ -120,8 +120,9 @@ export default function DisputeDetailScreen() {
                       </Text>
                       <StatusChip status={c.status} />
                     </Row>
-                    <Row style={{ justifyContent: 'space-between' }}>
-                      <Text variant="caption" color="soft">
+                    {/* A long bank name wraps; the amount beside it keeps its width. */}
+                    <Row style={{ justifyContent: 'space-between', gap: 8 }}>
+                      <Text variant="caption" color="soft" style={{ flexShrink: 1 }}>
                         {tr('dispute_bank')}: {c.bankName ?? '—'}
                       </Text>
                       <Row style={{ gap: 6 }}>

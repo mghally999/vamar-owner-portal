@@ -452,8 +452,13 @@ describe('Dispute detail', () => {
     expect(screen.getByText('Cheque 000123')).toBeTruthy();
     expect(screen.getByText('Cheques in this case')).toBeTruthy();
     expect(screen.getByText('Cheque no. 000123')).toBeTruthy();
-    expect(screen.getByText('Bank: Emirates NBD')).toBeTruthy();
-    expect(screen.getByText('AED 25,000')).toBeTruthy();
+    // A long bank name wraps beside the amount instead of pushing it off the card.
+    expect(StyleSheet.flatten(screen.getByText('Bank: Emirates NBD').props.style)).toMatchObject({
+      flexShrink: 1,
+    });
+    expect(StyleSheet.flatten(screen.getByText('AED 25,000').props.style)).toMatchObject({
+      flexShrink: 0,
+    });
     // Both amounts are the owner's share, and say so.
     expect(screen.getByText('Your share of the claim')).toBeTruthy();
     expect(screen.getByText('Your share')).toBeTruthy();

@@ -55,7 +55,7 @@ export default function ApprovalsScreen() {
                 {a.unitNo ? ` ${a.unitNo}` : ''}
               </Text>
               <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-                <Text variant="caption" color="faint" tnum>
+                <Text variant="caption" color="faint" tnum style={{ flexShrink: 1 }}>
                   {ta('approval_asked')} {date(a.askedOn)}
                 </Text>
                 <Row style={{ gap: 6 }}>
