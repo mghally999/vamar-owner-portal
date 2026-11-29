@@ -18,6 +18,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { Dialog as RadixDialog } from 'radix-ui';
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -201,35 +202,30 @@ export function AppShell() {
           </button>
         </div>
       </header>
-      {open ? (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="flex h-dvh w-72 flex-col gap-6 overflow-y-auto bg-header px-3 py-5 text-on-header">
+      {/* The phone drawer is a Radix dialog: Escape and a tap outside close it, and focus stays
+          inside while it is open. */}
+      <RadixDialog.Root open={open} onOpenChange={setOpen}>
+        <RadixDialog.Portal>
+          <RadixDialog.Overlay className="fixed inset-0 z-50 bg-[rgba(37,50,58,0.35)] lg:hidden" />
+          <RadixDialog.Content
+            aria-describedby={undefined}
+            className="fixed inset-y-0 start-0 z-50 flex h-dvh w-72 flex-col gap-6 overflow-y-auto bg-header px-3 py-5 text-on-header focus:outline-none lg:hidden"
+          >
+            <RadixDialog.Title className="sr-only">{t('nav_menu')}</RadixDialog.Title>
             <div className="flex items-center justify-between">
               <Brand />
-              <button
-                type="button"
+              <RadixDialog.Close
                 className="flex size-11 items-center justify-center rounded-md"
-                onClick={() => {
-                  setOpen(false);
-                }}
                 aria-label={t('close')}
               >
-                <X className="size-6" />
-              </button>
+                <X className="size-6" aria-hidden />
+              </RadixDialog.Close>
             </div>
             {nav}
             {footer}
-          </div>
-          <button
-            type="button"
-            className="flex-1 bg-[rgba(37,50,58,0.35)]"
-            onClick={() => {
-              setOpen(false);
-            }}
-            aria-label={t('close')}
-          />
-        </div>
-      ) : null}
+          </RadixDialog.Content>
+        </RadixDialog.Portal>
+      </RadixDialog.Root>
 
       <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 lg:px-8 lg:py-8">
         <Outlet />
