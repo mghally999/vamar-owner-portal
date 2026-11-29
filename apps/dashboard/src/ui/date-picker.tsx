@@ -8,7 +8,6 @@
 import { CalendarDays, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { DayPicker, type DateRange, type Modifiers } from 'react-day-picker';
-import { ar as arLocale, enGB as enLocale } from 'react-day-picker/locale';
 import 'react-day-picker/style.css';
 import {
   formatMonth,
@@ -98,8 +97,9 @@ function useCalendarProps({ holidays, weekStart = 'monday', min, max }: Calendar
     showOutsideDays: true,
     modifiers,
     modifiersClassNames: { weekend: 'rdp-weekend', holiday: 'rdp-holiday' },
-    // The library's own words for screen readers are English ("Go to the Previous Month").
-    locale: lang === 'ar' ? arLocale : enLocale,
+    // The library's own words for screen readers are English ("Go to the Previous Month"); every
+    // label is ours instead of its locale objects, which cost the date picker chunk about 2 KB gz.
+    lang,
     labels: {
       labelPrevious: () => t('datePicker_prev'),
       labelNext: () => t('datePicker_next'),

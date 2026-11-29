@@ -143,6 +143,7 @@ describe('DatePicker', () => {
     expect(within(dialog).getByText('أكتوبر 2026')).toBeTruthy();
     expect(within(dialog).getByText('اثنين')).toBeTruthy();
     expect(dialog.querySelector('.rdp-root')?.getAttribute('dir')).toBe('rtl');
+    expect(dialog.querySelector('.rdp-root')?.getAttribute('lang')).toBe('ar');
     // What a screen reader hears is Arabic too, with Western digits.
     expect(within(dialog).getByRole('button', { name: 'الانتقال إلى الشهر السابق' })).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'الانتقال إلى الشهر التالي' })).toBeTruthy();
