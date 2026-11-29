@@ -17,6 +17,11 @@ import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { Text } from './index';
 
+/** The widest a chip gets before a long label wraps onto a second line. */
+export const CHIP_MAX_WIDTH = 240;
+/** Labels longer than this may take two lines; shorter ones stay on one. */
+const LONG_LABEL = 24;
+
 export function FilterChip({
   label,
   active,
@@ -41,8 +46,10 @@ export function FilterChip({
         setFrame(e.nativeEvent.layout);
       }}
       style={{
-        height: 36,
+        minHeight: 36,
+        maxWidth: CHIP_MAX_WIDTH,
         paddingHorizontal: 14,
+        paddingVertical: 6,
         borderRadius: 18,
         justifyContent: 'center',
         backgroundColor: active ? t.colors.primary : t.colors.bgElevated,
@@ -50,13 +57,15 @@ export function FilterChip({
         borderColor: active ? t.colors.primary : t.colors.border,
       }}
     >
-      {/* One line: Android otherwise can break the label after a redraw and hide its last
-          word inside a chip sized for all of it ("This year" drawn as "This"). */}
+      {/* One line for a usual label: Android otherwise can break it after a redraw and hide its
+          last word inside a chip sized for all of it ("This year" drawn as "This"). A long one
+          (a category such as "Building staff salaries (guard, cleaners...)") takes a second line
+          within the chip's width instead of being cut to "...". */}
       <Text
         variant="caption"
         weight="medium"
-        numberOfLines={1}
-        style={{ color: active ? t.colors.onPrimary : t.colors.ink }}
+        numberOfLines={label.length > LONG_LABEL ? 2 : 1}
+        style={{ color: active ? t.colors.onPrimary : t.colors.ink, textAlign: 'center' }}
       >
         {label}
       </Text>

@@ -137,6 +137,15 @@ describe('owner app UI', () => {
     expect(screen.getByText('This year').props.numberOfLines).toBe(1);
   });
 
+  it('lets a long chip label take a second line within a wider chip, instead of cutting it', async () => {
+    const long = 'Building staff salaries (guard, cleaners, supervisor)';
+    await renderIn('en', <FilterChip label={long} active={false} onPress={() => undefined} />);
+    expect((await screen.findByText(long)).props.numberOfLines).toBe(2);
+    expect(
+      StyleSheet.flatten(screen.getByRole('button', { name: long }).props.style),
+    ).toMatchObject({ maxWidth: 240, minHeight: 36 });
+  });
+
   it.each([
     ['android', undefined],
     ['ios', ['tabular-nums']],
@@ -168,6 +177,12 @@ describe('owner app UI', () => {
     jest.replaceProperty(Platform, 'OS', os);
     await renderIn('en', <Text>VAT</Text>);
     expect(screen.getByText('VAT').props.children).toBe(slack ? `VAT${HANGING_SLACK}` : 'VAT');
+  });
+
+  it('copies a selectable text on Android as it is, with no hair space', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await renderIn('en', <Text selectable>TD-1-0001</Text>);
+    expect(screen.getByText('TD-1-0001').props.children).toBe('TD-1-0001');
   });
 
   it('adds no room to an empty text on Android', async () => {
