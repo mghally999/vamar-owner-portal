@@ -107,6 +107,13 @@ describe('Cheque detail', () => {
     });
   });
 
+  it('shows a sold unit without a link on a past cheque of its seller', async () => {
+    mockApi({ 'GET /api/owner/cheques/chq-1': { body: chequeDetail({ unitOpen: false }) } });
+    await renderApp(<ChequeDetailScreen />, { signedIn: false });
+    await fireEvent.press(await screen.findByText('Oasis Tower 1204'));
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it('says when the cheque has no timeline yet, instead of an empty box', async () => {
     mockApi({ 'GET /api/owner/cheques/chq-1': { body: chequeDetail({ timeline: [] }) } });
     await renderApp(<ChequeDetailScreen />, { signedIn: false });

@@ -65,7 +65,10 @@ export default function ChequeDetailScreen() {
               [
                 tr('cheque_unit'),
                 `${pick(c.buildingNameAr, c.buildingNameEn)} ${c.unitNo}`,
-                { pathname: '/unit/[id]', params: { id: c.unitId } },
+                // A seller's past cheque: the unit screen is for its current owners only.
+                c.unitOpen !== false
+                  ? { pathname: '/unit/[id]', params: { id: c.unitId } }
+                  : undefined,
               ],
               [tr('cheque_tenant'), c.tenantName],
               ...(c.replacedByChequeId

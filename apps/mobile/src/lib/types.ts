@@ -83,6 +83,8 @@ export interface ChequeDetail extends ChequeItem {
   /** The cheque this one replaces, and the one that replaced it (absent from an older API). */
   replacesChequeId?: string | null;
   replacedByChequeId?: string | null;
+  /** The owner holds the unit now, so its screen opens (absent from an older API). */
+  unitOpen?: boolean;
   timeline: { id: string; fromStatus: ChequeStatus | null; toStatus: ChequeStatus; at: string }[];
 }
 
