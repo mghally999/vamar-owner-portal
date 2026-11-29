@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import type { CalendarItem, PlainDate } from '@/lib/shared';
 import * as theme from '@/lib/theme';
-import { Legend, MonthGrid } from '@/ui/calendar';
+import { Legend, MonthGrid, YearGrid } from '@/ui/calendar';
 import { renderApp } from '@/test/render';
 
 const byDay = new Map<string, CalendarItem[]>();
@@ -76,5 +76,27 @@ describe('the calendar legend', () => {
     expect(contract.borderWidth).toBeGreaterThan(0);
     expect(event.backgroundColor).toBeDefined();
     expect(event.borderWidth).toBeUndefined();
+  });
+});
+
+describe('the year view', () => {
+  it('heads each mini month with one letter per weekday, whole, in both languages', async () => {
+    const year = (
+      <YearGrid
+        year={2026}
+        weekStart="saturday"
+        today={'2026-11-21' as PlainDate}
+        byDay={byDay}
+        holidays={holidays}
+        onOpenMonth={() => undefined}
+      />
+    );
+    const first = await renderApp(year, { signedIn: false, lang: 'ar' });
+    // Saturday was cut to "س…" from two letters.
+    expect(screen.getAllByText('س')).toHaveLength(12);
+    expect(screen.queryByText('سب')).toBeNull();
+    await first.unmount();
+    await renderApp(year, { signedIn: false });
+    expect(screen.getAllByText('W')).toHaveLength(12);
   });
 });

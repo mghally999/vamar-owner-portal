@@ -154,6 +154,15 @@ const DayCell = memo(function DayCell({
   );
 });
 
+/**
+ * One letter per weekday over a mini month of the year view, Sunday first, in both languages:
+ * two Arabic letters did not fit its narrow columns ("س…" for Saturday).
+ */
+const WEEKDAY_INITIAL: Record<'ar' | 'en', readonly string[]> = {
+  ar: ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'],
+  en: ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
+};
+
 /** The weekday names over a grid; unchanged by a selection, so not drawn again for one. */
 export const WeekdayHeader = memo(function WeekdayHeader({
   weekStart,
@@ -179,9 +188,7 @@ export const WeekdayHeader = memo(function WeekdayHeader({
             lineHeight: compact ? 9 : 14,
           }}
         >
-          {compact
-            ? (WEEKDAY_SHORT[lang][d] ?? '').slice(0, lang === 'ar' ? 2 : 1)
-            : WEEKDAY_SHORT[lang][d]}
+          {compact ? (WEEKDAY_INITIAL[lang][d] ?? '') : WEEKDAY_SHORT[lang][d]}
         </Text>
       ))}
     </Row>
