@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { exportExcel, exportPdf, printHtml } from './export';
+import { exportExcel, exportPdf, printHtml, sheetNames } from './export';
 
 const sheets = [
   {
@@ -68,6 +68,41 @@ describe('exports', () => {
     }));
     await exportExcel('report.xlsx', sheets);
     expect(writeFile).toHaveBeenCalledWith({ sheets: ['Summary'] }, 'report.xlsx');
+    vi.doUnmock('xlsx');
+  });
+  it('gives every sheet a name Excel accepts, unique and within 31 characters', () => {
+    const names = sheetNames([
+      'Expenses by category',
+      'expenses by category',
+      'Expenses by category',
+      "'Q1: rent/fees [draft]?'",
+      'History',
+      '',
+      'المصروفات حسب التصنيف والمباني والوحدات كلها',
+      'المصروفات حسب التصنيف والمباني والوحدات كلها',
+    ]);
+    expect(names.slice(0, 6)).toEqual([
+      'Expenses by category',
+      'expenses by category (2)',
+      'Expenses by category (3)',
+      'Q1 rent fees draft',
+      'History (2)',
+      'Sheet 6',
+    ]);
+    for (const n of names) {
+      expect(n.length).toBeLessThanOrEqual(31);
+      expect(n).not.toMatch(/[\\/?*[\]:]|^'|'$/);
+    }
+    expect(new Set(names.map((n) => n.toLowerCase())).size).toBe(names.length);
+    expect(names[7]?.endsWith(' (2)')).toBe(true);
+  });
+  it('writes a workbook the real SheetJS accepts when two sheets share a name', async () => {
+    const real = await vi.importActual<typeof import('xlsx')>('xlsx');
+    const writeFile = vi.fn();
+    vi.doMock('xlsx', () => ({ ...real, writeFile }));
+    await exportExcel('twice.xlsx', [...sheets, ...sheets]);
+    const wb = writeFile.mock.calls[0]?.[0] as { SheetNames: string[] };
+    expect(wb.SheetNames).toEqual(['Summary', 'Summary (2)']);
     vi.doUnmock('xlsx');
   });
 });

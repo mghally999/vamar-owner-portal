@@ -9,13 +9,42 @@ export interface ExportSheet {
   rows: (string | number | null)[][];
 }
 
+/** Excel's limit on a sheet name, in characters. */
+const SHEET_NAME_MAX = 31;
+
+/**
+ * Names Excel accepts for these sheets, in order: no `\ / ? * [ ] :`, no apostrophe at either
+ * end, at most 31 characters, never empty or "History" (reserved), and no two alike (Excel
+ * compares them ignoring case). A repeated name gets " (2)", " (3)"... within the limit; SheetJS
+ * refused the whole workbook ("Worksheet with name ... already exists!") instead.
+ */
+export function sheetNames(names: readonly string[]): string[] {
+  const taken = new Set<string>(['history']);
+  return names.map((raw, i) => {
+    const clean = raw
+      .replace(/[\\/?*[\]:]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^'+|'+$/g, '')
+      .trim();
+    const base = clean.slice(0, SHEET_NAME_MAX).trim() || `Sheet ${String(i + 1)}`;
+    let name = base;
+    for (let n = 2; taken.has(name.toLowerCase()); n += 1) {
+      const suffix = ` (${String(n)})`;
+      name = `${base.slice(0, SHEET_NAME_MAX - suffix.length).trim()}${suffix}`;
+    }
+    taken.add(name.toLowerCase());
+    return name;
+  });
+}
+
 export async function exportExcel(fileName: string, sheets: ExportSheet[]): Promise<void> {
   const xlsx = await import('xlsx');
   const wb = xlsx.utils.book_new();
-  for (const s of sheets) {
-    const ws = xlsx.utils.aoa_to_sheet(s.rows);
-    xlsx.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
-  }
+  const names = sheetNames(sheets.map((s) => s.name));
+  sheets.forEach((s, i) => {
+    xlsx.utils.book_append_sheet(wb, xlsx.utils.aoa_to_sheet(s.rows), names[i] ?? s.name);
+  });
   xlsx.writeFile(wb, fileName);
 }
 

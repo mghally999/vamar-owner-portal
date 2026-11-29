@@ -136,6 +136,40 @@ describe('ReportsPage', () => {
     vi.doUnmock('xlsx');
   });
 
+  it.each(['en', 'ar'] as const)(
+    'every report exports a workbook with sheet names Excel accepts (%s)',
+    async (lang) => {
+      // The real SheetJS refuses a repeated or invalid sheet name; only the download is faked.
+      const real = await vi.importActual<typeof import('xlsx')>('xlsx');
+      const writeFile = vi.fn();
+      vi.doMock('xlsx', () => ({ ...real, writeFile }));
+      const { user } = await renderApp('/reports?preset=last_3_months&ownerId=own-1', {
+        lang,
+        routes: routes({ 'GET /api/staff/owners/own-1': ownerDetail() }),
+      });
+      const excel = lang === 'ar' ? 'تصدير إلى Excel' : 'Export to Excel';
+      const tabs = await screen.findAllByRole('tab');
+      expect(tabs).toHaveLength(6);
+      for (const [i, tab] of tabs.entries()) {
+        await user.click(tab);
+        await vi.waitFor(() => {
+          expect(
+            (screen.getByRole('button', { name: excel }) as HTMLButtonElement).disabled,
+          ).toBe(false);
+        });
+        await user.click(screen.getByRole('button', { name: excel }));
+        await vi.waitFor(() => {
+          expect(writeFile).toHaveBeenCalledTimes(i + 1);
+        });
+        const wb = writeFile.mock.calls[i]?.[0] as { SheetNames: string[] };
+        expect(wb.SheetNames).toHaveLength(2);
+        expect(new Set(wb.SheetNames.map((n) => n.toLowerCase())).size).toBe(2);
+        for (const n of wb.SheetNames) expect(n.length).toBeLessThanOrEqual(31);
+      }
+      vi.doUnmock('xlsx');
+    },
+  );
+
   it('shows the error state and a blocked popup', async () => {
     vi.spyOn(window, 'open').mockReturnValue(null);
     const { user } = await renderApp('/reports', {

@@ -112,8 +112,13 @@ export function ReportsPage() {
     if (!d) return [];
     const monthName = (k: string) => formatMonth(`${k}-01` as PlainDate, lang);
     const aed = (fils: number) => fils / 100;
+    // The month table is the report itself, except where the report has a table of its own:
+    // there it is the second sheet and needs its own name (Excel refuses two sheets alike).
     const base: ExportSheet = {
-      name: t(`report_${report}` as MessageKey).slice(0, 31),
+      name:
+        report === 'byCategory' || report === 'outstanding'
+          ? t('report_sheet_months')
+          : t(`report_${report}` as MessageKey),
       rows: [
         [
           t('report_month'),
@@ -160,7 +165,7 @@ export function ReportsPage() {
       ],
     };
     const categories: ExportSheet = {
-      name: t('report_byCategory').slice(0, 31),
+      name: t('report_byCategory'),
       rows: [
         [t('report_category'), t('expense_kind'), t('report_count'), t('amount')],
         ...d.byCategory.map((c) => [
@@ -173,7 +178,7 @@ export function ReportsPage() {
     };
     const chequeRows = outstanding.data?.pages.flatMap((p) => p.items) ?? [];
     const outstandingSheet: ExportSheet = {
-      name: t('report_outstanding').slice(0, 31),
+      name: t('report_outstanding'),
       rows: [
         [
           t('dueDate'),
