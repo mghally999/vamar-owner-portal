@@ -4,6 +4,8 @@ import listPlugin from '@fullcalendar/list';
 import multiMonthPlugin from '@fullcalendar/multimonth';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
+import arLocale from '@fullcalendar/core/locales/ar';
+import enGbLocale from '@fullcalendar/core/locales/en-gb';
 import type {
   DatesSetArg,
   DayCellContentArg,
@@ -257,6 +259,16 @@ type CreateElement = (
 ) => object;
 const PLUGINS = [dayGridPlugin, timeGridPlugin, multiMonthPlugin, listPlugin, interactionPlugin];
 const TIME_FORMAT = { hour: '2-digit', minute: '2-digit', hour12: false } as const;
+
+/**
+ * FullCalendar writes a day's and a weekday's screen reader label with Intl in its locale; without
+ * one they were English ("Monday", "October 26, 2026") on the Arabic page. Arabic keeps Western
+ * digits like the rest of the app.
+ */
+export const CALENDAR_LOCALES = {
+  ar: { ...arLocale, code: 'ar-AE-u-nu-latn' },
+  en: { ...enGbLocale, code: 'en-GB' },
+} as const;
 
 /** FullCalendar event records built from the API items; memoised per fetch. */
 function toEvents(items: CalendarItem[], lang: 'ar' | 'en'): EventInput[] {
@@ -670,6 +682,7 @@ export function CalendarPage() {
             initialDate={today}
             headerToolbar={false}
             direction={isRtl ? 'rtl' : 'ltr'}
+            locale={CALENDAR_LOCALES[lang]}
             firstDay={firstDay}
             height="auto"
             dayMaxEvents={DAY_LIMIT + 1}

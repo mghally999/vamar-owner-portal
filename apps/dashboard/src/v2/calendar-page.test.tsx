@@ -42,6 +42,18 @@ function routes(extra: Record<string, unknown> = {}) {
 }
 
 describe('CalendarPage', () => {
+  it('labels days and weekdays for screen readers in Arabic, with Western digits', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-07T08:00:00+04:00') });
+    await renderV2('/calendar', { lang: 'ar', routes: routes() });
+    expect(await screen.findByRole('heading', { name: 'أكتوبر 2026' })).toBeTruthy();
+    const labels = Array.from(document.querySelectorAll('.vamar-calendar [aria-label]')).map(
+      (el) => el.getAttribute('aria-label') ?? '',
+    );
+    expect(labels).toContain('26 أكتوبر 2026');
+    expect(labels).toContain('الاثنين');
+    expect(labels.join(' ')).not.toMatch(/Monday|October|[\u0660-\u0669]/);
+  });
+
   it('opens on the current month, asks for the visible range and draws the items with their kinds', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-07T08:00:00+04:00') });
     const { api } = await renderV2('/calendar', { routes: routes() });

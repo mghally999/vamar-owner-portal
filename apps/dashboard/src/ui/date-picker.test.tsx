@@ -115,7 +115,7 @@ describe('DatePicker', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('October 2026')).toBeTruthy();
     expect(within(dialog).getByText('Mon')).toBeTruthy();
-    await user.click(within(dialog).getByRole('button', { name: /^Tuesday, October 20/i }));
+    await user.click(within(dialog).getByRole('button', { name: /^Tuesday, 20 October/i }));
     expect(screen.getByTestId('value').textContent).toBe('2026-10-20');
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Open calendar' }));
@@ -143,6 +143,18 @@ describe('DatePicker', () => {
     expect(within(dialog).getByText('أكتوبر 2026')).toBeTruthy();
     expect(within(dialog).getByText('اثنين')).toBeTruthy();
     expect(dialog.querySelector('.rdp-root')?.getAttribute('dir')).toBe('rtl');
+    // What a screen reader hears is Arabic too, with Western digits.
+    expect(within(dialog).getByRole('button', { name: 'الانتقال إلى الشهر السابق' })).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'الانتقال إلى الشهر التالي' })).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: /^الاثنين، 26 أكتوبر 2026/ })).toBeTruthy();
+    expect(
+      within(dialog).getByRole('button', { name: /^الخميس، 15 أكتوبر 2026، محدد$/ }),
+    ).toBeTruthy();
+    const names = within(dialog)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label') ?? '')
+      .join(' ');
+    expect(names).not.toMatch(/[A-Za-z]/);
   });
 });
 
@@ -186,12 +198,12 @@ describe('DatePicker limits and dismissal', () => {
     expect(headers[0]).toBe('Sun');
     expect(
       within(dialog)
-        .getByRole('button', { name: /^Monday, October 5/i })
+        .getByRole('button', { name: /^Monday, 5 October/i })
         .hasAttribute('disabled'),
     ).toBe(true);
     expect(
       within(dialog)
-        .getByRole('button', { name: /^Saturday, October 24/i })
+        .getByRole('button', { name: /^Saturday, 24 October/i })
         .hasAttribute('disabled'),
     ).toBe(true);
     // A click inside the calendar keeps it open; a click elsewhere closes it.
@@ -201,7 +213,7 @@ describe('DatePicker limits and dismissal', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Open calendar' }));
     dialog = screen.getByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: /^Thursday, October 15/i }));
+    await user.click(within(dialog).getByRole('button', { name: /^Thursday, 15 October/i }));
     expect(screen.getByTestId('value').textContent).toBe('2026-10-15');
     // Leaving an empty field when nothing was chosen changes nothing.
     cleanup();
@@ -229,8 +241,8 @@ describe('DateRangePicker', () => {
     renderUi(<Range />);
     await user.click(screen.getByRole('button', { name: 'Range' }));
     const again = screen.getByRole('dialog');
-    await user.click(within(again).getByRole('button', { name: /^Monday, October 12/i }));
-    await user.click(within(again).getByRole('button', { name: /^Friday, October 16/i }));
+    await user.click(within(again).getByRole('button', { name: /^Monday, 12 October/i }));
+    await user.click(within(again).getByRole('button', { name: /^Friday, 16 October/i }));
     expect(screen.getByTestId('value').textContent).toBe('2026-10-12..2026-10-16');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -263,8 +275,8 @@ describe('DateRangePicker', () => {
     // Clicking the same day twice gives a one-day range.
     await user.click(open);
     dialog = screen.getByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: /^Wednesday, October 21/i }));
-    await user.click(within(dialog).getByRole('button', { name: /^Wednesday, October 21/i }));
+    await user.click(within(dialog).getByRole('button', { name: /^Wednesday, 21 October/i }));
+    await user.click(within(dialog).getByRole('button', { name: /^Wednesday, 21 October/i }));
     expect(screen.getByTestId('value').textContent).toBe('2026-10-21..2026-10-21');
     // A second click on the trigger closes it; so does Escape.
     await user.click(open);

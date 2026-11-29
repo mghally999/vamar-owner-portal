@@ -7,12 +7,14 @@
  */
 import { CalendarDays, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { DayPicker, type DateRange } from 'react-day-picker';
+import { DayPicker, type DateRange, type Modifiers } from 'react-day-picker';
+import { ar as arLocale, enGB as enLocale } from 'react-day-picker/locale';
 import 'react-day-picker/style.css';
 import {
   formatMonth,
   isPlainDate,
   isWeekend,
+  WEEKDAY_LABEL,
   WEEKDAY_SHORT,
   type PlainDate,
   type WeekStart,
@@ -82,7 +84,10 @@ interface CalendarCommon {
 }
 
 function useCalendarProps({ holidays, weekStart = 'monday', min, max }: CalendarCommon) {
-  const { lang, dir } = useI18n();
+  const { lang, dir, t } = useI18n();
+  /** "Monday, 26 October 2026": our month names and Western digits, never the library's English. */
+  const dayName = (date: Date) =>
+    `${WEEKDAY_LABEL[lang][date.getDay()] ?? ''}${lang === 'ar' ? '، ' : ', '}${String(date.getDate())} ${formatMonth(dateToPlain(date), lang)}`;
   const modifiers = {
     weekend: (date: Date) => isWeekend(dateToPlain(date)),
     holiday: (date: Date) => holidays?.has(dateToPlain(date)) ?? false,
@@ -93,6 +98,25 @@ function useCalendarProps({ holidays, weekStart = 'monday', min, max }: Calendar
     showOutsideDays: true,
     modifiers,
     modifiersClassNames: { weekend: 'rdp-weekend', holiday: 'rdp-holiday' },
+    // The library's own words for screen readers are English ("Go to the Previous Month").
+    locale: lang === 'ar' ? arLocale : enLocale,
+    labels: {
+      labelPrevious: () => t('datePicker_prev'),
+      labelNext: () => t('datePicker_next'),
+      labelNav: () => t('datePicker_nav'),
+      labelMonthDropdown: () => t('datePicker_month'),
+      labelYearDropdown: () => t('datePicker_year'),
+      labelGrid: (date: Date) => formatMonth(dateToPlain(date), lang),
+      labelWeekday: (date: Date) => WEEKDAY_LABEL[lang][date.getDay()] ?? '',
+      labelGridcell: (date: Date, modifiers?: Modifiers) =>
+        modifiers?.['today'] ? t('datePicker_today', { date: dayName(date) }) : dayName(date),
+      labelDayButton: (date: Date, modifiers: Modifiers) => {
+        const name = modifiers['today']
+          ? t('datePicker_today', { date: dayName(date) })
+          : dayName(date);
+        return modifiers['selected'] ? t('datePicker_selected', { date: name }) : name;
+      },
+    },
     formatters: {
       formatCaption: (date: Date) => formatMonth(dateToPlain(date), lang),
       formatWeekdayName: (date: Date) => WEEKDAY_SHORT[lang][date.getDay()] ?? '',
