@@ -312,9 +312,10 @@ function BudgetDialog({
   const create = useCreateBudget();
   const update = useUpdateBudget();
   const free = (categories.data ?? []).filter((c) => c.active && !taken.includes(c.id));
-  const [categoryId, setCategoryId] = useState<string>(
-    line ? (line.categoryId ?? '') : taken.includes(null) ? (free[0]?.id ?? '') : '',
-  );
+  // Until staff pick one, the default follows the categories as they load: fixed at the first
+  // render it was the total (already taken) whenever the categories were still on their way.
+  const [picked, setPicked] = useState<string | null>(line ? (line.categoryId ?? '') : null);
+  const categoryId = picked ?? (taken.includes(null) ? (free[0]?.id ?? '') : '');
   const [amount, setAmount] = useState(line ? num(line.budgetFils) : '');
   const amountFils = parseAmountInput(amount);
   const valid =
@@ -353,7 +354,7 @@ function BudgetDialog({
             value={categoryId}
             disabled={line !== null}
             onChange={(e) => {
-              setCategoryId(e.target.value);
+              setPicked(e.target.value);
             }}
           >
             {line !== null || !taken.includes(null) ? (
