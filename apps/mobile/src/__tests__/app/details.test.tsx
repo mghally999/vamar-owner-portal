@@ -378,6 +378,9 @@ describe('Dispute detail', () => {
     expect(screen.getByText('Cheque no. 000123')).toBeTruthy();
     expect(screen.getByText('Bank: Emirates NBD')).toBeTruthy();
     expect(screen.getByText('AED 25,000')).toBeTruthy();
+    // Both amounts are the owner's share, and say so.
+    expect(screen.getByText('Your share of the claim')).toBeTruthy();
+    expect(screen.getByText('Your share')).toBeTruthy();
     expect(screen.getByText('Due date: 5 Oct 2026 · Bounced on: 8 Oct 2026')).toBeTruthy();
     expect(screen.getByText('Reason: Insufficient funds')).toBeTruthy();
     await fireEvent.press(screen.getByText('Cheque no. 000123'));

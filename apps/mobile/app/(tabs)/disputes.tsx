@@ -74,7 +74,13 @@ export default function DisputesScreen() {
                 </Text>
               ) : null}
               {d.amountClaimedFils ? (
-                <Money fils={d.amountClaimedFils} variant="secondary" />
+                // The owner's share of the claim, as the API sends it to an owner.
+                <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+                  <Text variant="caption" color="faint">
+                    {tr('dispute_claimed')}
+                  </Text>
+                  <Money fils={d.amountClaimedFils} variant="secondary" />
+                </Row>
               ) : null}
             </Card>
           </Pressable>

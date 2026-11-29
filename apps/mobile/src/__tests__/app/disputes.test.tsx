@@ -32,6 +32,8 @@ describe('Disputes', () => {
     expect(screen.getByText('Case RDC-2026-0042 · Cheque 000123, 000124')).toBeTruthy();
     expect(screen.getByText('Next hearing 12 Nov 2026')).toBeTruthy();
     expect(screen.getByText('AED 45,000')).toBeTruthy();
+    // The API sends the owner's share of the claim, and the label says so.
+    expect(screen.getByText('Your share of the claim')).toBeTruthy();
 
     expect(screen.getByText('Eviction')).toBeTruthy();
     expect(screen.getByText('Open')).toBeTruthy();

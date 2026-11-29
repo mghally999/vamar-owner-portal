@@ -112,7 +112,12 @@ export default function DisputeDetailScreen() {
                       <Text variant="caption" color="soft">
                         {tr('dispute_bank')}: {c.bankName ?? '—'}
                       </Text>
-                      <Money fils={c.amountFils} variant="secondary" />
+                      <Row style={{ gap: 6 }}>
+                        <Text variant="caption" color="faint">
+                          {tr('dispute_chequeShare')}
+                        </Text>
+                        <Money fils={c.amountFils} variant="secondary" />
+                      </Row>
                     </Row>
                     <Text variant="caption" color="faint" tnum>
                       {tr('dispute_dueDate')}: {date(c.dueDate)}

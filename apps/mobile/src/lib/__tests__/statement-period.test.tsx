@@ -122,6 +122,8 @@ describe('period statement', () => {
       'x',
     );
     expect(en).toContain('<h2>Cases</h2>');
+    // The owner API sends the owner's share of each claim; the column says so.
+    expect(en).toContain('<th>Your share of the claim</th>');
     expect(en).toContain('<td class="n">D-2026-0001</td>');
     expect(en).toContain('<td class="n">700101, 700102</td>');
     expect(en).not.toContain('D-2025-0009');
