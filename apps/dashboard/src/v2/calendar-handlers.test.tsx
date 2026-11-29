@@ -301,9 +301,11 @@ describe('CalendarPage handlers', () => {
       drop(timed);
     });
     expect(await screen.findByText('Event moved.')).toBeTruthy();
+    // The calendar shows Dubai wall-clock times, so the dropped clock time is the Dubai time,
+    // whatever zone the browser is in.
     expect(api.last('PATCH', '/api/staff/calendar-events/evt-1').body).toEqual({
-      startsAt: start.toISOString(),
-      endsAt: end.toISOString(),
+      startsAt: '2026-10-16T10:00:00+04:00',
+      endsAt: '2026-10-16T11:30:00+04:00',
     });
     expect(timed.revert).not.toHaveBeenCalled();
 
@@ -333,6 +335,28 @@ describe('CalendarPage handlers', () => {
       expect(refused.revert).toHaveBeenCalledTimes(1);
     });
     expect(screen.queryByText('Event moved.')).toBeNull();
+    // And it says why.
+    expect((await screen.findByRole('alert')).textContent).toContain('The server had a problem');
+  });
+
+  it('shows nothing, without asking the API for every kind, when every kind is unticked', async () => {
+    const { api, user } = await renderV2('/calendar', { routes: routes() });
+    await screen.findByRole('heading', { name: 'October 2026' });
+    await vi.waitFor(() => {
+      expect(fed().length).toBeGreaterThan(0);
+    });
+    const group = screen.getByRole('checkbox', { name: 'Hearing' }).closest('fieldset');
+    if (!group) throw new Error('no kind filter');
+    const before = api.to('GET', '/api/staff/calendar').length;
+    for (const box of within(group).getAllByRole('checkbox')) {
+      if ((box as HTMLInputElement).checked) await user.click(box);
+    }
+    await vi.waitFor(() => {
+      expect(fed()).toEqual([]);
+    });
+    // The calls made while unticking all named some kinds; none went out without the filter.
+    const after = api.to('GET', '/api/staff/calendar').slice(before);
+    expect(after.every((c) => (c.query['kinds'] ?? '') !== '')).toBe(true);
   });
 
   it('filters by building, retries after an error, and keeps editing away from viewers', async () => {

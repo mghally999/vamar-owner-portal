@@ -53,10 +53,15 @@ export interface CalendarFilters {
 
 export function useCalendar(f: CalendarFilters, enabled = true) {
   const flat = { ...f, kinds: f.kinds?.join(',') };
+  // Every kind unticked: nothing to show. The empty list would vanish from the query string and
+  // the API would answer with every kind, so no request is sent.
+  const none = f.kinds?.length === 0;
   return useQuery({
     queryKey: v2keys.calendar(flat),
     queryFn: () =>
-      request<{ items: CalendarItem[] }>(`/api/staff/calendar${qs(flat)}`).then((r) => r.items),
+      none
+        ? Promise.resolve<CalendarItem[]>([])
+        : request<{ items: CalendarItem[] }>(`/api/staff/calendar${qs(flat)}`).then((r) => r.items),
     enabled,
     staleTime: 30_000,
     placeholderData: (prev) => prev,
@@ -310,20 +315,31 @@ export interface TimelineFilters {
   limit?: number | undefined;
 }
 
+/** No kind ticked: an empty page without asking the API, which would read "no filter" as all. */
+const EMPTY_TIMELINE: TimelinePage = { items: [], nextCursor: null };
+
 export function useUnitTimeline(id: string, f: TimelineFilters) {
   const flat = { kinds: f.kinds?.join(','), cursor: f.cursor, limit: String(f.limit ?? 30) };
+  const none = f.kinds?.length === 0;
   return useQuery({
     queryKey: v2keys.unitTimeline(id, flat),
-    queryFn: () => request<TimelinePage>(`/api/staff/units/${id}/timeline${qs(flat)}`),
+    queryFn: () =>
+      none
+        ? Promise.resolve(EMPTY_TIMELINE)
+        : request<TimelinePage>(`/api/staff/units/${id}/timeline${qs(flat)}`),
     placeholderData: (prev) => prev,
   });
 }
 
 export function useBuildingTimeline(id: string, f: TimelineFilters, enabled = true) {
   const flat = { kinds: f.kinds?.join(','), cursor: f.cursor, limit: String(f.limit ?? 30) };
+  const none = f.kinds?.length === 0;
   return useQuery({
     queryKey: v2keys.buildingTimeline(id, flat),
-    queryFn: () => request<TimelinePage>(`/api/staff/buildings/${id}/timeline${qs(flat)}`),
+    queryFn: () =>
+      none
+        ? Promise.resolve(EMPTY_TIMELINE)
+        : request<TimelinePage>(`/api/staff/buildings/${id}/timeline${qs(flat)}`),
     enabled,
     placeholderData: (prev) => prev,
   });
