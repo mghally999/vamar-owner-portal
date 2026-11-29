@@ -187,7 +187,9 @@ export function periodStatementHtml(input: PeriodStatementInput, fontSrc: string
       </tr></tfoot></table>`;
   }
   const net = summary.isFuture ? summary.projectedNetFils : summary.netFils;
+  const title = input.monthly ? t('statement_yearTitle') : t('statement_title');
   return `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(`${title} · ${formatPeriod(input.period, lang)}`)}</title>
 <style>
 @font-face{font-family:'Almarai';src:${fontSrc}}
 body{font-family:'Almarai',sans-serif;color:#25323a;margin:28px;font-size:12px}
@@ -207,12 +209,13 @@ tfoot th{color:#25323a;font-weight:600;border-bottom:none;border-top:1.5px solid
 .foot{margin-top:24px;font-size:10px;color:#5e676c}
 .note{margin-top:10px;padding:8px 10px;border:1px solid #8a5a12;border-radius:8px;color:#8a5a12}
 </style></head><body>
-<h1>${input.monthly ? t('statement_yearTitle') : t('statement_title')}</h1>
+<h1>${title}</h1>
 <div class="muted">${esc(input.ownerName)} · ${formatPeriod(input.period, lang)}</div>
 ${input.truncated ? `<div class="note">${t('statement_truncated')}</div>` : ''}
 <div class="tiles">
 <div class="tile"><div class="muted">${t('statement_expectedRent')}</div><div class="v">${amt(summary.rent.expectedFils)}</div></div>
 <div class="tile"><div class="muted">${t('statement_collected')}</div><div class="v">${amt(summary.rent.collectedFils)}</div></div>
+<div class="tile"><div class="muted">${t('statement_outstanding')}</div><div class="v">${amt(summary.rent.outstandingFils)}</div></div>
 <div class="tile"><div class="muted">${t('statement_bounced')}</div><div class="v">${amt(summary.rent.atRiskFils)}</div></div>
 <div class="tile"><div class="muted">${t('statement_fixedExpenses')}</div><div class="v">${amt(summary.expenses.fixedFils)}</div></div>
 <div class="tile"><div class="muted">${t('statement_variableExpenses')}</div><div class="v">${amt(summary.expenses.variableFils)}</div></div>

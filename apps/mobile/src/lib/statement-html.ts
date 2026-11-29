@@ -49,6 +49,7 @@ export function statementHtml(input: StatementInput, fontSrc: string): string {
     )
     .join('');
   return `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(`${t('كشف حساب الشيكات', 'Cheque statement')} · ${input.periodLabel}`)}</title>
 <style>
 @font-face{font-family:'Almarai';src:${fontSrc}}
 body{font-family:'Almarai',sans-serif;color:#25323a;margin:28px;font-size:12px}

@@ -56,6 +56,7 @@ describe('statement HTML', () => {
 
   it('lays out at the phone width in a browser', () => {
     const html = statementHtml(input(), 'x');
+    expect(html).toContain('<title>Cheque statement · October 2026</title>');
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
     expect(html).toContain('@media screen and (max-width:600px)');
   });

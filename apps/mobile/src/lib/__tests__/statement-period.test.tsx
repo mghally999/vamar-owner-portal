@@ -46,6 +46,25 @@ const base = {
 };
 
 describe('period statement', () => {
+  it('adds up as Home does: expected = collected + outstanding + bounced, with a page title', () => {
+    const s = summary();
+    const html = periodStatementHtml({ ...base, lang: 'en' }, 'x');
+    expect(s.rent.collectedFils + s.rent.outstandingFils + s.rent.atRiskFils).toBe(
+      s.rent.expectedFils,
+    );
+    for (const [label, fils] of [
+      ['Expected rent', s.rent.expectedFils],
+      ['Collected', s.rent.collectedFils],
+      ['Outstanding', s.rent.outstandingFils],
+      ['Bounced', s.rent.atRiskFils],
+    ] as const)
+      expect(html).toContain(
+        `<div class="muted">${label}</div><div class="v">${formatAmount(fils, 'en')}</div>`,
+      );
+    expect(html).toContain('<title>Statement · ');
+    expect(periodStatementHtml({ ...base, lang: 'ar' }, 'x')).toContain('<title>كشف حساب · ');
+  });
+
   it('lays out at the phone width in a browser, and leaves the printed page as it was', () => {
     const html = periodStatementHtml({ ...base, lang: 'en' }, 'x');
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
