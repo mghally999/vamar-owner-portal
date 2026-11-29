@@ -39,8 +39,17 @@ jest.mock('expo-font', () => (require('./native') as Native).fonts);
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('react-native-gesture-handler', () => {
   const { View } = require('react-native') as typeof ReactNative;
-  return { GestureHandlerRootView: View };
+  // Gestures cannot run here: every builder setting returns the builder, the detector its child.
+  const builder = (): unknown => new Proxy({}, { get: () => () => builder() });
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }: { children: unknown }) => children,
+    Gesture: { Pinch: builder, Pan: builder, Tap: builder, Simultaneous: builder },
+  };
 });
+// The worklets runtime is native; both libraries ship stand-ins for tests.
+jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock') as unknown);
+jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock') as unknown);
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: ({ children }: { children: unknown }) => children,
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import ExpensesScreen from '../../../app/(tabs)/expenses';
 import ExpenseDetailScreen from '../../../app/expense/[id]';
@@ -253,21 +253,26 @@ describe('Expense detail', () => {
     expect(await screen.findByText('No invoice file attached.')).toBeTruthy();
   });
 
-  it('hands the invoice photo to the phone viewer on Android, where it can be pinched', async () => {
+  it('opens the invoice photo full screen on Android too, closed by its button or Back', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     mockApi({ 'GET /api/owner/expenses/exp-1': { body: expenseDetail() } });
     await renderApp(<ExpenseDetailScreen />, { signedIn: false });
     await fireEvent.press(await screen.findByLabelText('invoice-GL-2026-0417.jpg'));
-    await waitFor(() => {
-      expect(sharing.shareAsync).toHaveBeenCalledWith(
-        expect.stringContaining('invoice-GL-2026-0417.jpg'),
-        expect.objectContaining({ mimeType: 'image/jpeg' }),
-      );
+    // The app's own viewer, not the share sheet.
+    expect(await screen.findByLabelText('Invoice')).toBeTruthy();
+    expect(sharing.shareAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByLabelText('Invoice')).toBeNull();
+    // The phone's back button closes it as well.
+    await fireEvent.press(screen.getByLabelText('invoice-GL-2026-0417.jpg'));
+    expect(await screen.findByLabelText('Invoice')).toBeTruthy();
+    const [modal] = screen.container.queryAll(
+      (node) => typeof node.type === 'string' && typeof node.props.onRequestClose === 'function',
+    );
+    await act(() => {
+      (modal?.props as { onRequestClose: () => void }).onRequestClose();
     });
     expect(screen.queryByLabelText('Invoice')).toBeNull();
-    fileSystem.downloadAsync.mockResolvedValueOnce({ status: 500, uri: '' } as never);
-    await fireEvent.press(screen.getByLabelText('invoice-GL-2026-0417.jpg'));
-    expect(await screen.findByText('The file could not be opened. Try again.')).toBeTruthy();
   });
 
   it('shows placeholders then an error with a retry', async () => {

@@ -5,6 +5,7 @@ const en = {
   tab_disputes: 'Disputes',
   settings: 'Settings',
   back: 'Back',
+  viewer_close: 'Close',
 
   phone_title: 'Sign in',
   phone_subtitle: 'Enter the mobile number registered with Vamar. We will send you a code.',
@@ -387,6 +388,7 @@ const ar: Record<MessageKey, string> = {
   tab_disputes: 'المنازعات',
   settings: 'الإعدادات',
   back: 'رجوع',
+  viewer_close: 'إغلاق',
 
   phone_title: 'تسجيل الدخول',
   phone_subtitle: 'أدخل رقم الجوال المسجّل لدى فامار. سنرسل لك رمز التحقق.',

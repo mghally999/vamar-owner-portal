@@ -1,8 +1,8 @@
 import { Link, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { EXPENSE_KIND_LABEL, WORK_ORDER_STATUS_LABEL } from '@/lib/shared';
-import { attachmentUrl, isImage, openAttachment } from '@/lib/attachments';
+import { attachmentUrl, isImage } from '@/lib/attachments';
 import { dubaiDay } from '@/lib/dubai-day';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
@@ -10,7 +10,7 @@ import { useExpense } from '@/lib/queries';
 import { useTheme } from '@/lib/theme';
 import { AskVamar } from '@/ui/ask-vamar';
 import { AttachmentButton, AttachmentImage } from '@/ui/attachment';
-import { AuthImage } from '@/ui/auth-image';
+import { ImageViewer } from '@/ui/image-viewer';
 import {
   Card,
   Chip,
@@ -36,7 +36,6 @@ export default function ExpenseDetailScreen() {
   const q = useExpense(id);
   const e = q.data;
   const [zoom, setZoom] = useState<string | null>(null);
-  const [openFailed, setOpenFailed] = useState(false);
   if (q.isError && !q.data)
     return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
 
@@ -123,16 +122,7 @@ export default function ExpenseDetailScreen() {
                   accessibilityRole="imagebutton"
                   accessibilityLabel={a.fileName || tr('expense_invoice')}
                   onPress={() => {
-                    // The in-app viewer zooms on iOS only (ScrollView zoom); Android hands the
-                    // photo to the phone's own viewer, where it can be pinched.
-                    if (Platform.OS !== 'android') {
-                      setZoom(attachmentUrl(a.id));
-                      return;
-                    }
-                    setOpenFailed(false);
-                    openAttachment(a).catch(() => {
-                      setOpenFailed(true);
-                    });
+                    setZoom(attachmentUrl(a.id));
                   }}
                 >
                   <AttachmentImage
@@ -143,11 +133,6 @@ export default function ExpenseDetailScreen() {
                 </Pressable>
               ),
             )}
-            {openFailed ? (
-              <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-                {tr('file_open_failed')}
-              </Text>
-            ) : null}
           </View>
         )}
       </View>
@@ -201,40 +186,13 @@ export default function ExpenseDetailScreen() {
         </View>
       ) : null}
 
-      <Modal
-        visible={zoom !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
+      <ImageViewer
+        uri={zoom}
+        label={tr('expense_invoice')}
+        onClose={() => {
           setZoom(null);
         }}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={tr('back')}
-          onPress={() => {
-            setZoom(null);
-          }}
-          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center' }}
-        >
-          {zoom ? (
-            <ScrollView
-              maximumZoomScale={4}
-              minimumZoomScale={1}
-              bouncesZoom
-              centerContent
-              contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
-            >
-              <AuthImage
-                uri={zoom}
-                style={{ width: '100%', aspectRatio: Platform.OS === 'web' ? 0.75 : 0.72 }}
-                contentFit="contain"
-                accessibilityLabel={tr('expense_invoice')}
-              />
-            </ScrollView>
-          ) : null}
-        </Pressable>
-      </Modal>
+      />
       <AskVamar type="expense" id={id} label={e ? pick(e.reasonAr, e.reasonEn) : null} />
     </ScrollView>
   );
