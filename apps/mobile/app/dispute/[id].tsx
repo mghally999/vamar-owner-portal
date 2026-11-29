@@ -59,7 +59,7 @@ export default function DisputeDetailScreen() {
                 <Row style={{ gap: 4 }}>
                   <Text variant="secondary" color="primary" style={{ flexShrink: 1 }}>
                     {pick(d.buildingNameAr, d.buildingNameEn)} {ltrIn(lang, d.unitNo)}
-                    {d.tenantName ? ` · ${d.tenantName}` : ''}
+                    {d.tenantName ? ` · ${ltrIn(lang, d.tenantName)}` : ''}
                   </Text>
                   <View testID="link-chevron">
                     <Icon name="chevronRow" color={t.colors.primary} flip={!isRTL} />

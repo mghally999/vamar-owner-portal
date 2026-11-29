@@ -189,7 +189,7 @@ export default function PropertiesScreen() {
                 <Text variant="caption" color="soft" tnum>
                   {u.occupied ? (
                     <>
-                      {u.tenantName} · {tr('unit_endsOn', { date: '' })}
+                      {ltrIn(lang, u.tenantName ?? '')} · {tr('unit_endsOn', { date: '' })}
                       <DateText date={u.contractEndDate} variant="caption" />
                     </>
                   ) : u.vacantSince ? (

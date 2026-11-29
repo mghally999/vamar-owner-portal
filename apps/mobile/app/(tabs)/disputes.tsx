@@ -61,7 +61,7 @@ export default function DisputesScreen() {
               </Row>
               <Text variant="secondary" color="soft">
                 {pick(d.buildingNameAr, d.buildingNameEn)} {ltrIn(lang, d.unitNo)}
-                {d.tenantName ? ` · ${d.tenantName}` : ''}
+                {d.tenantName ? ` · ${ltrIn(lang, d.tenantName)}` : ''}
               </Text>
               {/* One line each: side by side, both halves wrapped mid-number on a phone. */}
               <Text variant="caption" color="faint" tnum>

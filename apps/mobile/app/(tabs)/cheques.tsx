@@ -256,7 +256,7 @@ export default function ChequesScreen() {
                     </Row>
                     <Text variant="secondary" color="soft">
                       {pick(item.cheque.buildingNameAr, item.cheque.buildingNameEn)}{' '}
-                      {ltrIn(lang, item.cheque.unitNo)} · {item.cheque.tenantName}
+                      {ltrIn(lang, item.cheque.unitNo)} · {ltrIn(lang, item.cheque.tenantName)}
                     </Text>
                     <Row style={{ gap: 10 }}>
                       <Text variant="caption" color="faint" tnum>

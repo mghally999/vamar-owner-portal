@@ -46,7 +46,7 @@ describe('Disputes', () => {
     await renderApp(<DisputesScreen />, { lang: 'ar' });
     expect(await screen.findByText('متأخرات إيجار')).toBeTruthy();
     // Unit, case and cheque numbers keep their place inside the Arabic line.
-    expect(screen.getByText(`برج الواحة ${ltr('1204')} · Ahmed Rahman`)).toBeTruthy();
+    expect(screen.getByText(`برج الواحة ${ltr('1204')} · ${ltr('Ahmed Rahman')}`)).toBeTruthy();
     expect(
       screen.getByText(`القضية ${ltr('RDC-2026-0042')} · شيك ${ltr('000123')}، ${ltr('000124')}`),
     ).toBeTruthy();

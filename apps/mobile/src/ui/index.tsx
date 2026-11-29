@@ -15,7 +15,7 @@ import {
   type ViewProps,
 } from 'react-native';
 import type { ChequeStatus } from '@/lib/shared';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, useI18nIfAny } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
 import { fonts, statusColors, useTheme, type Theme } from '@/lib/theme';
 
@@ -62,6 +62,10 @@ export function Text({
     onHeader: t.colors.onHeader,
   }[color ?? 'ink'];
   const android = Platform.OS === 'android';
+  // The app's reading direction, not the first letter's: in the Arabic app a tenant's Latin name
+  // or "iPhone" is a line of an Arabic page and sits at its start (the web read each box by its
+  // first letter). Text of its own direction (staff notes, messages) is FreeText.
+  const appRtl = useI18nIfAny()?.isRTL;
   const { children, ...props } = rest;
   return (
     <RNText
@@ -78,7 +82,7 @@ export function Text({
           fontSize: size.size,
           lineHeight: size.lineHeight,
           color: colorValue,
-          writingDirection: 'auto',
+          writingDirection: appRtl === undefined ? 'auto' : appRtl ? 'rtl' : 'ltr',
           // Android measures shaped Arabic a few pixels narrower than it draws it and clips the
           // last glyphs; no font padding plus a 2 px end padding keeps the last word intact.
           includeFontPadding: false,

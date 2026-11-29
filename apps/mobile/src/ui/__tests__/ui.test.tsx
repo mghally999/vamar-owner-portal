@@ -179,6 +179,20 @@ describe('owner app UI', () => {
     expect(screen.getByText('VAT').props.children).toBe(slack ? `VAT${HANGING_SLACK}` : 'VAT');
   });
 
+  it.each([
+    ['ar', 'rtl'],
+    ['en', 'ltr'],
+  ] as const)(
+    'lays a line out in the app direction, whatever its first letter (%s)',
+    async (lang, direction) => {
+      jest.replaceProperty(Platform, 'OS', 'web');
+      await renderIn(lang, <Text>Majid Al Nuaimi</Text>);
+      expect(StyleSheet.flatten(screen.getByText('Majid Al Nuaimi').props.style)).toMatchObject({
+        writingDirection: direction,
+      });
+    },
+  );
+
   it('copies a selectable text on Android as it is, with no hair space', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     await renderIn('en', <Text selectable>TD-1-0001</Text>);
