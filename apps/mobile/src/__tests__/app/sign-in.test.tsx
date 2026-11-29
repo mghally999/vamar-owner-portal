@@ -152,7 +152,7 @@ describe('Verification code', () => {
   it('names the number the code went to', async () => {
     await open();
     // The number sits in a left-to-right isolate so its "+" stays in front in Arabic too.
-    expect(screen.getByText('We sent a 6-digit code to ⁦+971501234567⁩.')).toBeTruthy();
+    expect(screen.getByText('We sent a 6-digit code to \u2066+971501234567\u2069.')).toBeTruthy();
   });
 
   it('accepts digits only, up to six, and verifies as soon as six are in', async () => {

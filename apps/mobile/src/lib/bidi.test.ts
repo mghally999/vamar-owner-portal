@@ -3,7 +3,7 @@ import { isolateIfForeign, ltr, ltrIn, percentText, signedIn, textDirection } fr
 
 describe('ltr', () => {
   it('wraps the run in a left-to-right isolate and keeps it intact', () => {
-    expect(ltr('+971500000001')).toBe('⁦+971500000001⁩');
+    expect(ltr('+971500000001')).toBe('\u2066+971500000001\u2069');
     expect(ltr('+971500000001').slice(1, -1)).toBe('+971500000001');
   });
 });
@@ -18,10 +18,10 @@ describe('the direction of staff text', () => {
   });
 
   it('isolates a value only where it reads the other way from the app', () => {
-    expect(isolateIfForeign('رصيد غير كافٍ', false)).toBe('⁨رصيد غير كافٍ⁩');
+    expect(isolateIfForeign('رصيد غير كافٍ', false)).toBe('\u2068رصيد غير كافٍ\u2069');
     expect(isolateIfForeign('رصيد غير كافٍ', true)).toBe('رصيد غير كافٍ');
     expect(isolateIfForeign('Insufficient funds', false)).toBe('Insufficient funds');
-    expect(isolateIfForeign('Insufficient funds', true)).toBe('⁨Insufficient funds⁩');
+    expect(isolateIfForeign('Insufficient funds', true)).toBe('\u2068Insufficient funds\u2069');
   });
 });
 

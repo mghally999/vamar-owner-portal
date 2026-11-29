@@ -437,7 +437,7 @@ describe('Dispute detail', () => {
       textAlign: 'right',
     });
     // Inside an English sentence the reason keeps its own direction (a first-strong isolate).
-    expect(screen.getByText('Reason: ⁨رصيد غير كافٍ⁩')).toBeTruthy();
+    expect(screen.getByText('Reason: \u2068رصيد غير كافٍ\u2069')).toBeTruthy();
   });
 
   it('shows the case, the cheque numbers with bank, amount, dates and reason, and the updates', async () => {

@@ -3,7 +3,7 @@
  * isolate the leading "+" of "+971..." follows the Arabic direction and lands on the wrong side.
  */
 export function ltr(text: string): string {
-  return `⁦${text}⁩`;
+  return `\u2066${text}\u2069`;
 }
 
 /** Hebrew, Arabic and their presentation forms. */
@@ -29,7 +29,7 @@ export function textDirection(text: string): 'rtl' | 'ltr' | null {
  */
 export function isolateIfForeign(text: string, appRtl: boolean): string {
   const dir = textDirection(text);
-  return dir === null || (dir === 'rtl') === appRtl ? text : `⁨${text}⁩`;
+  return dir === null || (dir === 'rtl') === appRtl ? text : `\u2068${text}\u2069`;
 }
 
 /**
