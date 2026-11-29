@@ -20,21 +20,36 @@ import {
   type PlainDate,
   type WeekStart,
 } from '@/lib/shared';
-import { CALENDAR_KINDS, groupByDay, hrefFor, kindColor } from '@/lib/calendar';
+import { CALENDAR_KINDS, groupByDay, hrefFor, kindColor, kindHollow } from '@/lib/calendar';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { Card, Money, Row, Separator, Text } from '.';
 
-export function Dots({ kinds }: { kinds: CalendarItemKind[] }) {
+/** One kind's mark: a filled dot, or a ring for contract dates (see kindHollow). */
+export function KindDot({ kind, size }: { kind: CalendarItemKind; size: number }) {
   const t = useTheme();
+  const color = kindColor(kind, t);
+  return (
+    <View
+      testID={`dot-${kind}`}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        ...(kindHollow(kind)
+          ? { borderWidth: size >= 8 ? 2 : 1.5, borderColor: color }
+          : { backgroundColor: color }),
+      }}
+    />
+  );
+}
+
+export function Dots({ kinds }: { kinds: CalendarItemKind[] }) {
   const unique = [...new Set(kinds)].slice(0, 4);
   return (
     <Row style={{ gap: 2, height: 6 }}>
       {unique.map((k) => (
-        <View
-          key={k}
-          style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: kindColor(k, t) }}
-        />
+        <KindDot key={k} kind={k} size={5} />
       ))}
     </Row>
   );
@@ -341,7 +356,6 @@ export function YearGrid({
 }
 
 export function Legend({ kinds = CALENDAR_KINDS }: { kinds?: CalendarItemKind[] }) {
-  const t = useTheme();
   const { lang } = useI18n();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -349,9 +363,7 @@ export function Legend({ kinds = CALENDAR_KINDS }: { kinds?: CalendarItemKind[] 
         .filter((k) => k !== 'contract_renewal')
         .map((k) => (
           <Row key={k} style={{ gap: 5 }}>
-            <View
-              style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: kindColor(k, t) }}
-            />
+            <KindDot kind={k} size={8} />
             <Text variant="caption" color="soft" style={{ fontSize: 11 }}>
               {CALENDAR_ITEM_KIND_LABEL[k][lang]}
             </Text>
@@ -363,14 +375,11 @@ export function Legend({ kinds = CALENDAR_KINDS }: { kinds?: CalendarItemKind[] 
 
 /** One item in the day list or the agenda; opens its screen when it has one. */
 export function ItemRow({ item }: { item: CalendarItem }) {
-  const t = useTheme();
   const { lang } = useI18n();
   const href = hrefFor(item);
   const body = (
     <Row style={{ gap: 10, minHeight: 48, paddingVertical: 6 }}>
-      <View
-        style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: kindColor(item.kind, t) }}
-      />
+      <KindDot kind={item.kind} size={8} />
       <View style={{ flex: 1, gap: 1 }}>
         <Text variant="secondary" numberOfLines={2}>
           {lang === 'ar' ? item.titleAr : item.titleEn}

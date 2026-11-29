@@ -36,6 +36,14 @@ export function kindColor(kind: CalendarItemKind, theme: Theme): string {
   }
 }
 
+/**
+ * Contract dates are drawn as rings. The palette has no hue left for them, and their slate looks
+ * the same as an event's, so the shape tells them apart, in both themes and in dark mode.
+ */
+export function kindHollow(kind: CalendarItemKind): boolean {
+  return kind === 'contract_end' || kind === 'contract_renewal';
+}
+
 /** Items by day, multi-day items on every day they cover (at most 31 days per item). */
 export function groupByDay(items: readonly CalendarItem[]): Map<string, CalendarItem[]> {
   const out = new Map<string, CalendarItem[]>();

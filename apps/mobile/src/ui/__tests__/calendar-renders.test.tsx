@@ -1,9 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { CalendarItem, PlainDate } from '@/lib/shared';
 import * as theme from '@/lib/theme';
-import { MonthGrid } from '@/ui/calendar';
+import { Legend, MonthGrid } from '@/ui/calendar';
 import { renderApp } from '@/test/render';
 
 const byDay = new Map<string, CalendarItem[]>();
@@ -52,5 +53,17 @@ describe('calendar grids', () => {
     // Every useTheme call is one component rendering. A year has 504 day cells (1,407 renders
     // per tap before the cells were memoised); only the old and the new selected day render.
     expect(secondTap).toBeLessThanOrEqual(12);
+  });
+});
+
+describe('the calendar legend', () => {
+  it('draws contract dates as a ring, so they never look like an event', async () => {
+    await renderApp(<Legend />, { signedIn: false });
+    const contract = StyleSheet.flatten(screen.getByTestId('dot-contract_end').props.style);
+    const event = StyleSheet.flatten(screen.getByTestId('dot-event').props.style);
+    expect(contract.backgroundColor).toBeUndefined();
+    expect(contract.borderWidth).toBeGreaterThan(0);
+    expect(event.backgroundColor).toBeDefined();
+    expect(event.borderWidth).toBeUndefined();
   });
 });
