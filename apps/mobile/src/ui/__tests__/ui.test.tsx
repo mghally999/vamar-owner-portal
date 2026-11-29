@@ -232,6 +232,29 @@ describe('owner app UI', () => {
     expect(screen.queryByText(/^0(\.\d+)?$/)).toBeNull();
   });
 
+  it('names chart months whole: in full in Arabic, three letters in English, numbers past six', async () => {
+    const months = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        key: `2026-${String(i + 7).padStart(2, '0')}`.replace('2026-13', '2027-01'),
+        rentFils: 100,
+        expensesFils: 0,
+      }));
+    const first = await renderIn('ar', <BarChart points={months(6).slice(5)} />);
+    expect(screen.getByText('ديسمبر')).toBeTruthy();
+    await first.unmount();
+    const second = await renderIn('en', <BarChart points={months(6).slice(5)} />);
+    expect(screen.getByText('Dec')).toBeTruthy();
+    await second.unmount();
+    const year = Array.from({ length: 12 }, (_, i) => ({
+      key: `2026-${String(i + 1).padStart(2, '0')}`,
+      rentFils: 100_000,
+      expensesFils: 0,
+    }));
+    await renderIn('ar', <BarChart points={year} />);
+    // January, June and July are 1, 6 and 7, not the same letter three times.
+    for (const n of ['1', '6', '7', '12']) expect(screen.getByText(n)).toBeTruthy();
+  });
+
   it('shows the largest month as the chart scale', async () => {
     await renderIn(
       'en',

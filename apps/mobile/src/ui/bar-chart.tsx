@@ -21,10 +21,14 @@ export function BarChart({ points, height = 96 }: { points: BarChartPoint[]; hei
   const top = Math.max(0, ...points.flatMap((p) => [p.rentFils, p.expensesFils]));
   // Bars scale to the largest month; with nothing at all there is no scale to show.
   const max = Math.max(1, top);
-  const monthLetter = (key: string) =>
-    formatMonth(`${key}-01` as PlainDate, lang)
-      .split(' ')[0]
-      ?.slice(0, lang === 'ar' ? 4 : 3) ?? '';
+  // Under each bar: up to six months, the month's name (in full in Arabic, where a cut name
+  // read as "ديسم"; three letters in English); more than six, its number, 1 to 12, since one
+  // letter could be January, June or July in either language.
+  const monthLabel = (key: string) => {
+    if (points.length > 6) return String(Number(key.slice(5, 7)));
+    const name = formatMonth(`${key}-01` as PlainDate, lang).split(' ')[0] ?? '';
+    return lang === 'ar' ? name : name.slice(0, 3);
+  };
   return (
     <View style={{ gap: 8 }}>
       <Row style={{ alignItems: 'flex-end', gap: 4, height }}>
@@ -67,9 +71,11 @@ export function BarChart({ points, height = 96 }: { points: BarChartPoint[]; hei
             variant="caption"
             color="faint"
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
             style={{ flex: 1, textAlign: 'center', fontSize: 9, lineHeight: 12, paddingEnd: 0 }}
           >
-            {points.length > 6 ? monthLetter(p.key).slice(0, 1) : monthLetter(p.key)}
+            {monthLabel(p.key)}
           </Text>
         ))}
       </Row>
