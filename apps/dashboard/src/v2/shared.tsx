@@ -2,9 +2,11 @@
 import { Link, type LinkProps } from '@tanstack/react-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
+  DISPUTE_TYPE_LABEL,
   isPlainDate,
   isWeekend,
   UNIT_STATUS_LABEL,
+  type DisputeType,
   type TimelineKind,
   type UnitStatus,
 } from '@vamar/shared';
@@ -102,7 +104,18 @@ const kindDot: Record<TimelineKind, string> = {
   ownership: 'bg-ink-faint',
 };
 
-/** The title of an entry: the API sends a key in titleEn and the subject (name, number) beside it. */
+/**
+ * Kinds whose subject has two languages: the API sends the English name in titleEn and the Arabic
+ * one in detailAr (an expense's reason, a work order's title, an owner's name), as the owner app
+ * reads them.
+ */
+const BILINGUAL_SUBJECT: ReadonlySet<TimelineKind> = new Set([
+  'expense',
+  'work_order',
+  'ownership',
+]);
+
+/** The title of an entry: the API sends a key in titleAr and the subject (name, number) in titleEn. */
 export function timelineTitle(
   e: TimelineEntry,
   t: ReturnType<typeof useV2>['t'],
@@ -114,10 +127,36 @@ export function timelineTitle(
       ? Object.hasOwn(UNIT_STATUS_LABEL, e.titleEn)
         ? UNIT_STATUS_LABEL[e.titleEn as UnitStatus][lang]
         : e.titleEn
-      : e.titleEn;
+      : BILINGUAL_SUBJECT.has(e.kind) && lang === 'ar' && e.detailAr !== ''
+        ? e.detailAr
+        : e.titleEn;
   // A key this build does not know yet (the API added an event) falls back to the raw key and subject.
   if (!Object.hasOwn(v2Messages.en, key)) return `${e.titleAr} ${e.titleEn}`;
   return t(key, { name, no: name });
+}
+
+/**
+ * The line under an entry's title. What detailAr and detailEn hold depends on the kind (the owner
+ * app reads them the same way): for an expense the invoice number, for a work order its
+ * description, for an ownership the share in basis points, for a new case its type; for the rest
+ * the note in detailAr. Picking by language showed the Arabic reason on an English page.
+ */
+export function timelineDetail(e: TimelineEntry, lang: 'ar' | 'en'): string {
+  switch (e.kind) {
+    case 'expense':
+    case 'work_order':
+      return e.detailEn;
+    case 'ownership': {
+      const bp = Number(e.detailEn);
+      return e.detailEn !== '' && Number.isFinite(bp) ? `${String(bp / 100)}%` : '';
+    }
+    case 'dispute':
+      return e.titleAr === 'dispute_opened' && Object.hasOwn(DISPUTE_TYPE_LABEL, e.detailAr)
+        ? DISPUTE_TYPE_LABEL[e.detailAr as DisputeType][lang]
+        : e.detailAr;
+    default:
+      return e.detailAr;
+  }
 }
 
 export function timelineLink(
@@ -184,7 +223,7 @@ export function TimelineList({
   onMore: () => void;
   emptyText: string;
 }) {
-  const { t, lang, pick, date, dateTime } = useV2();
+  const { t, lang, date, dateTime } = useV2();
   if (loading && items.length === 0) return <Skeleton className="h-40 w-full" />;
   if (items.length === 0)
     return <Card className="px-5 py-6 text-[15px] text-ink-soft">{emptyText}</Card>;
@@ -195,7 +234,7 @@ export function TimelineList({
           {items.map((e) => {
             const link = timelineLink(e);
             const title = timelineTitle(e, t, lang);
-            const detail = pick(e.detailAr, e.detailEn) || e.detailEn || e.detailAr;
+            const detail = timelineDetail(e, lang);
             const timed = e.at.slice(11, 16) !== '04:00';
             return (
               <li key={e.id} className="row-line flex gap-3 px-4 py-3 last:border-b-0">
