@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 import { FilterChip, FilterChipRow, revealOffset } from '@/ui/filter-chip';
 import { renderApp } from '@/test/render';
@@ -33,7 +33,15 @@ describe('a row of filter chips', () => {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 44 } },
     });
     await fireEvent(row, 'contentSizeChange', 1100, 44);
-    expect(scrollTo).toHaveBeenCalledWith({ x: 700, animated: true });
+    await waitFor(() => {
+      expect(scrollTo).toHaveBeenCalledWith({ x: 700, animated: true });
+    });
+    // New data lays the row out again (Android puts it back at its start): shown again.
+    scrollTo.mockClear();
+    await fireEvent(row, 'contentSizeChange', 1200, 44);
+    await waitFor(() => {
+      expect(scrollTo).toHaveBeenCalledWith({ x: 700, animated: true });
+    });
   });
 
   it('centres the chip within the row, from either edge', () => {

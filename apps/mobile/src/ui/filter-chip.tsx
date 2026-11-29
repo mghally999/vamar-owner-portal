@@ -86,27 +86,27 @@ export function FilterChipRow({ children }: { children: ReactNode }) {
   const { isRTL } = useI18n();
   const scroll = useRef<ScrollView>(null);
   const row = useRef({ width: 0, contentWidth: 0 });
-  // A chip can be laid out before the row knows its sizes: kept until it does.
-  const pending = useRef<{ x: number; width: number } | null>(null);
+  // The chosen chip, kept: shown again whenever the row is laid out anew (its sizes arrive after
+  // the chip's, or new data re-lays the row out and Android puts it back at its start).
+  const chosen = useRef<{ x: number; width: number } | null>(null);
   const rtlWeb = Platform.OS === 'web' && isRTL;
+  const show = useCallback(() => {
+    const chip = chosen.current;
+    if (!chip || row.current.width === 0 || row.current.contentWidth === 0) return;
+    const x = revealOffset(chip, row.current, rtlWeb);
+    // After the frame: a scroll asked for while the row is still being laid out is dropped.
+    requestAnimationFrame(() => {
+      scroll.current?.scrollTo({ x, animated: true });
+    });
+  }, [rtlWeb]);
   const reveal = useCallback(
     (x: number, width: number) => {
-      if (row.current.width === 0 || row.current.contentWidth === 0) {
-        pending.current = { x, width };
-        return;
-      }
-      pending.current = null;
-      scroll.current?.scrollTo({
-        x: revealOffset({ x, width }, row.current, rtlWeb),
-        animated: true,
-      });
+      chosen.current = { x, width };
+      show();
     },
-    [rtlWeb],
+    [show],
   );
-  const flush = () => {
-    const waiting = pending.current;
-    if (waiting) reveal(waiting.x, waiting.width);
-  };
+  const flush = show;
   return (
     <RevealCtx.Provider value={reveal}>
       <ScrollView

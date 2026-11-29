@@ -35,6 +35,7 @@ import { QueryErrorState } from '@/ui/query-error';
 import { LoadMoreError } from '@/ui/load-more-error';
 import { FreeText } from '@/ui/free-text';
 import { ltrIn, percentText } from '@/lib/bidi';
+import { FilterChip, FilterChipRow } from '@/ui/filter-chip';
 
 /** The case type an opened case carries in its detail; an unknown one is left out. */
 const disputeTypeLabels = DISPUTE_TYPE_LABEL as Partial<
@@ -61,7 +62,6 @@ const KIND_FILTERS: (TimelineKind | 'all')[] = [
 /** Unit screen: status badge, property record, cheques, contracts and the history timeline. */
 export default function UnitDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const t = useTheme();
   const { t: tr, pick, date, lang } = useI18n();
   const q = useUnit(id);
   const u = q.data;
@@ -225,42 +225,21 @@ export default function UnitDetailScreen() {
 
       <View>
         <SectionTitle>{tr('unit_history')}</SectionTitle>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingVertical: 4, paddingBottom: 10 }}
-        >
-          {KIND_FILTERS.map((k) => {
-            const active = kind === k;
-            return (
-              <Pressable
+        {/* The app's chip row: a chosen kind past the edge scrolls into view. */}
+        <View style={{ paddingBottom: 6 }}>
+          <FilterChipRow>
+            {KIND_FILTERS.map((k) => (
+              <FilterChip
                 key={k}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
+                label={tr(`tl_${k}` as MessageKey)}
+                active={kind === k}
                 onPress={() => {
                   setKind(k);
                 }}
-                style={{
-                  height: 32,
-                  paddingHorizontal: 12,
-                  borderRadius: 16,
-                  justifyContent: 'center',
-                  backgroundColor: active ? t.colors.primary : t.colors.bgElevated,
-                  borderWidth: 1,
-                  borderColor: active ? t.colors.primary : t.colors.border,
-                }}
-              >
-                <Text
-                  variant="caption"
-                  weight="medium"
-                  style={{ color: active ? t.colors.onPrimary : t.colors.ink }}
-                >
-                  {tr(`tl_${k}` as MessageKey)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+              />
+            ))}
+          </FilterChipRow>
+        </View>
         {timeline.isPending ? (
           <Skeleton height={140} radius={12} />
         ) : timeline.isError && !timeline.data ? (
