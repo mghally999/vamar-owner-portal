@@ -81,14 +81,95 @@ describe('StaffPage', () => {
     await vi.waitFor(() => {
       expect(api.last('PATCH', '/api/staff/staff/stf-2').body).toEqual({ totpRequired: true });
     });
+    // Deactivating signs the person out everywhere, so it is confirmed first.
     await user.click(within(omar).getByRole('button', { name: 'Deactivate' }));
+    const confirm = await screen.findByRole('dialog');
+    expect(within(confirm).getByText(/signed out on every device/)).toBeTruthy();
+    expect(api.to('PATCH', '/api/staff/staff/stf-2')).toHaveLength(2);
+    await user.click(within(confirm).getByRole('button', { name: 'Deactivate' }));
     await vi.waitFor(() => {
       expect(api.last('PATCH', '/api/staff/staff/stf-2').body).toEqual({ active: false });
+    });
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
     await user.click(within(rowOf('Layla Hassan')).getByRole('button', { name: 'Activate' }));
     await vi.waitFor(() => {
       expect(api.last('PATCH', '/api/staff/staff/stf-3').body).toEqual({ active: true });
     });
+  });
+
+  it('says why a change was refused, and offers 2-step off only where the API allows it', async () => {
+    const { api, user } = await renderApp('/staff', {
+      routes: routes({
+        'GET /api/staff/staff': {
+          items: [
+            STAFF[0],
+            staffRow({ id: 'stf-2', totpRequired: true }),
+            staffRow({
+              id: 'stf-5',
+              name: 'Demo Entry',
+              email: 'entry@vamar.test',
+              totpRequired: true,
+              totpOptional: true,
+            }),
+          ],
+        },
+        'PATCH /api/staff/staff/:id': apiError(409, 'conflict', 'You cannot do that'),
+        'POST /api/staff/staff/:id/reset-totp': apiError(500, 'internal'),
+      }),
+    });
+    await screen.findByText('omar@vamar.ae');
+    const omar = rowOf('Omar Saeed');
+    // Outside the demo trial the API refuses switching it off: the box is locked with the reason.
+    expect(within(omar).getByRole('checkbox')).toHaveProperty('disabled', true);
+    expect(
+      within(omar).getByText(
+        '2-step login can be switched off only for the demo accounts during the trial.',
+      ),
+    ).toBeTruthy();
+    expect(within(rowOf('Demo Entry')).getByRole('checkbox')).toHaveProperty('disabled', false);
+
+    await user.selectOptions(
+      within(omar).getByRole('combobox', { name: 'Role: Omar Saeed' }),
+      'admin',
+    );
+    expect(await screen.findByText('This change conflicts with existing data.')).toBeTruthy();
+    expect(screen.queryByText('You cannot do that')).toBeNull();
+    expect(api.to('PATCH', '/api/staff/staff/stf-2')).toHaveLength(1);
+
+    // A failed reset keeps the dialog open and says why.
+    await user.click(within(omar).getByRole('button', { name: 'Reset authenticator' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    expect(
+      await within(dialog).findByText('The server had a problem. Please try again in a moment.'),
+    ).toBeTruthy();
+  });
+
+  it('tells an existing e-mail apart from refused details when inviting', async () => {
+    let answer = apiError(409, 'conflict', 'Email exists');
+    const { user } = await renderApp('/staff', {
+      routes: routes({ 'POST /api/staff/staff': () => answer }),
+    });
+    await screen.findByText('omar@vamar.ae');
+    await user.click(screen.getByRole('button', { name: 'Invite staff' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/^Name/), 'Huda');
+    await user.type(within(dialog).getByLabelText(/^Email/), 'omar@vamar.ae');
+    const invite = within(dialog).getByRole('button', { name: 'Invite staff' });
+    await user.click(invite);
+    expect(
+      await within(dialog).findByText('A staff account with this e-mail already exists.'),
+    ).toBeTruthy();
+    answer = apiError(422, 'validation', 'Invalid email');
+    await user.click(invite);
+    expect(
+      await within(dialog).findByText('Check the name and the e-mail address, then try again.'),
+    ).toBeTruthy();
+    expect(
+      within(dialog).queryByText('A staff account with this e-mail already exists.'),
+    ).toBeNull();
   });
 
   it('resets an authenticator after confirmation', async () => {

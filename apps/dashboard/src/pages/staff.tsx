@@ -1,5 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { actionErrorKey } from '@/lib/action-errors';
+import { ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useStaff, useStaffMutations } from '@/lib/queries';
@@ -39,6 +41,23 @@ export function StaffPage() {
   const [inviting, setInviting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [resetFor, setResetFor] = useState<StaffRow | null>(null);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [deactivating, setDeactivating] = useState<StaffRow | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  // A refused change says why; the row keeps showing what the server has.
+  const change = (id: string, patch: Record<string, unknown>, after?: () => void) => {
+    setFailure(null);
+    m.update.mutate(
+      { id, patch },
+      {
+        onSuccess: () => after?.(),
+        onError: (e) => {
+          setFailure(t(actionErrorKey(e)));
+          after?.();
+        },
+      },
+    );
+  };
   const rows = (q.data ?? []).filter((s) => s.role !== 'viewer');
 
   return (
@@ -56,6 +75,7 @@ export function StaffPage() {
         }
       />
       {notice ? <Toast kind="success">{notice}</Toast> : null}
+      {failure ? <Toast kind="error">{failure}</Toast> : null}
       {q.isPending ? (
         <SkeletonRows cols={4} rows={3} />
       ) : q.isError ? (
@@ -78,6 +98,10 @@ export function StaffPage() {
             <tbody>
               {rows.map((s) => {
                 const self = s.id === auth.user?.id;
+                // Switching 2-step login off is refused by the API except for a demo account
+                // during the trial; switching it on is always allowed.
+                const totpLocked = self || s.role === 'admin';
+                const offRefused = s.totpRequired && s.totpOptional !== true;
                 return (
                   <tr key={s.id} className="row-line last:border-b-0">
                     <td className="px-4 py-3 font-medium">{s.name}</td>
@@ -90,7 +114,7 @@ export function StaffPage() {
                         disabled={self}
                         aria-label={`${t('staff_role')}: ${s.name}`}
                         onChange={(e) => {
-                          m.update.mutate({ id: s.id, patch: { role: e.target.value } });
+                          change(s.id, { role: e.target.value });
                         }}
                         className="h-10 w-44"
                       >
@@ -110,20 +134,24 @@ export function StaffPage() {
                           type="checkbox"
                           className="size-5 accent-primary"
                           checked={s.totpRequired}
-                          disabled={self || s.role === 'admin'}
-                          title={
-                            self || s.role === 'admin' ? t('staff_totpRequired_locked') : undefined
+                          disabled={totpLocked || offRefused}
+                          aria-describedby={
+                            totpLocked || offRefused ? `totp-why-${s.id}` : undefined
                           }
                           onChange={(e) => {
-                            m.update.mutate({
-                              id: s.id,
-                              patch: { totpRequired: e.target.checked },
-                            });
+                            change(s.id, { totpRequired: e.target.checked });
                           }}
                         />
                         {t('staff_totpRequired')}:{' '}
                         {s.totpRequired ? t('staff_totpRequired_on') : t('staff_totpRequired_off')}
                       </label>
+                      {totpLocked || offRefused ? (
+                        <span id={`totp-why-${s.id}`} className="mt-1 block text-[13px]">
+                          {totpLocked
+                            ? t('staff_totpRequired_locked')
+                            : t('staff_totpRequired_trialOnly')}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3">
                       <span className={s.active ? 'text-status-cleared' : 'text-ink-soft'}>
@@ -139,6 +167,7 @@ export function StaffPage() {
                           size="sm"
                           variant="ghost"
                           onClick={() => {
+                            setResetError(null);
                             setResetFor(s);
                           }}
                         >
@@ -149,7 +178,9 @@ export function StaffPage() {
                             size="sm"
                             variant={s.active ? 'danger' : 'secondary'}
                             onClick={() => {
-                              m.update.mutate({ id: s.id, patch: { active: !s.active } });
+                              // Deactivating signs the person out everywhere: asked first.
+                              if (s.active) setDeactivating(s);
+                              else change(s.id, { active: true });
                             }}
                           >
                             {s.active ? t('staff_deactivate') : t('staff_activate')}
@@ -194,9 +225,15 @@ export function StaffPage() {
               variant="danger"
               loading={m.resetTotp.isPending}
               onClick={() => {
-                if (resetFor)
-                  void m.resetTotp.mutateAsync(resetFor.id).then(() => {
+                if (!resetFor) return;
+                setResetError(null);
+                m.resetTotp
+                  .mutateAsync(resetFor.id)
+                  .then(() => {
                     setResetFor(null);
+                  })
+                  .catch((e: unknown) => {
+                    setResetError(t(actionErrorKey(e)));
                   });
               }}
             >
@@ -206,6 +243,47 @@ export function StaffPage() {
         }
       >
         <p className="text-[15px]">{resetFor?.name}</p>
+        {resetError ? (
+          <p role="alert" className="mt-3 text-[13px] text-danger">
+            {resetError}
+          </p>
+        ) : null}
+      </Dialog>
+      <Dialog
+        open={deactivating !== null}
+        onOpenChange={(o) => {
+          if (!o) setDeactivating(null);
+        }}
+        title={t('staff_deactivate')}
+        description={t('staff_deactivate_body', { name: deactivating?.name ?? '' })}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDeactivating(null);
+              }}
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              variant="danger"
+              loading={m.update.isPending}
+              onClick={() => {
+                if (!deactivating) return;
+                change(deactivating.id, { active: false }, () => {
+                  setDeactivating(null);
+                });
+              }}
+            >
+              {t('staff_deactivate')}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-[15px]" dir="ltr">
+          {deactivating?.email}
+        </p>
       </Dialog>
     </Page>
   );
@@ -225,6 +303,7 @@ function InviteDialog({
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [role, setRole] = useState<'admin' | 'editor'>('editor');
+  const [error, setError] = useState<string | null>(null);
   return (
     <Dialog
       open={open}
@@ -244,12 +323,24 @@ function InviteDialog({
             disabled={!email.includes('@') || name.trim().length === 0}
             loading={m.invite.isPending}
             onClick={() => {
-              void m.invite
+              setError(null);
+              m.invite
                 .mutateAsync({ email: email.trim(), name: name.trim(), role })
                 .then(() => {
                   setEmail('');
                   setName('');
                   onDone();
+                })
+                .catch((e: unknown) => {
+                  // 409: the e-mail already has an account; 400 or 422: the details were refused.
+                  const status = e instanceof ApiRequestError ? e.status : 0;
+                  setError(
+                    status === 409
+                      ? t('staff_inviteExists')
+                      : status === 400 || status === 422
+                        ? t('staff_inviteInvalid')
+                        : t(actionErrorKey(e)),
+                  );
                 });
             }}
           >
@@ -291,7 +382,11 @@ function InviteDialog({
             ))}
           </Select>
         </Field>
-        {m.invite.isError ? <p className="text-[13px] text-danger">{t('error_conflict')}</p> : null}
+        {error ? (
+          <p role="alert" className="text-[13px] text-danger">
+            {error}
+          </p>
+        ) : null}
       </div>
     </Dialog>
   );

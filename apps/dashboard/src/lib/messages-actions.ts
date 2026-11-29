@@ -28,6 +28,12 @@ export const actionMessagesEn = {
   import_failed: 'The import stopped: {reason}',
   import_failedPartly:
     'The import stopped after {done} of {total} batches: {reason} The batches already sent are saved; importing the same file again skips them and sends the rest.',
+  staff_totpRequired_trialOnly:
+    '2-step login can be switched off only for the demo accounts during the trial.',
+  staff_deactivate_body:
+    '{name} will be signed out on every device at once and cannot sign in until the account is activated again.',
+  staff_inviteExists: 'A staff account with this e-mail already exists.',
+  staff_inviteInvalid: 'Check the name and the e-mail address, then try again.',
 } as const;
 
 export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
@@ -58,4 +64,10 @@ export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
   import_failed: 'توقف الاستيراد: {reason}',
   import_failedPartly:
     'توقف الاستيراد بعد {done} من {total} دفعات: {reason} الدفعات المرسلة محفوظة؛ وعند استيراد الملف نفسه مرة أخرى تُتخطّى ويُرسل الباقي.',
+  staff_totpRequired_trialOnly:
+    'لا يمكن إيقاف التحقق بخطوتين إلا للحسابات التجريبية خلال الفترة التجريبية.',
+  staff_deactivate_body:
+    'سيُسجَّل خروج {name} من جميع الأجهزة فوراً، ولن يتمكن من الدخول حتى يُعاد تفعيل الحساب.',
+  staff_inviteExists: 'يوجد حساب موظف بهذا البريد الإلكتروني بالفعل.',
+  staff_inviteInvalid: 'يرجى التحقق من الاسم والبريد الإلكتروني ثم المحاولة مرة أخرى.',
 };
