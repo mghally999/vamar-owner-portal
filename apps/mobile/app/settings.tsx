@@ -307,7 +307,7 @@ export default function SettingsScreen() {
           <Button
             title={tr('settings_privacy')}
             variant="ghost"
-            onPress={() => void Linking.openURL(`${API_BASE}/privacy`)}
+            onPress={() => void Linking.openURL(`${API_BASE}/privacy${lang === 'en' ? '#en' : ''}`)}
           />
           <Button
             title={tr('settings_signOut')}

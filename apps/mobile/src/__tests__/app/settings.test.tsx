@@ -273,11 +273,15 @@ describe('Settings', () => {
     });
   });
 
-  it('opens the privacy policy', async () => {
+  it('opens the privacy policy at its English text in English, and as it is in Arabic', async () => {
     jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    await open();
+    const first = await open();
     await fireEvent.press(screen.getByRole('button', { name: 'Privacy policy' }));
-    expect(Linking.openURL).toHaveBeenCalledWith(`${API_BASE}/privacy`);
+    expect(Linking.openURL).toHaveBeenCalledWith(`${API_BASE}/privacy#en`);
+    await first.unmount();
+    await open('ar');
+    await fireEvent.press(screen.getByRole('button', { name: 'سياسة الخصوصية' }));
+    expect(Linking.openURL).toHaveBeenLastCalledWith(`${API_BASE}/privacy`);
   });
 
   it('signs out', async () => {
