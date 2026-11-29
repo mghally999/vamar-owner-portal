@@ -66,8 +66,16 @@ export function useClearCacheWhenSignedOut(client: QueryClient, stage: AuthStage
     const signedIn = previous.current === 'anonymous' && stage === 'authenticated';
     previous.current = stage;
     if (!ended && !signedIn) return;
-    const cache = client.getQueryCache();
-    for (const query of cache.findAll()) if (query.getObserversCount() === 0) cache.remove(query);
-    client.getMutationCache().clear();
+    dropOwnerData(client);
   }, [client, stage]);
+}
+
+/**
+ * Removes every query no screen is using, and every mutation. A sign-in calls it before the
+ * owner's screens mount (src/lib/auth.tsx), so they can never subscribe to a leftover first.
+ */
+export function dropOwnerData(client: QueryClient): void {
+  const cache = client.getQueryCache();
+  for (const query of cache.findAll()) if (query.getObserversCount() === 0) cache.remove(query);
+  client.getMutationCache().clear();
 }

@@ -19,7 +19,9 @@ import {
   refreshSession,
   type RefreshOutcome,
 } from './api';
+import { QueryClientContext } from '@tanstack/react-query';
 import { confirmCode, startPhoneSignIn, type Confirmation } from './firebase';
+import { dropOwnerData } from './query-client';
 import { useI18nIfAny } from './i18n';
 import { messages } from './messages';
 import { forgetPushToken, registerForPush } from './push';
@@ -81,6 +83,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // after a failed exchange (server or network) does not ask Firebase again and fail.
   const idToken = useRef<string | null>(null);
   const backgroundedAt = useRef<number | null>(null);
+  // The app's query cache (none in tests that render the provider alone).
+  const queryClient = useContext(QueryClientContext);
   // The face or fingerprint prompt in the owner's language; the callbacks read the latest.
   const i18n = useI18nIfAny();
   const bioPrompt = useRef({ promptMessage: '', cancelLabel: '' });
@@ -172,51 +176,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     idToken.current = null;
   }, []);
 
-  const verifyCode = useCallback(async (code: string) => {
-    if (!confirmation.current) throw new Error('No pending verification');
-    if (!idToken.current) {
+  const verifyCode = useCallback(
+    async (code: string) => {
+      if (!confirmation.current) throw new Error('No pending verification');
+      if (!idToken.current) {
+        try {
+          idToken.current = await confirmCode(confirmation.current, code);
+        } catch (e) {
+          const message = e instanceof Error ? e.message : String(e);
+          if (firebaseCodeIn(e, WRONG_CODE)) throw new WrongCodeError(message);
+          if (firebaseCodeIn(e, EXPIRED_CODE)) throw new CodeExpiredError(message);
+          throw e;
+        }
+      }
       try {
-        idToken.current = await confirmCode(confirmation.current, code);
+        const res = await request<{
+          accessToken: string;
+          refreshToken: string;
+          owner: NonNullable<AuthState['owner']>;
+        }>('/api/auth/owner/exchange', {
+          method: 'POST',
+          body: JSON.stringify({
+            firebaseIdToken: idToken.current,
+            device: {
+              deviceId: await deviceId(),
+              platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'web' ? 'web' : 'android',
+              model: Device.modelName ?? '',
+              pushToken: null,
+            },
+          }),
+        });
+        idToken.current = null;
+        setAccessToken(res.accessToken);
+        await setItem('refreshToken', res.refreshToken);
+        await setItem('owner', JSON.stringify(res.owner));
+        // Before the owner's screens mount: a query left from a previous owner must not be the
+        // first thing they subscribe to (the layout's clean-up runs only after they have).
+        if (queryClient) dropOwnerData(queryClient);
+        setOwner(res.owner);
+        setJustSignedIn(true);
+        setStage('authenticated');
+        void registerForPush();
       } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
-        if (firebaseCodeIn(e, WRONG_CODE)) throw new WrongCodeError(message);
-        if (firebaseCodeIn(e, EXPIRED_CODE)) throw new CodeExpiredError(message);
+        if (e instanceof ApiRequestError && e.code === 'owner_not_registered')
+          throw new NotRegisteredError(e.message);
+        if (e instanceof ApiRequestError && e.code === 'owner_disabled')
+          throw new AccountDisabledError(e.message);
         throw e;
       }
-    }
-    try {
-      const res = await request<{
-        accessToken: string;
-        refreshToken: string;
-        owner: NonNullable<AuthState['owner']>;
-      }>('/api/auth/owner/exchange', {
-        method: 'POST',
-        body: JSON.stringify({
-          firebaseIdToken: idToken.current,
-          device: {
-            deviceId: await deviceId(),
-            platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'web' ? 'web' : 'android',
-            model: Device.modelName ?? '',
-            pushToken: null,
-          },
-        }),
-      });
-      idToken.current = null;
-      setAccessToken(res.accessToken);
-      await setItem('refreshToken', res.refreshToken);
-      await setItem('owner', JSON.stringify(res.owner));
-      setOwner(res.owner);
-      setJustSignedIn(true);
-      setStage('authenticated');
-      void registerForPush();
-    } catch (e) {
-      if (e instanceof ApiRequestError && e.code === 'owner_not_registered')
-        throw new NotRegisteredError(e.message);
-      if (e instanceof ApiRequestError && e.code === 'owner_disabled')
-        throw new AccountDisabledError(e.message);
-      throw e;
-    }
-  }, []);
+    },
+    [queryClient],
+  );
 
   const signOut = useCallback(async () => {
     await endServerSession({

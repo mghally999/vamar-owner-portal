@@ -14,7 +14,9 @@ import { getItem, setItem } from '@/lib/storage';
 import { fetchMock, mockApi, offline, sent } from '@/test/api';
 import { owner } from '@/test/fixtures';
 import { confirmation, localAuth, notifications } from '@/test/native';
-import { renderApp, seedSession } from '@/test/render';
+import { Providers, renderApp, seedSession, testQueryClient } from '@/test/render';
+import { useClearCacheWhenSignedOut } from '@/lib/query-client';
+import { useQuery } from '@tanstack/react-query';
 
 let auth: AuthState | undefined;
 
@@ -238,6 +240,43 @@ describe('resuming a session', () => {
 });
 
 describe('signing in', () => {
+  it('starts the next owner on an empty cache, even under a key the last owner left', async () => {
+    const client = testQueryClient();
+    // The previous owner's figures, left in the cache under the key the next owner's Home uses.
+    client.setQueryData(['summary', 'leftover-test'], { owner: 'previous' });
+    mockApi({
+      'POST /api/auth/owner/exchange': { body: exchange },
+      'POST /api/owner/push-token': { body: { ok: true } },
+      'GET /api/owner/summary': { body: { owner: 'next' } },
+    });
+    function Figures() {
+      const q = useQuery({
+        queryKey: ['summary', 'leftover-test'],
+        queryFn: () => request<{ owner: string }>('/api/owner/summary'),
+        staleTime: Infinity,
+      });
+      return <Text>{`figures:${q.data?.owner ?? 'none'}`}</Text>;
+    }
+    function App() {
+      const a = useAuth();
+      auth = a;
+      // As the root layout: its clean-up effect runs after the screens below have subscribed.
+      useClearCacheWhenSignedOut(client, a.stage);
+      return a.stage === 'authenticated' ? <Figures /> : <Text>{a.stage}</Text>;
+    }
+    await render(
+      <Providers client={client}>
+        <App />
+      </Providers>,
+    );
+    await screen.findByText('anonymous');
+    await act(() => current().sendCode('+971501234567'));
+    await act(() => current().verifyCode('123456'));
+    expect(await screen.findByText('figures:next')).toBeTruthy();
+    expect(screen.queryByText('figures:previous')).toBeNull();
+    client.clear();
+  });
+
   it('sends the code, exchanges the Firebase token and stores the session', async () => {
     mockApi({
       'POST /api/auth/owner/exchange': { body: exchange },
