@@ -10,6 +10,9 @@ import { Logo } from '@/ui/logo';
 
 const UAE_MOBILE = /^\+9715\d{8}$/;
 
+/** How long "Send code" waits for Firebase: longer on the web, where a challenge may be solved. */
+const SEND_TIMEOUT_MS = Platform.OS === 'web' ? 30_000 : 20_000;
+
 /** Phone entry: +971 by default; the number is normalised to E.164 before Firebase. */
 export default function PhoneScreen() {
   const t = useTheme();
@@ -33,12 +36,24 @@ export default function PhoneScreen() {
     }
     setBusy(true);
     setError(null);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await auth.sendCode(e164);
+      // Firebase can leave the request unanswered (a stuck call, or a web challenge left open).
+      // Past the limit the owner can try again; a late answer does not open the code screen, and
+      // a newer request's verification is the one kept (src/lib/auth.tsx).
+      await Promise.race([
+        auth.sendCode(e164),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error('send timed out'));
+          }, SEND_TIMEOUT_MS);
+        }),
+      ]);
       router.push({ pathname: '/(auth)/otp', params: { phone: e164 } });
     } catch {
       setError(tr('phone_sendFailed'));
     } finally {
+      clearTimeout(timer);
       setBusy(false);
     }
   }

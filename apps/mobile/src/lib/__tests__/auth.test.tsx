@@ -336,6 +336,33 @@ describe('signing in', () => {
     });
   });
 
+  it('keeps the newest verification when an older request answers last', async () => {
+    const first = { confirm: jest.fn(() => Promise.reject(new Error('old verification'))) };
+    const second = {
+      confirm: jest.fn(() =>
+        Promise.resolve({ user: { getIdToken: () => Promise.resolve('t2') } }),
+      ),
+    };
+    let answerFirst: (c: typeof first) => void = () => undefined;
+    firebaseAuth.signInWithPhoneNumber
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerFirst = resolve;
+        }) as never,
+      )
+      .mockReturnValueOnce(Promise.resolve(second) as never);
+    mockApi({ 'POST /api/auth/owner/exchange': { body: exchange } });
+    await start();
+    // The first request is given up on; the second answers; then the first, late.
+    const late = current().sendCode('+971501234567');
+    await act(() => current().sendCode('+971501234567'));
+    answerFirst(first);
+    await act(() => late);
+    await act(() => current().verifyCode('123456'));
+    expect(second.confirm).toHaveBeenCalledWith('123456');
+    expect(first.confirm).not.toHaveBeenCalled();
+  });
+
   it('refuses a code before one was sent', async () => {
     await start();
     await expect(current().verifyCode('123456')).rejects.toThrow('No pending verification');

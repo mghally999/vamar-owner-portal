@@ -85,6 +85,39 @@ describe('Phone number', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it('gives up after 20 seconds without an answer, and a late answer opens nothing', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    try {
+      let answer: (c: typeof confirmation) => void = () => undefined;
+      firebaseAuth.signInWithPhoneNumber.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      const input = await open();
+      await fireEvent.changeText(input, '501234567');
+      await fireEvent(input, 'submitEditing');
+      await act(() => {
+        jest.advanceTimersByTime(20_000);
+      });
+      expect(
+        await screen.findByText(
+          'We could not send the code to this number. Check the number and try again.',
+        ),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole('button', { name: 'Send code' }).props.accessibilityState,
+      ).toMatchObject({ disabled: false });
+      await act(async () => {
+        answer(confirmation);
+        await Promise.resolve();
+      });
+      expect(router.push).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('is in Arabic for Arabic', async () => {
     await renderApp(<PhoneScreen />, { lang: 'ar', signedIn: false });
     expect(await screen.findByText('تسجيل الدخول')).toBeTruthy();

@@ -181,8 +181,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [biometricsEnabled]);
 
+  // The latest request wins: a request given up on (a time limit on the screen) that answers
+  // after a newer one cannot put its older verification back.
+  const sendSeq = useRef(0);
   const sendCode = useCallback(async (phoneE164: string, options?: { resend?: boolean }) => {
-    confirmation.current = await startPhoneSignIn(phoneE164, options?.resend === true);
+    const seq = ++sendSeq.current;
+    const next = await startPhoneSignIn(phoneE164, options?.resend === true);
+    if (seq !== sendSeq.current) return;
+    confirmation.current = next;
     idToken.current = null;
   }, []);
 
