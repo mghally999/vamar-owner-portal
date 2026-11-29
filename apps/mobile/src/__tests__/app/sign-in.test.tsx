@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Linking, StyleSheet, Text } from 'react-native';
+import { Keyboard, Linking, StyleSheet, Text } from 'react-native';
 import PhoneScreen from '../../../app/(auth)/index';
 import NotRegisteredScreen from '../../../app/(auth)/not-registered';
 import OtpScreen from '../../../app/(auth)/otp';
@@ -137,8 +137,13 @@ describe('Verification code', () => {
     expect(screen.getByRole('button', { name: 'Verify' }).props.accessibilityState).toMatchObject({
       disabled: true,
     });
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
     await fireEvent.changeText(input, '1234567');
     expect(await screen.findByText('stage:authenticated')).toBeTruthy();
+    // The number pad does not stay open over Home.
+    await waitFor(() => {
+      expect(dismiss).toHaveBeenCalled();
+    });
     expect(confirmation.confirm).toHaveBeenCalledWith('123456');
     expect(sent('POST /api/auth/owner/exchange')).toHaveLength(1);
   });

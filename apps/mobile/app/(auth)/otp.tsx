@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AccountDisabledError,
@@ -89,6 +89,8 @@ export default function OtpScreen() {
     setResent(false);
     try {
       await auth.verifyCode(value);
+      // Signed in: Home opens next, and Android would leave the number pad open over it.
+      Keyboard.dismiss();
     } catch (e) {
       if (e instanceof NotRegisteredError) router.replace('/(auth)/not-registered');
       else if (e instanceof AccountDisabledError)
