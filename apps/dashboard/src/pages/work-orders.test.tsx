@@ -198,7 +198,7 @@ describe('WorkOrderDetailPage', () => {
       }),
     });
     expect(await screen.findByRole('heading', { name: 'AC not cooling' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'before.jpg' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'before.jpg' })).toBeTruthy();
     expect(screen.getByText('No invoice linked yet.')).toBeTruthy();
     await user.upload(
       screen.getByLabelText('Add photo'),
@@ -252,7 +252,7 @@ describe('WorkOrderDetailPage', () => {
     await vi.waitFor(() => {
       expect(api.to('GET', '/api/staff/work-orders/wo-1').length).toBeGreaterThan(loads);
     });
-    expect(await screen.findByRole('link', { name: 'after.jpg' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'after.jpg' })).toBeTruthy();
     // ...and the title typed but not saved is still there.
     expect(title).toHaveProperty('value', 'AC not cooling, unit 801');
   });
