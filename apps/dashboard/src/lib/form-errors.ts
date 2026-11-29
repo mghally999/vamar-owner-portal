@@ -3,7 +3,6 @@
  * have >=1 characters", "Phone must be in E.164 format...") are English developer text; forms and
  * the import dry run show these translated field messages instead.
  */
-import type { FieldError } from 'react-hook-form';
 import type { MessageKey } from './messages';
 
 type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
@@ -66,10 +65,10 @@ export function issueMessageKey(issue: IssueLike, kind: FieldKind = 'text'): Mes
 
 /** A react-hook-form field error (from zodResolver) in words, or undefined when the field is fine. */
 export function fieldError(
-  err: FieldError | undefined,
+  err: { type?: unknown } | undefined,
   t: T,
   kind: FieldKind = 'text',
 ): string | undefined {
   if (!err) return undefined;
-  return t(issueMessageKey({ code: err.type }, kind));
+  return t(issueMessageKey({ code: typeof err.type === 'string' ? err.type : '' }, kind));
 }
