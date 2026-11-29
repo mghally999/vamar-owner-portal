@@ -541,7 +541,17 @@ function LinkExpenseDialog({
             </button>
           </li>
         ))}
-        {!q.isPending && rows.length === 0 ? (
+        {/* A failed search is not "no expenses". */}
+        {q.isError ? (
+          <li className="flex items-center gap-3 px-2 py-3 text-[13px]">
+            <span role="alert" className="text-danger">
+              {t('error_generic')}
+            </span>
+            <Button size="sm" variant="secondary" onClick={() => void q.refetch()}>
+              {t('retry')}
+            </Button>
+          </li>
+        ) : !q.isPending && rows.length === 0 ? (
           <li className="px-2 py-3 text-[13px] text-ink-soft">{t('expenses_empty')}</li>
         ) : null}
       </ul>

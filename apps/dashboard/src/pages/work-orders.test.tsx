@@ -325,10 +325,13 @@ describe('WorkOrderDetailPage', () => {
           if (failSave === 'network') throw new TypeError('Failed to fetch');
           return workOrderRow({ id: 'wo-2', ...body });
         },
-        'GET /api/staff/expenses': (c: ApiCall) => ({
-          ...page(c.query['search'] === 'nothing' ? [] : [expenseRow({ invoiceNo: null })]),
-          totals: expenseTotals(),
-        }),
+        'GET /api/staff/expenses': (c: ApiCall) =>
+          c.query['search'] === 'broken'
+            ? apiError(500, 'internal')
+            : {
+                ...page(c.query['search'] === 'nothing' ? [] : [expenseRow({ invoiceNo: null })]),
+                totals: expenseTotals(),
+              },
       }),
     });
     expect(await screen.findByRole('heading', { name: 'AC not cooling' })).toBeTruthy();
@@ -363,6 +366,12 @@ describe('WorkOrderDetailPage', () => {
     expect(await within(dialog).findByText('— · 2026-10-12')).toBeTruthy();
     await user.type(within(dialog).getByRole('textbox', { name: 'Search' }), 'nothing');
     expect(await within(dialog).findByText('No expenses in this period.')).toBeTruthy();
+    // A search that fails says so, with a retry, instead of "no expenses".
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Search' }));
+    await user.type(within(dialog).getByRole('textbox', { name: 'Search' }), 'broken');
+    expect(await within(dialog).findByRole('alert')).toBeTruthy();
+    expect(within(dialog).queryByText('No expenses in this period.')).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Retry' })).toBeTruthy();
     await user.keyboard('{Escape}');
     await vi.waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();

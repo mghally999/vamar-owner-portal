@@ -78,6 +78,18 @@ describe('UnitPage, more', () => {
     expect(await screen.findByRole('heading', { name: 'Unit 801' })).toBeTruthy();
   });
 
+  it('says an unknown unit does not exist instead of retrying forever', async () => {
+    const { api } = await renderV2('/units/unit-801', {
+      routes: routes({ 'GET /api/staff/units/unit-801': apiError(404, 'not_found', 'Unit') }),
+    });
+    expect(await screen.findByText('This unit does not exist or was removed.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Buildings & units' }).getAttribute('href')).toBe(
+      '/buildings',
+    );
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(api.to('GET', '/api/staff/units/unit-801')).toHaveLength(1);
+  });
+
   it('shows a status change without a previous status', async () => {
     await renderV2('/units/unit-801', {
       routes: routes({
