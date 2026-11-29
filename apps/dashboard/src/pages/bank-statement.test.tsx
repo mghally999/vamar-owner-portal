@@ -160,6 +160,50 @@ describe('BankStatementPage', () => {
     ]);
   });
 
+  it('keeps the apply dialog and its progress while each step refreshes the cheque list', async () => {
+    let release: () => void = () => undefined;
+    let calls = 0;
+    let fetches = 0;
+    const { api, user } = await renderApp('/cheques/bank-statement', {
+      routes: routes({
+        'GET /api/staff/settings/bank-csv-mappings': { items: [ENBD] },
+        // Every refresh answers with a new list (as after a real status change).
+        'GET /api/staff/cheques/bank-candidates': () => {
+          fetches += 1;
+          return { items: CANDIDATES.map((c) => ({ ...c })) };
+        },
+        'POST /api/staff/cheques/bulk-status': (c: ApiCall) => {
+          calls += 1;
+          const body = { updated: (c.body as { ids: string[] }).ids, notified: 0 };
+          // The second step waits, so the page can be looked at in the middle of the run.
+          return calls === 2
+            ? new Promise((resolve) => {
+                release = () => {
+                  resolve(body);
+                };
+              })
+            : body;
+        },
+      }),
+    });
+    await screen.findByRole('heading', { name: 'Bank statement' });
+    await upload(user, CSV);
+    await screen.findByText('5 rows read from enbd-october.csv');
+    await user.click(screen.getByRole('button', { name: 'Save mapping and find matches' }));
+    await user.click(await screen.findByRole('button', { name: 'Apply 2 selected' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Apply bank statement' });
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    // The first step refreshed the cheque list; the dialog is the same one, still running.
+    await vi.waitFor(() => {
+      expect(fetches).toBeGreaterThan(1);
+    });
+    expect(await within(dialog).findByText('Applying step 2 of 3…')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Apply bank statement' })).toBe(dialog);
+    release();
+    expect(await screen.findByText('2 cheques updated from the statement.')).toBeTruthy();
+    expect(api.to('POST', '/api/staff/cheques/bulk-status')).toHaveLength(3);
+  });
+
   it('picks the saved mapping that fits, reports missing columns and stops on a refused step', async () => {
     const { api, user } = await renderApp('/cheques/bank-statement', {
       routes: routes({
@@ -211,10 +255,18 @@ describe('BankStatementPage', () => {
     expect(api.to('POST', '/api/staff/cheques/bulk-status')).toHaveLength(1);
     await user.click(within(dialog).getAllByRole('button', { name: 'Close' }).at(-1)!);
 
+    // Deleting the saved mapping asks first.
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: 'Delete saved mapping' }));
-    expect(api.last('DELETE', '/api/staff/settings/bank-csv-mappings').query).toEqual({
-      bank: 'ENBD',
+    expect(confirm).toHaveBeenCalledWith('Delete the saved column mapping for ENBD?');
+    expect(api.to('DELETE', '/api/staff/settings/bank-csv-mappings')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Delete saved mapping' }));
+    await vi.waitFor(() => {
+      expect(api.last('DELETE', '/api/staff/settings/bank-csv-mappings').query).toEqual({
+        bank: 'ENBD',
+      });
     });
+    confirm.mockRestore();
   });
 
   it('says when a file cannot be read, and works in Arabic without axe violations', async () => {

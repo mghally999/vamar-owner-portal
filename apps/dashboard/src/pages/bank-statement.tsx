@@ -162,6 +162,14 @@ export function BankStatementPage() {
   const [parseId, setParseId] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // The apply dialog lives here, outside the keyed results: each step refreshes the cheque list,
+  // which gives the results a new key, and a dialog inside them was reset in the middle of a run.
+  // It keeps the cheques as they were when it opened, so its plan does not change under it.
+  const [applying, setApplying] = useState<{
+    matches: StatementMatch[];
+    byId: Map<string, BankCandidate>;
+    bank: string;
+  } | null>(null);
 
   const header = useMemo(() => {
     if (!file) return [];
@@ -387,12 +395,25 @@ export function BankStatementPage() {
             matches={result?.matches ?? []}
             unmatched={result?.unmatched ?? []}
             byId={byId}
-            bank={usedBank}
-            onApplied={(n) => {
-              setNotice(t('bank_applied', { n }));
+            onConfirm={(chosen) => {
+              setApplying({ matches: chosen, byId, bank: usedBank });
             }}
           />
         )
+      ) : null}
+      {applying ? (
+        <ApplyDialog
+          matches={applying.matches}
+          byId={applying.byId}
+          bank={applying.bank}
+          onClose={() => {
+            setApplying(null);
+          }}
+          onDone={(n) => {
+            setApplying(null);
+            setNotice(t('bank_applied', { n }));
+          }}
+        />
       ) : null}
     </Page>
   );
@@ -403,22 +424,19 @@ function Results({
   matches,
   unmatched,
   byId,
-  bank,
-  onApplied,
+  onConfirm,
 }: {
   parsed: ParsedStatement;
   matches: StatementMatch[];
   unmatched: { line: StatementMatch['line']; reason: 'debit' | 'no_match' | 'already_matched' }[];
   byId: Map<string, BankCandidate>;
-  bank: string;
-  onApplied: (updated: number) => void;
+  onConfirm: (chosen: StatementMatch[]) => void;
 }) {
   const { t, pick } = useI18n();
   // Strong matches start ticked, weak ones wait for a person to look; staff still confirm.
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(matches.filter((m) => m.strength === 'strong').map(rowKey)),
   );
-  const [confirming, setConfirming] = useState(false);
   const chosen = matches.filter((m) => selected.has(rowKey(m)));
   const count = chosen.length;
   const strongCount = matches.filter((m) => m.strength === 'strong').length;
@@ -464,7 +482,7 @@ function Results({
             <SectionTitle>{t('bank_matches')}</SectionTitle>
             <Button
               onClick={() => {
-                setConfirming(true);
+                onConfirm(chosen);
               }}
               disabled={count === 0}
             >
@@ -623,21 +641,6 @@ function Results({
             ))}
           </ul>
         </details>
-      ) : null}
-
-      {confirming ? (
-        <ApplyDialog
-          matches={chosen}
-          byId={byId}
-          bank={bank}
-          onClose={() => {
-            setConfirming(false);
-          }}
-          onDone={(n) => {
-            setConfirming(false);
-            onApplied(n);
-          }}
-        />
       ) : null}
     </section>
   );
