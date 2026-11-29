@@ -107,10 +107,18 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   if (refreshing) await waitAtMost(refreshing, REFRESH_WAIT_MS);
   const sentToken = accessToken;
   let res = await run(sentToken);
-  if (res.status === 401) {
+  // The sign-in endpoints answer 401 about what they were sent (a Firebase token, a refresh
+  // token), not about the session: a refresh cannot help them.
+  if (res.status === 401 && !path.startsWith('/api/auth/')) {
     // Without a token too: the app may be signed in with only the stored refresh token (the
-    // start-up refresh timed out). With no stored token this asks nothing of the API.
-    const next = await refreshSession();
+    // start-up refresh timed out). With no stored token this asks nothing of the API. A refresh
+    // that hangs counts as no connection after REFRESH_WAIT_MS, as for the wait above.
+    const refreshed = refreshSession();
+    await waitAtMost(refreshed, REFRESH_WAIT_MS);
+    const next = await Promise.race([
+      refreshed,
+      Promise.resolve<RefreshOutcome>({ ok: false, reason: 'transient' }),
+    ]);
     if (next.ok) res = await run(next.token);
     else if (sentToken ? next.reason !== 'transient' : next.reason === 'unauthenticated')
       onSessionLost?.();

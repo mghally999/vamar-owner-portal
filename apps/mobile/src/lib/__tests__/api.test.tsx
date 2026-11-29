@@ -153,6 +153,57 @@ describe('request', () => {
     expect(sessionLost).not.toHaveBeenCalled();
   });
 
+  it('does not refresh a 401 from the sign-in endpoints', async () => {
+    await setItem('refreshToken', 'refresh-1');
+    setAccessToken('access-1');
+    mockApi({
+      'POST /api/auth/owner/exchange': {
+        status: 401,
+        body: { error: { code: 'invalid_firebase_token', message: 'Bad token' } },
+      },
+      'POST /api/auth/owner/refresh': { body: tokens },
+    });
+    await expect(
+      request('/api/auth/owner/exchange', { method: 'POST', body: '{}' }),
+    ).rejects.toMatchObject({ status: 401, code: 'invalid_firebase_token' });
+    expect(sent('POST /api/auth/owner/refresh')).toHaveLength(0);
+    expect(sessionLost).not.toHaveBeenCalled();
+  });
+
+  it('gives a hanging refresh after a 401 ten seconds, then answers as without a connection', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    let release: (reply: { status: number; body: unknown }) => void = () => undefined;
+    try {
+      await setItem('refreshToken', 'refresh-1');
+      setAccessToken('access-1');
+      mockApi({
+        'GET /api/owner/summary': { status: 401, body: {} },
+        'POST /api/auth/owner/refresh': () =>
+          new Promise((resolve) => {
+            release = resolve;
+          }),
+      });
+      const asked = request('/api/owner/summary');
+      const settled = jest.fn();
+      void asked.then(settled, settled);
+      await waitFor(() => {
+        expect(sent('POST /api/auth/owner/refresh')).toHaveLength(1);
+      });
+      jest.advanceTimersByTime(9_000);
+      await Promise.resolve();
+      expect(settled).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(1_000);
+      await expect(asked).rejects.toMatchObject({ status: 401 });
+      // No connection is not a refusal: the owner stays signed in.
+      expect(sessionLost).not.toHaveBeenCalled();
+    } finally {
+      // The refresh answers at last, so the next test does not wait on it.
+      release({ status: 503, body: {} });
+      jest.useRealTimers();
+      await refreshSession();
+    }
+  });
+
   it('turns an error body into an ApiRequestError with its code and details', async () => {
     mockApi({
       'POST /api/auth/owner/exchange': {
