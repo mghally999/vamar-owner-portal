@@ -20,9 +20,39 @@ function blankTab() {
       // The blob page loads once the address is set.
       queueMicrotask(onLoad);
     }),
+    removeEventListener: jest.fn(),
     focus: jest.fn(),
     print: jest.fn(),
     close: jest.fn(),
+  };
+}
+
+/** A tab whose address changes only once the new page has arrived, as in a browser. */
+function slowTab() {
+  const listeners: (() => void)[] = [];
+  let current = 'about:blank';
+  let pending = current;
+  return {
+    location: {
+      get href() {
+        return current;
+      },
+      set href(next: string) {
+        pending = next;
+      },
+    },
+    addEventListener: jest.fn((_event: string, onLoad: () => void) => {
+      listeners.push(onLoad);
+    }),
+    removeEventListener: jest.fn(),
+    focus: jest.fn(),
+    print: jest.fn(),
+    close: jest.fn(),
+    /** The load event, before or after the statement arrived. */
+    fireLoad(arrived: boolean) {
+      if (arrived) current = pending;
+      for (const l of listeners) l();
+    },
   };
 }
 
@@ -105,5 +135,34 @@ describe('the statement in the web app', () => {
         generatedOn: period.to,
       }),
     ).rejects.toThrow('popup blocked');
+  });
+
+  it('ignores a load of the blank page and prints once the statement is in the tab', async () => {
+    const tab = slowTab();
+    const printing = web.sharePeriodStatementHtml(() => '<p>x</p>', 'October 2026', tab as never);
+    await Promise.resolve();
+    tab.fireLoad(false);
+    await Promise.resolve();
+    expect(tab.print).not.toHaveBeenCalled();
+    tab.fireLoad(true);
+    await printing;
+    expect(tab.print).toHaveBeenCalledTimes(1);
+    expect(tab.location.href).toBe('blob:statement-1');
+  });
+
+  it('prints after a few seconds when the browser never says the tab loaded', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    try {
+      const tab = slowTab();
+      const printing = web.sharePeriodStatementHtml(() => '<p>x</p>', 'October 2026', tab as never);
+      jest.advanceTimersByTime(web.STATEMENT_LOAD_TIMEOUT_MS - 1);
+      await Promise.resolve();
+      expect(tab.print).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(1);
+      await printing;
+      expect(tab.print).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

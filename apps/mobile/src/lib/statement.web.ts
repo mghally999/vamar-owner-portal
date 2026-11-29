@@ -8,6 +8,9 @@ import { statementHtml, type StatementInput } from './statement-html';
 
 export { periodLabel, statementHtml, type StatementInput } from './statement-html';
 
+/** The longest the print dialog waits for the statement tab to say it has loaded. */
+export const STATEMENT_LOAD_TIMEOUT_MS = 5000;
+
 /** The tab the statement will be shown in; null when the browser refused to open it. */
 export type StatementTab = Window | null;
 
@@ -43,11 +46,20 @@ export async function sharePeriodStatementHtml(
     new Blob([html("url('/fonts/Almarai-Regular.woff2') format('woff2')")], { type: 'text/html' }),
   );
   // The blank tab has this page's origin, as does the blob address, so the tab keeps its window
-  // (and this listener) when it loads the statement.
+  // (and this listener) when it loads the statement. A load of the blank page itself (Firefox can
+  // fire it late) is not the statement; a browser that never tells still gets the print dialog
+  // after a few seconds instead of a button spinning for good.
   await new Promise<void>((resolve) => {
-    tab.addEventListener('load', () => {
+    const done = () => {
+      clearTimeout(timer);
+      tab.removeEventListener('load', onLoad);
       resolve();
-    });
+    };
+    const onLoad = () => {
+      if (tab.location.href === url) done();
+    };
+    const timer = setTimeout(done, STATEMENT_LOAD_TIMEOUT_MS);
+    tab.addEventListener('load', onLoad);
     tab.location.href = url;
   });
   tab.focus();
