@@ -125,6 +125,7 @@ describe('ContractNewPage', () => {
 
     await typeDate(user, 'End date', '01/12/2025');
     expect(screen.getByLabelText(/^End date/).getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText('The end date must be on or after the start date.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save as draft' })).toHaveProperty('disabled', true);
   });
 

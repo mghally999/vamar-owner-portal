@@ -454,7 +454,11 @@ export function ExpenseForm({
         </Field>
         <Field
           label={t('expense_coversTo')}
-          error={coversFrom && coversTo && coversTo < coversFrom ? t('error_generic') : undefined}
+          error={
+            coversFrom && coversTo && coversTo < coversFrom
+              ? t('field_coversToBeforeFrom')
+              : undefined
+          }
         >
           <DatePicker
             value={coversTo}

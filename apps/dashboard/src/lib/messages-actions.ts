@@ -42,6 +42,13 @@ export const actionMessagesEn = {
   report_exportFailed: 'The full list could not be loaded for the export. Please try again.',
   unit_notFound: 'This unit does not exist or was removed.',
   totp_rateLimited: 'Too many attempts. Wait a few minutes, then enter the code again.',
+  field_year: 'Enter a year from 1950 to 2100.',
+  field_floors: 'Enter a whole number of floors from 0 to 300.',
+  field_endBeforeStart: 'The end date must be on or after the start date.',
+  field_coversToBeforeFrom: 'The end of the covered period must be on or after its start.',
+  field_amountPositive: 'Enter an amount greater than zero, such as 1,500.',
+  field_amount: 'Enter an amount, such as 5,000.',
+  field_days: 'Enter a whole number of days from 0 to 60.',
 } as const;
 
 export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
@@ -86,4 +93,11 @@ export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
   report_exportFailed: 'تعذّر تحميل القائمة كاملة للتصدير. يرجى المحاولة مرة أخرى.',
   unit_notFound: 'هذه الوحدة غير موجودة أو حُذفت.',
   totp_rateLimited: 'محاولات كثيرة جداً. يرجى الانتظار بضع دقائق ثم إدخال الرمز مرة أخرى.',
+  field_year: 'أدخل سنة من 1950 إلى 2100.',
+  field_floors: 'أدخل عدداً صحيحاً للطوابق من 0 إلى 300.',
+  field_endBeforeStart: 'يجب أن يكون تاريخ النهاية في تاريخ البداية أو بعده.',
+  field_coversToBeforeFrom: 'يجب أن تكون نهاية الفترة المشمولة في بدايتها أو بعدها.',
+  field_amountPositive: 'أدخل مبلغاً أكبر من صفر، مثل 1,500.',
+  field_amount: 'أدخل مبلغاً، مثل 5,000.',
+  field_days: 'أدخل عدداً صحيحاً من الأيام من 0 إلى 60.',
 };

@@ -218,7 +218,7 @@ export function ContractNewPage() {
         <Field
           label={t('contract_end')}
           required
-          error={datesValid ? undefined : t('error_generic')}
+          error={datesValid ? undefined : t('field_endBeforeStart')}
         >
           <DatePicker
             value={endDate}

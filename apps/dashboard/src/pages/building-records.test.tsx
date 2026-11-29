@@ -93,11 +93,17 @@ describe('BuildingDetailPage records', () => {
     await user.clear(year);
     await user.type(year, '1800');
     expect(save).toHaveProperty('disabled', true);
+    expect(within(dialog).getByText('Enter a year from 1950 to 2100.')).toBeTruthy();
     await user.clear(year);
 
     const floors = within(dialog).getByLabelText(/Floors/);
     await user.clear(floors);
     await user.type(floors, 'ten');
+    expect(save).toHaveProperty('disabled', true);
+    expect(within(dialog).getByText('Enter a whole number of floors from 0 to 300.')).toBeTruthy();
+    // The API takes at most 300 floors: 999 is refused here, not by the server.
+    await user.clear(floors);
+    await user.type(floors, '999');
     expect(save).toHaveProperty('disabled', true);
     await user.clear(floors);
     await user.type(floors, '25');

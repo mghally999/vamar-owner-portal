@@ -136,7 +136,7 @@ export function SettingsPage() {
             label={t('settings_largeExpense')}
             hint={t('settings_largeExpense_hint')}
             required
-            error={valid ? undefined : lib('error_generic')}
+            error={valid ? undefined : lib('field_amount')}
           >
             <Input
               value={threshold}
@@ -154,7 +154,7 @@ export function SettingsPage() {
             label={ap.t('settings_threshold')}
             hint={ap.t('settings_threshold_hint')}
             required
-            error={approvalValid ? undefined : lib('error_generic')}
+            error={approvalValid ? undefined : lib('field_amount')}
           >
             <Input
               value={approvalThreshold}
@@ -172,7 +172,7 @@ export function SettingsPage() {
             label={ap.t('settings_silence')}
             hint={ap.t('settings_silence_hint')}
             required
-            error={daysValid ? undefined : lib('error_generic')}
+            error={daysValid ? undefined : lib('field_days')}
           >
             <Input
               value={silenceDays}

@@ -331,7 +331,7 @@ export function WorkOrderDetailPage() {
             hint={ap.t('approvals_estimate_hint', {
               amount: ap.money(settings.data?.repairApprovalThresholdFils ?? 500_000),
             })}
-            error={estimateValid ? undefined : t('error_generic')}
+            error={estimateValid ? undefined : t('field_amountPositive')}
           >
             <Input
               value={estimate}
