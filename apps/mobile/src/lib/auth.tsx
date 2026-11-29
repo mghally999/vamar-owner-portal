@@ -188,7 +188,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyCode = useCallback(
     async (code: string) => {
-      if (!confirmation.current) throw new Error('No pending verification');
+      // No code was sent in this session (the page was reloaded, or the app came back later):
+      // only a new code helps, as when the phone lost its verification.
+      if (!confirmation.current) throw new VerificationLostError('No pending verification');
       if (!idToken.current) {
         try {
           idToken.current = await confirmCode(confirmation.current, code);

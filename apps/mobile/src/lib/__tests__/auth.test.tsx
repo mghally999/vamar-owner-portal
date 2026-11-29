@@ -7,6 +7,7 @@ import {
   CodeExpiredError,
   NotRegisteredError,
   useAuth,
+  VerificationLostError,
   WrongCodeError,
   type AuthState,
 } from '@/lib/auth';
@@ -338,6 +339,7 @@ describe('signing in', () => {
   it('refuses a code before one was sent', async () => {
     await start();
     await expect(current().verifyCode('123456')).rejects.toThrow('No pending verification');
+    await expect(current().verifyCode('123456')).rejects.toBeInstanceOf(VerificationLostError);
   });
 
   it('tells an unknown number and a disabled account apart from other failures', async () => {

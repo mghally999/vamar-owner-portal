@@ -326,6 +326,24 @@ describe('Verification code', () => {
     });
   });
 
+  it('asks for a new code when none was sent in this session (a reload of the code screen)', async () => {
+    // Opened straight on the code screen: no "Send a new code" press, so no verification.
+    await renderApp(
+      <>
+        <Stage />
+        <OtpScreen />
+      </>,
+      { signedIn: false },
+    );
+    await screen.findByText('stage:anonymous');
+    await fireEvent.changeText(screen.getByLabelText('Enter the code'), '123456');
+    expect(
+      await screen.findByText('This code can no longer be checked. Send a new code.'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Enter the code').props.value).toBe('');
+    expect(screen.queryByText(/Something went wrong/)).toBeNull();
+  });
+
   it('asks for a new code when the phone lost the verification the code belongs to', async () => {
     confirmation.confirm.mockRejectedValueOnce(
       new Error(
