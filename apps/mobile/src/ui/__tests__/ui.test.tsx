@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { LangProvider } from '@/lib/i18n';
 import { ThemeProvider } from '@/lib/theme';
 import { Amount, EmptyState, ErrorState, Money, ProgressBar, StatusChip, Text } from '..';
+import { BarChart } from '../bar-chart';
 import { FilterChip } from '../filter-chip';
 import { MonthSwitcher } from '../month-switcher';
 import { PeriodSwitcher } from '../period-switcher';
@@ -160,6 +161,33 @@ describe('owner app UI', () => {
       </ThemeProvider>,
     );
     expect(screen.getByText('AED 5,083')).not.toBe(before);
+  });
+
+  it.each(['en', 'ar'] as const)('shows no chart scale without any amount (%s)', async (lang) => {
+    await renderIn(
+      lang,
+      <BarChart
+        points={[
+          { key: '2026-01', rentFils: 0, expensesFils: 0 },
+          { key: '2026-02', rentFils: 0, expensesFils: 0 },
+        ]}
+      />,
+    );
+    expect(screen.queryByText('0.01')).toBeNull();
+    expect(screen.queryByText(/^0(\.\d+)?$/)).toBeNull();
+  });
+
+  it('shows the largest month as the chart scale', async () => {
+    await renderIn(
+      'en',
+      <BarChart
+        points={[
+          { key: '2026-01', rentFils: 750_000, expensesFils: 0 },
+          { key: '2026-02', rentFils: 0, expensesFils: 120_000 },
+        ]}
+      />,
+    );
+    expect(screen.getByText('7,500')).toBeTruthy();
   });
 
   it('offers a retry on the error state', async () => {

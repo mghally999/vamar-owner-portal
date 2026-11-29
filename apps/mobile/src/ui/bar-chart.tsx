@@ -18,7 +18,9 @@ export interface BarChartPoint {
 export function BarChart({ points, height = 96 }: { points: BarChartPoint[]; height?: number }) {
   const t = useTheme();
   const { lang, t: tr, money, num } = useI18n();
-  const max = Math.max(1, ...points.flatMap((p) => [p.rentFils, p.expensesFils]));
+  const top = Math.max(0, ...points.flatMap((p) => [p.rentFils, p.expensesFils]));
+  // Bars scale to the largest month; with nothing at all there is no scale to show.
+  const max = Math.max(1, top);
   const monthLetter = (key: string) =>
     formatMonth(`${key}-01` as PlainDate, lang)
       .split(' ')[0]
@@ -88,9 +90,11 @@ export function BarChart({ points, height = 96 }: { points: BarChartPoint[]; hei
             {tr('home_chart_expenses')}
           </Text>
         </Row>
-        <Text variant="caption" color="faint" tnum style={{ marginStart: 'auto' }}>
-          {num(max)}
-        </Text>
+        {top > 0 ? (
+          <Text variant="caption" color="faint" tnum style={{ marginStart: 'auto' }}>
+            {num(top)}
+          </Text>
+        ) : null}
       </Row>
     </View>
   );

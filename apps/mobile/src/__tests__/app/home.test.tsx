@@ -234,7 +234,20 @@ describe('Home', () => {
             projectedFixedFils: 0,
           },
           netFils: 0,
-          buckets: [],
+          // Six empty months: no chart and no scale ("0.01") for them.
+          buckets: Array.from({ length: 6 }, (_, i) => ({
+            ...summary().buckets[0]!,
+            key: `2026-0${String(i + 1)}`,
+            expectedFils: 0,
+            collectedFils: 0,
+            outstandingFils: 0,
+            atRiskFils: 0,
+            fixedFils: 0,
+            variableFils: 0,
+            totalFils: 0,
+            projectedFixedFils: 0,
+            netFils: 0,
+          })),
           nextCheque: null,
           contractsEnding: [],
           openWorkOrders: 0,
@@ -244,6 +257,8 @@ describe('Home', () => {
     });
     await renderApp(<HomeScreen />);
     expect(await screen.findByText('Nothing recorded for this period')).toBeTruthy();
+    expect(screen.queryByText('Rent and expenses by month')).toBeNull();
+    expect(screen.queryByText('0.01')).toBeNull();
     expect(screen.getByText('No upcoming cheques.')).toBeTruthy();
     expect(screen.getByText('No contracts end in the next 90 days.')).toBeTruthy();
     expect(screen.getByText('No open maintenance jobs')).toBeTruthy();

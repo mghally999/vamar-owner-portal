@@ -267,7 +267,7 @@ export default function HomeScreen() {
           ) : null}
 
           {/* Rent vs expenses by month */}
-          {d && d.buckets.length > 1 ? (
+          {d && d.buckets.length > 1 && !nothing ? (
             <Card style={{ padding: 16, gap: 10 }}>
               <Text variant="secondary" weight="medium">
                 {tr('home_chart')}
