@@ -31,7 +31,7 @@ export default function NewThreadScreen() {
   const t = useTheme();
   const tm = useMessageText();
   const keyboard = useAndroidKeyboardInset();
-  const { lang } = useI18n();
+  const { lang, isRTL } = useI18n();
   const linkType = isLinkType(params.linkType) && params.linkId ? params.linkType : undefined;
   // Follows the language until the owner types their own, so it is never left in the other one.
   const [typed, setSubject] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export default function NewThreadScreen() {
             color: t.colors.ink,
             fontFamily: fonts.regular,
             fontSize: 15,
-            writingDirection: 'auto',
+            writingDirection: subject === '' ? (isRTL ? 'rtl' : 'ltr') : 'auto',
           }}
         />
       </View>

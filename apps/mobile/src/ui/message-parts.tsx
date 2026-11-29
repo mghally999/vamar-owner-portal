@@ -118,6 +118,7 @@ export function MessageComposer({
 }) {
   const t = useTheme();
   const tm = useMessageText();
+  const { isRTL } = useI18n();
   const [text, setText] = useState('');
   const [file, setFile] = useState<PickedFile | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -166,7 +167,9 @@ export function MessageComposer({
           fontFamily: fonts.regular,
           fontSize: 15,
           textAlignVertical: 'top',
-          writingDirection: 'auto',
+          // Empty, the box (and its placeholder) reads in the app's direction; once typed in,
+          // it follows the text, as before.
+          writingDirection: text === '' ? (isRTL ? 'rtl' : 'ltr') : 'auto',
         }}
       />
       <Row style={{ justifyContent: 'space-between', gap: 8 }}>

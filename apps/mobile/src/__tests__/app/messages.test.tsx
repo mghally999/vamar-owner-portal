@@ -207,6 +207,11 @@ describe('Thread', () => {
     expect(screen.getByText('بخصوص: الشيك 000123 · برج الواحة 1204')).toBeTruthy();
     expect(screen.getByLabelText('ردك')).toBeTruthy();
     expect(screen.getByText('7 أكتوبر 2026 · 13:00')).toBeTruthy();
+    // Empty, the box and its placeholder read right to left; typed in, it follows the text.
+    const box = () => StyleSheet.flatten(screen.getByLabelText('ردك').props.style);
+    expect(box()).toMatchObject({ writingDirection: 'rtl' });
+    await fireEvent.changeText(screen.getByLabelText('ردك'), 'Hello');
+    expect(box()).toMatchObject({ writingDirection: 'auto' });
   });
 });
 
