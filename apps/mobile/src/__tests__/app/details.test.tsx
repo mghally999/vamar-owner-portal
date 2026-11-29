@@ -344,6 +344,39 @@ describe('Dispute detail', () => {
     routeState.params = { id: 'dsp-1' };
   });
 
+  it('shows an Arabic note and reason in their own direction in the English app', async () => {
+    mockApi({
+      'GET /api/owner/disputes/dsp-1': {
+        body: disputeDetail({
+          updates: [
+            { id: 'up-9', note: 'تم تحديد جلسة بتاريخ 4 ديسمبر 2026.', at: '2026-11-11T10:00:00Z' },
+          ],
+          cheques: [
+            {
+              id: 'chq-1',
+              chequeNo: '000123',
+              bankName: 'Mashreq',
+              amountFils: 1_375_000,
+              dueDate: '2026-10-11',
+              status: 'bounced',
+              bouncedAt: '2026-10-13T06:00:00Z',
+              bounceReason: 'رصيد غير كافٍ',
+              contractId: 'ctr-1',
+            },
+          ],
+        }),
+      },
+    });
+    await renderApp(<DisputeDetailScreen />, { signedIn: false });
+    const note = await screen.findByText('تم تحديد جلسة بتاريخ 4 ديسمبر 2026.');
+    expect(StyleSheet.flatten(note.props.style)).toMatchObject({
+      writingDirection: 'rtl',
+      textAlign: 'right',
+    });
+    // Inside an English sentence the reason keeps its own direction (a first-strong isolate).
+    expect(screen.getByText('Reason: ⁨رصيد غير كافٍ⁩')).toBeTruthy();
+  });
+
   it('shows the case, the cheque numbers with bank, amount, dates and reason, and the updates', async () => {
     mockApi({
       'GET /api/owner/disputes/dsp-1': {

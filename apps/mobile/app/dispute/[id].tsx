@@ -20,11 +20,13 @@ import {
 } from '@/ui';
 import { AskVamar } from '@/ui/ask-vamar';
 import { QueryErrorState } from '@/ui/query-error';
+import { FreeText } from '@/ui/free-text';
+import { isolateIfForeign } from '@/lib/bidi';
 
 /** One case: case number and the cheque number(s), bank, amount, due and bounce dates and reason, then the updates. */
 export default function DisputeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t: tr, pick, lang, date } = useI18n();
+  const { t: tr, pick, lang, date, isRTL } = useI18n();
   const q = useDispute(id);
   const d = q.data;
   if (q.isError && !q.data)
@@ -133,7 +135,7 @@ export default function DisputeDetailScreen() {
                     </Text>
                     {c.bounceReason ? (
                       <Text variant="caption" color="danger">
-                        {tr('dispute_bounceReason')}: {c.bounceReason}
+                        {tr('dispute_bounceReason')}: {isolateIfForeign(c.bounceReason, isRTL)}
                       </Text>
                     ) : null}
                   </Pressable>
@@ -156,7 +158,7 @@ export default function DisputeDetailScreen() {
               <View key={u.id}>
                 {i > 0 ? <Separator /> : null}
                 <View style={{ paddingVertical: 12, gap: 4 }}>
-                  <Text>{u.note}</Text>
+                  <FreeText>{u.note}</FreeText>
                   <DateText date={dubaiDay(u.at)} variant="caption" color="faint" />
                 </View>
               </View>

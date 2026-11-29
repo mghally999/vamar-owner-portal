@@ -22,11 +22,12 @@ import {
   textAlignEnd,
 } from '@/ui';
 import { QueryErrorState } from '@/ui/query-error';
+import { isolateIfForeign } from '@/lib/bidi';
 
 export default function ChequeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
-  const { t: tr, pick, date } = useI18n();
+  const { t: tr, pick, date, isRTL } = useI18n();
   const q = useCheque(id);
   const c = q.data;
 
@@ -47,7 +48,7 @@ export default function ChequeDetailScreen() {
         {c ? <StatusChip status={c.status} /> : null}
         {c?.bounceReason ? (
           <Text variant="secondary" color="danger">
-            {tr('cheque_bounceReason')}: {c.bounceReason}
+            {tr('cheque_bounceReason')}: {isolateIfForeign(c.bounceReason, isRTL)}
           </Text>
         ) : null}
       </View>

@@ -25,6 +25,7 @@ import {
 import { AttachmentButton, AttachmentImage } from '@/ui/attachment';
 import { QueryErrorState } from '@/ui/query-error';
 import { useAndroidKeyboardInset } from '@/lib/keyboard';
+import { FreeText } from '@/ui/free-text';
 
 const NOTE_MAX = 500;
 
@@ -116,7 +117,7 @@ export default function ApprovalScreen() {
                   <Text variant="secondary" color="soft">
                     {ta('approval_reason')}
                   </Text>
-                  <Text variant="secondary">{a.description}</Text>
+                  <FreeText variant="secondary">{a.description}</FreeText>
                 </View>
               </>
             ) : null}
@@ -349,7 +350,7 @@ function AnswerSummary({ approval }: { approval: ApprovalDetail }) {
             <Text variant="secondary" color="soft">
               {ta('approval_your_note')}
             </Text>
-            <Text variant="secondary">{approval.note}</Text>
+            <FreeText variant="secondary">{approval.note}</FreeText>
           </View>
         </>
       ) : null}

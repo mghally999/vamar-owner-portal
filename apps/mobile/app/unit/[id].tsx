@@ -33,6 +33,7 @@ import {
 import { AskVamar } from '@/ui/ask-vamar';
 import { QueryErrorState } from '@/ui/query-error';
 import { LoadMoreError } from '@/ui/load-more-error';
+import { FreeText } from '@/ui/free-text';
 
 /** The case type an opened case carries in its detail; an unknown one is left out. */
 const disputeTypeLabels = DISPUTE_TYPE_LABEL as Partial<
@@ -401,9 +402,9 @@ function TimelineRow({ entry, last }: { entry: TimelineEntry; last: boolean }) {
           {entry.amountFils !== null ? <Money fils={entry.amountFils} variant="caption" /> : null}
         </Row>
         {detail ? (
-          <Text variant="caption" color="soft" numberOfLines={2}>
+          <FreeText variant="caption" color="soft" numberOfLines={2}>
             {detail}
-          </Text>
+          </FreeText>
         ) : null}
         <Text variant="caption" color="faint" tnum>
           {date(entry.date)}

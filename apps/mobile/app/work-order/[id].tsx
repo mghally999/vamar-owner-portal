@@ -12,6 +12,7 @@ import { Card, Chip, Money, Row, SectionTitle, Separator, Skeleton, Text, layout
 import { AskVamar } from '@/ui/ask-vamar';
 import { AttachmentButton, AttachmentImage } from '@/ui/attachment';
 import { QueryErrorState } from '@/ui/query-error';
+import { FreeText } from '@/ui/free-text';
 
 /** One maintenance job: status, dates, contractor, the before and after photos and the invoice. */
 export default function WorkOrderDetailScreen() {
@@ -46,7 +47,7 @@ export default function WorkOrderDetailScreen() {
               {pick(w.buildingNameAr, w.buildingNameEn)}
               {w.unitNo ? ` ${w.unitNo}` : ''}
             </Text>
-            {w.description ? <Text variant="secondary">{w.description}</Text> : null}
+            {w.description ? <FreeText variant="secondary">{w.description}</FreeText> : null}
           </>
         ) : (
           <>
