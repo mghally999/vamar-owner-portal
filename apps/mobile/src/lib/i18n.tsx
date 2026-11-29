@@ -19,6 +19,7 @@ import {
   type PlainDate,
 } from './shared';
 import { messages, type MessageKey } from './messages';
+import { pluralForm } from './plural';
 import { getItem, setItem } from './storage';
 
 interface I18n {
@@ -26,6 +27,8 @@ interface I18n {
   isRTL: boolean;
   ready: boolean;
   t: (key: MessageKey, vars?: Record<string, string | number>) => string;
+  /** Counted text: `key_one`, `key_two`, `key_few` or `key_many` when the language has that form for `n`, else `key`; `{n}` is filled. */
+  tn: (key: MessageKey, n: number) => string;
   money: (fils: number | null | undefined) => string;
   num: (fils: number) => string;
   date: (d: string | null | undefined) => string;
@@ -110,6 +113,10 @@ export function LangProvider({ children }: { children: ReactNode }) {
         let s = dict[key];
         if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
         return s;
+      },
+      tn: (key, n) => {
+        const form = dict[`${key}_${pluralForm(n, lang)}` as MessageKey] as string | undefined;
+        return (form ?? dict[key]).replaceAll('{n}', String(n));
       },
       money: (fils) => (fils === null || fils === undefined ? '—' : formatAmount(fils, lang)),
       num: (fils) => formatNumber(fils, lang),

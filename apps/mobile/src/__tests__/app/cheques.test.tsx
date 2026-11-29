@@ -147,7 +147,7 @@ describe('Cheques', () => {
       kinds: 'cheque_due,holiday',
     });
     // The calendar is fetched once the view is shown: wait for its day to carry the item.
-    await fireEvent.press(await screen.findByLabelText(new RegExp(`^1 .*1 items`)));
+    await fireEvent.press(await screen.findByLabelText(new RegExp(`^1 .*, 1 item$`)));
     expect(await screen.findByText('Cheque 000123 · Oasis Tower 1204')).toBeTruthy();
     await fireEvent.press(screen.getByText('Cheque 000123 · Oasis Tower 1204'));
     expect(router.push).toHaveBeenLastCalledWith({
@@ -172,7 +172,7 @@ describe('Cheques', () => {
     await renderApp(<ChequesScreen />);
     await screen.findByText('5 Oct 2026');
     await fireEvent.press(screen.getByRole('tab', { name: 'Calendar' }));
-    await fireEvent.press(await screen.findByLabelText(new RegExp(`^1 .*1 items`)));
+    await fireEvent.press(await screen.findByLabelText(new RegExp(`^1 .*, 1 item$`)));
     expect(await screen.findByText('Cheque 000123 · Oasis Tower 1204')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
     const next = resolvePreset('next_month', today);

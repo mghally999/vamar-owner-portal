@@ -26,7 +26,7 @@ import { Segmented } from '@/ui/segmented';
  */
 export default function CalendarScreen() {
   const t = useTheme();
-  const { t: tr, lang, date, isRTL } = useI18n();
+  const { t: tr, tn, lang, date, isRTL } = useI18n();
   const settings = useMe().data?.settings;
   const weekStart = settings?.weekStart ?? 'monday';
   const today = todayInDubai();
@@ -148,7 +148,7 @@ export default function CalendarScreen() {
           </Text>
         </Pressable>
         <Text variant="caption" color="faint" tnum>
-          {q.data ? tr('calendar_items', { n: items.length }) : ''}
+          {q.data ? tn('calendar_items', items.length) : ''}
         </Text>
       </Row>
 

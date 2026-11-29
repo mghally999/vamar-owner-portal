@@ -49,7 +49,7 @@ interface Href {
  */
 export default function HomeScreen() {
   const t = useTheme();
-  const { t: tr, pick, isRTL, lang, num } = useI18n();
+  const { t: tr, tn, pick, isRTL, lang, num } = useI18n();
   const auth = useAuth();
   const { selection, setSelection, query, period } = usePeriod();
   // A push notification (the monthly summary) or a link can open Home on a period: the route's
@@ -373,7 +373,7 @@ export default function HomeScreen() {
                         ? tr('home_workOrders_none')
                         : d.openWorkOrders === 1
                           ? tr('home_workOrders_one')
-                          : tr('home_workOrders', { n: d.openWorkOrders })}
+                          : tn('home_workOrders', d.openWorkOrders)}
                     </Text>
                     <Icon name="chevronRow" color={t.colors.ink} flip={!isRTL} />
                   </Card>
@@ -438,7 +438,7 @@ export default function HomeScreen() {
                         ? tr('home_disputes_none')
                         : d.openDisputes === 1
                           ? tr('home_disputes_one')
-                          : tr('home_disputes', { n: d.openDisputes })}
+                          : tn('home_disputes', d.openDisputes)}
                     </Text>
                   </Row>
                   <Icon name="chevronRow" color={t.colors.ink} flip={!isRTL} />

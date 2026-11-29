@@ -81,7 +81,7 @@ const DayCell = memo(function DayCell({
   compact?: boolean | undefined;
 }) {
   const t = useTheme();
-  const { date: fmt, t: tr } = useI18n();
+  const { date: fmt, tn } = useI18n();
   const kinds = items.map((it) => it.kind);
   const day = Number(date.slice(8, 10));
   const inner = (
@@ -134,7 +134,7 @@ const DayCell = memo(function DayCell({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${fmt(date)}${kinds.length ? `, ${tr('calendar_items', { n: kinds.length })}` : ''}`}
+      accessibilityLabel={`${fmt(date)}${kinds.length ? `, ${tn('calendar_items', kinds.length)}` : ''}`}
       accessibilityState={{ selected }}
       onPress={() => {
         onSelect(date);

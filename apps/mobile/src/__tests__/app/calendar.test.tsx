@@ -130,6 +130,21 @@ describe('Calendar', () => {
     expect(await screen.findByText(formatMonth(today, 'en'))).toBeTruthy();
   });
 
+  it('counts in the right plural form in Arabic: one, two, three to ten, eleven on', async () => {
+    const first = await renderApp(<CalendarScreen />, { lang: 'ar' });
+    expect(await screen.findByText('5 عناصر')).toBeTruthy();
+    expect(screen.getByLabelText(/^12 .*, عنصران$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^5 .*, عنصر واحد$/)).toBeTruthy();
+    await first.unmount();
+    const twelve = [
+      ...items,
+      ...Array.from({ length: 7 }, (_, k) => ({ ...items[0]!, id: `more-${String(k)}` })),
+    ];
+    mockApi({ 'GET /api/owner/calendar': { body: { items: twelve, holidays: [] } } });
+    await renderApp(<CalendarScreen />, { lang: 'ar' });
+    expect(await screen.findByText('12 عنصرًا')).toBeTruthy();
+  });
+
   it('lets go of the tapped day when the arrows move to another month', async () => {
     await renderApp(<CalendarScreen />);
     await screen.findByText(formatMonth(today, 'en'));

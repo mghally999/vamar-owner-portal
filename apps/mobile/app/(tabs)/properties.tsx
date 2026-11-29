@@ -33,7 +33,7 @@ type RowItem =
  */
 export default function PropertiesScreen() {
   const t = useTheme();
-  const { t: tr, pick } = useI18n();
+  const { t: tr, tn, pick } = useI18n();
   const buildings = useBuildings();
   const units = useUnits();
   // Optional: a building without a budget, or a failed request, shows the card without it.
@@ -130,7 +130,7 @@ export default function PropertiesScreen() {
               </View>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Text variant="secondary" tnum>
-                  {tr('props_units', { n: b.unitCount })}
+                  {tn('props_units', b.unitCount)}
                 </Text>
                 <Text variant="secondary" color="soft" tnum>
                   {tr('props_rented', { occupied: b.occupiedCount })}
