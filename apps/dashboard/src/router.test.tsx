@@ -31,12 +31,18 @@ function expectLoader(text: HTMLElement) {
 }
 
 /** A session refresh the test answers when it chooses. */
+type RefreshAnswer = Reply | { accessToken: string; user: unknown };
 function heldRefresh() {
-  let answer: (value: Reply | { accessToken: string; user: unknown }) => void = () => undefined;
-  const pending = new Promise<Reply | { accessToken: string; user: unknown }>((resolve) => {
+  let answer: (value: RefreshAnswer) => void = () => undefined;
+  const pending = new Promise<RefreshAnswer>((resolve) => {
     answer = resolve;
   });
-  return { handler: () => pending, answer: (v: Parameters<typeof answer>[0]) => answer(v) };
+  return {
+    handler: () => pending,
+    answer: (value: RefreshAnswer) => {
+      answer(value);
+    },
+  };
 }
 
 /** The app as main.tsx mounts it, on a memory history, with a stored session flag. */
