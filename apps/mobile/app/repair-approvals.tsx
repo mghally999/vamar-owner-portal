@@ -1,11 +1,11 @@
 import { Link } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
-import { REPAIR_APPROVAL_STATUS_LABEL } from '@/lib/shared';
 import { noLongerNeedsAnswer } from '@/lib/approval-answer';
 import { useApprovalText } from '@/lib/approval-messages';
 import { useApprovals } from '@/lib/approval-queries';
 import { useI18n } from '@/lib/i18n';
-import { Card, Chip, EmptyState, ErrorState, Money, Row, Skeleton, Text, layout } from '@/ui';
+import { Card, EmptyState, ErrorState, Money, Row, Skeleton, Text, layout } from '@/ui';
+import { ApprovalStatusChip } from '@/ui/approval-status-chip';
 import { ltrIn } from '@/lib/bidi';
 
 /** The owner's approval requests; the API lists those still waiting for an answer first. */
@@ -43,12 +43,10 @@ export default function ApprovalsScreen() {
                 <Text weight="semibold" numberOfLines={2} style={{ flex: 1 }}>
                   {pick(a.titleAr, a.titleEn)}
                 </Text>
-                <Chip
-                  label={
-                    noLongerNeedsAnswer(a)
-                      ? ta('approval_not_needed')
-                      : REPAIR_APPROVAL_STATUS_LABEL[a.status][lang]
-                  }
+                {/* The colours of the request screen, for the same state. */}
+                <ApprovalStatusChip
+                  status={a.status}
+                  {...(noLongerNeedsAnswer(a) ? { label: ta('approval_not_needed') } : {})}
                 />
               </Row>
               <Text variant="secondary" color="soft">

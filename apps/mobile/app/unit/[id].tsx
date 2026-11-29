@@ -104,7 +104,8 @@ export default function UnitDetailScreen() {
             </Row>
             <Text variant="secondary" color="soft">
               {u.occupied
-                ? `${tr('unit_rented')} · ${u.tenantName ?? ''}`
+                ? // The chip's word, from the same labels: one spelling in both places.
+                  `${UNIT_STATUS_LABEL.occupied[lang]} · ${u.tenantName ?? ''}`
                 : u.vacantSince
                   ? tr('unit_vacantSince', { date: date(u.vacantSince) })
                   : tr('unit_neverRented')}

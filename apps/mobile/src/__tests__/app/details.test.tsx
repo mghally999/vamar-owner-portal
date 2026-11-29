@@ -317,7 +317,8 @@ describe('Unit detail', () => {
     mockApi({ 'GET /api/owner/units/unit-1': { body: unitDetail() } });
     await renderApp(<UnitDetailScreen />, { signedIn: false });
     expect(await screen.findByText('Oasis Tower 1204')).toBeTruthy();
-    expect(screen.getByText('Rented · Ahmed Rahman')).toBeTruthy();
+    // The chip's word: one label for the status in both places.
+    expect(screen.getByText('Occupied · Ahmed Rahman')).toBeTruthy();
     expect(screen.getByText('Annual rent')).toBeTruthy();
     expect(screen.getAllByText('AED 120,000').length).toBeGreaterThan(0);
     expect(screen.getByText('31 Mar 2027')).toBeTruthy();
@@ -383,7 +384,7 @@ describe('Unit detail', () => {
   it('shows the tenant line even when the tenant name is missing', async () => {
     mockApi({ 'GET /api/owner/units/unit-1': { body: unitDetail({ tenantName: null }) } });
     await renderApp(<UnitDetailScreen />, { signedIn: false });
-    expect(await screen.findByText('Rented · ')).toBeTruthy();
+    expect(await screen.findByText('Occupied · ')).toBeTruthy();
   });
 
   it('shows placeholders while loading and an error with a retry', async () => {

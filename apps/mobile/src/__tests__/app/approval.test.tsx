@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import ApprovalScreen from '../../../app/repair-approval/[id]';
 import ApprovalsScreen from '../../../app/repair-approvals';
 import WorkOrderDetailScreen from '../../../app/work-order/[id]';
@@ -242,6 +243,11 @@ describe('Ways in', () => {
     await renderApp(<ApprovalsScreen />);
     expect(await screen.findByText('Replace water heater')).toBeTruthy();
     expect(screen.getByText('Repaint corridor')).toBeTruthy();
+    // The same coloured chip as on the request screen: green for approved, amber for waiting.
+    const approved = StyleSheet.flatten(screen.getByTestId('approval-chip-approved').props.style);
+    const waiting = StyleSheet.flatten(screen.getByTestId('approval-chip-pending').props.style);
+    expect(approved.backgroundColor).toBe('#dcefe0');
+    expect(waiting.backgroundColor).toBe('#f6e7c9');
     await fireEvent.press(screen.getByText('Repaint corridor'));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/repair-approval/[id]',

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
-import { REPAIR_APPROVAL_STATUS_LABEL, type RepairApprovalStatus } from '@/lib/shared';
+import { REPAIR_APPROVAL_STATUS_LABEL } from '@/lib/shared';
 import { isImage } from '@/lib/attachments';
 import { isAlreadyAnswered, noLongerNeedsAnswer } from '@/lib/approval-answer';
 import { useApprovalText } from '@/lib/approval-messages';
@@ -9,7 +9,7 @@ import { useAnswerApproval, useApproval } from '@/lib/approval-queries';
 import type { ApprovalDetail } from '@/lib/approval-types';
 import { dubaiDay } from '@/lib/dubai-day';
 import { useI18n } from '@/lib/i18n';
-import { fonts, statusColors, useTheme } from '@/lib/theme';
+import { fonts, useTheme } from '@/lib/theme';
 import {
   Button,
   Card,
@@ -27,6 +27,7 @@ import { QueryErrorState } from '@/ui/query-error';
 import { useAndroidKeyboardInset } from '@/lib/keyboard';
 import { FreeText } from '@/ui/free-text';
 import { ltrIn } from '@/lib/bidi';
+import { ApprovalStatusChip } from '@/ui/approval-status-chip';
 
 const NOTE_MAX = 500;
 
@@ -139,31 +140,6 @@ export default function ApprovalScreen() {
         </>
       )}
     </ScrollView>
-  );
-}
-
-function ApprovalStatusChip({ status }: { status: RepairApprovalStatus }) {
-  const t = useTheme();
-  const { lang } = useI18n();
-  // Reuse the cheque status colours: waiting looks like "deposited", yes like "cleared", no like
-  // "bounced", so the meaning reads the same across the app in both themes.
-  const key = status === 'pending' ? 'deposited' : status === 'rejected' ? 'bounced' : 'cleared';
-  const { fg, bg } = statusColors(t, key);
-  return (
-    <View
-      style={{
-        backgroundColor: bg,
-        borderRadius: t.radius.full,
-        paddingHorizontal: 12,
-        height: 27,
-        justifyContent: 'center',
-        alignSelf: 'flex-start',
-      }}
-    >
-      <Text variant="caption" weight="medium" style={{ color: fg }}>
-        {REPAIR_APPROVAL_STATUS_LABEL[status][lang]}
-      </Text>
-    </View>
   );
 }
 
