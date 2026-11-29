@@ -22,6 +22,7 @@ import {
   Skeleton,
   Text,
   layout,
+  textAlignEnd,
 } from '@/ui';
 
 /**
@@ -172,7 +173,7 @@ export default function ExpenseDetailScreen() {
                   variant="secondary"
                   weight="medium"
                   tnum
-                  style={{ flexShrink: 1, textAlign: 'right' }}
+                  style={{ flexShrink: 1, textAlign: textAlignEnd() }}
                 >
                   {value}
                 </Text>

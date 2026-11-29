@@ -19,6 +19,7 @@ import {
   StatusChip,
   Text,
   layout,
+  textAlignEnd,
 } from '@/ui';
 
 export default function ChequeDetailScreen() {
@@ -70,7 +71,7 @@ export default function ChequeDetailScreen() {
                   variant="secondary"
                   weight="medium"
                   tnum
-                  style={{ flexShrink: 1, textAlign: 'right' }}
+                  style={{ flexShrink: 1, textAlign: textAlignEnd() }}
                 >
                   {value}
                 </Text>

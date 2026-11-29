@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Platform, StyleSheet } from 'react-native';
 import ChequeDetailScreen from '../../../app/cheque/[id]';
 import DisputeDetailScreen from '../../../app/dispute/[id]';
 import UnitDetailScreen from '../../../app/unit/[id]';
@@ -75,6 +76,17 @@ describe('Cheque detail', () => {
     mockApi({ 'GET /api/owner/cheques/chq-1': { body: chequeDetail() } });
     await fireEvent.press(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('AED 25,000')).toBeTruthy();
+  });
+});
+
+describe('a detail screen in the web app', () => {
+  it('puts the values at the reading end, as CSS end, not a literal right', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    routeState.params = { id: 'chq-1' };
+    mockApi({ 'GET /api/owner/cheques/chq-1': { body: chequeDetail() } });
+    await renderApp(<ChequeDetailScreen />, { lang: 'ar', signedIn: false });
+    const value = await screen.findByText('000123');
+    expect(StyleSheet.flatten(value.props.style)).toMatchObject({ textAlign: 'end' });
   });
 });
 

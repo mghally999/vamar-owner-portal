@@ -11,6 +11,7 @@ import {
   View,
   type PressableProps,
   type TextProps,
+  type TextStyle,
   type ViewProps,
 } from 'react-native';
 import type { ChequeStatus } from '@/lib/shared';
@@ -84,6 +85,14 @@ export function Text({
       ]}
     />
   );
+}
+
+/**
+ * Text pushed to the reading end of its line. Native: 'right' is flipped under I18nManager in
+ * Arabic. Web: 'right' is literal, so CSS 'end' (which react-native-web passes on) is used.
+ */
+export function textAlignEnd(): TextStyle['textAlign'] {
+  return Platform.OS === 'web' ? ('end' as TextStyle['textAlign']) : 'right';
 }
 
 export function Money({
