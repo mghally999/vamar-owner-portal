@@ -11,6 +11,7 @@ import {
   ALLOCATION_METHODS,
   PAYMENT_METHODS,
   filsToInputText,
+  normalisePhoneInput,
   parseAmountInput,
   todayInDubai,
   vatFor,
@@ -55,6 +56,7 @@ export interface ExpenseFormValues {
   allocationMethod?: AllocationMethod;
   visibleToOwner: boolean;
   workOrderId?: string | null;
+  disputeId?: string | null;
 }
 
 /** Fils as amount-input text (the shared rule; no grouping, two decimals when needed). */
@@ -68,6 +70,8 @@ export function ExpenseForm({
   error,
   extraActions,
   workOrderId,
+  disputeId,
+  onDirtyChange,
 }: {
   initial?: ExpenseDetail | undefined;
   onSubmit: (values: ExpenseFormValues) => void;
@@ -77,6 +81,10 @@ export function ExpenseForm({
   extraActions?: React.ReactNode;
   /** When the form is opened from a work order, the invoice is linked to it. */
   workOrderId?: string | undefined;
+  /** When the form is opened from a dispute ("Add legal fee"), the expense is linked to it. */
+  disputeId?: string | undefined;
+  /** Told whether the fields differ from `initial` (edits not saved yet). */
+  onDirtyChange?: ((dirty: boolean) => void) | undefined;
 }) {
   const { t, pick, lang, money, date } = useI18n();
   const buildings = useBuildings();
@@ -199,6 +207,53 @@ export function ExpenseForm({
     vatFils !== null &&
     (coversFrom === null || coversTo === null || coversTo >= coversFrom);
 
+  // Unsaved edits: what the fields mean now against what the saved expense holds. Compared as
+  // values (amounts parsed, text trimmed), so "12,500" typed over a saved 12500 is no change.
+  const meaning = JSON.stringify([
+    scope,
+    buildingId,
+    scope === 'unit' ? unitId || null : null,
+    categoryId,
+    vendorId || null,
+    reasonAr.trim(),
+    reasonEn.trim(),
+    invoiceNo.trim() || null,
+    invoiceDate,
+    coversFrom,
+    coversTo,
+    amountFils,
+    vatFils,
+    paidOn,
+    paymentMethod || null,
+    scope === 'unit' ? 'single_unit' : method || null,
+    visibleToOwner,
+  ]);
+  const savedMeaning = initial
+    ? JSON.stringify([
+        initial.scope,
+        initial.buildingId,
+        initial.scope === 'unit' ? initial.unitId : null,
+        initial.categoryId,
+        initial.vendorId,
+        initial.reasonAr.trim(),
+        initial.reasonEn.trim(),
+        initial.invoiceNo?.trim() || null,
+        initial.invoiceDate,
+        initial.coversFrom,
+        initial.coversTo,
+        initial.amountFils,
+        initial.vatFils,
+        initial.paidOn,
+        initial.paymentMethod,
+        initial.scope === 'unit' ? 'single_unit' : initial.allocationMethod,
+        initial.visibleToOwner,
+      ])
+    : null;
+  const dirty = savedMeaning !== null && meaning !== savedMeaning;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+
   const submit = () => {
     if (!canSubmit) return;
     onSubmit({
@@ -219,11 +274,12 @@ export function ExpenseForm({
       paymentMethod: paymentMethod || null,
       ...(scope === 'unit'
         ? { allocationMethod: 'single_unit' as const }
-        : method
+        : method && method !== 'single_unit'
           ? { allocationMethod: method }
           : {}),
       visibleToOwner,
       ...(workOrderId ? { workOrderId } : {}),
+      ...(disputeId ? { disputeId } : {}),
     });
   };
 
@@ -245,7 +301,12 @@ export function ExpenseForm({
                 aria-label={t(`expense_scope_${s}`)}
                 onClick={() => {
                   setScope(s);
-                  if (s === 'building') setUnitId('');
+                  if (s === 'building') {
+                    setUnitId('');
+                    // "Single unit" is only for unit expenses: a building expense starts from
+                    // the automatic method again, which the API accepts.
+                    if (method === 'single_unit') setMethod('');
+                  }
                 }}
                 className={cx(
                   'h-11 flex-1 rounded-md border px-3 text-[15px] font-medium',
@@ -589,7 +650,8 @@ export function VendorDialog({
     const r = await create
       .mutateAsync({
         name: name.trim(),
-        phone: phone.trim() || null,
+        // Typed as 050 123 4567 or 0501234567: the API takes E.164 only.
+        phone: normalisePhoneInput(phone) || null,
         trn: trn.trim() || null,
       })
       .catch(() => null);

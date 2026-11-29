@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiError, type ApiCall } from '@/test/api';
 import { building, buildingDetail } from '@/test/fixtures';
 import { attachment, expenseDetail, expenseRow, v2Routes } from '@/test/fixtures-v2';
@@ -11,9 +11,14 @@ vi.mock('@/lib/firebase', () => ({
   firebaseSendVerificationEmail: vi.fn(),
 }));
 
+beforeEach(() => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+});
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const preview = {
@@ -218,7 +223,7 @@ describe('ExpenseDetailPage', () => {
   it('shows a posted expense read-only with shares, files, work order, and lets an admin void with a correction', async () => {
     const { api, router, user } = await renderApp('/expenses/exp-1', {
       routes: routes({
-        'GET /api/staff/expenses/:id': expenseDetail(),
+        'GET /api/staff/expenses/:id': expenseDetail({ disputeId: 'dsp-1' }),
         'POST /api/staff/expenses/:id/void': {
           voided: expenseRow({ status: 'void' }),
           correction: { expense: expenseRow({ id: 'exp-fix' }) },
@@ -233,9 +238,7 @@ describe('ExpenseDetailPage', () => {
       '/work-orders/wo-1',
     );
     expect(screen.getAllByRole('link', { name: 'Khalid Al Mansoori' })).toHaveLength(2);
-    expect(
-      screen.getByRole('link', { name: 'invoice-GL-2026-0417.jpg' }).getAttribute('href'),
-    ).toBe('/api/staff/attachments/att-inv');
+    expect(screen.getByRole('button', { name: 'invoice-GL-2026-0417.jpg' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Post' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Void' }));
@@ -254,7 +257,13 @@ describe('ExpenseDetailPage', () => {
     await vi.waitFor(() => {
       expect(api.last('POST', '/api/staff/expenses/exp-1/void').body).toMatchObject({
         reason: 'Wrong invoice amount',
-        correction: { amountFils: 900_000, vatFils: 62_000 },
+        // The corrected copy keeps the dispute and work order links of the voided one.
+        correction: {
+          amountFils: 900_000,
+          vatFils: 62_000,
+          disputeId: 'dsp-1',
+          workOrderId: 'wo-1',
+        },
       });
     });
     await vi.waitFor(() => {
@@ -272,11 +281,15 @@ describe('ExpenseDetailPage', () => {
       postedByName: null,
       postedAt: null,
     });
+    let saved = draft;
     const { api, router, user } = await renderApp('/expenses/exp-2', {
       role: 'editor',
       routes: routes({
-        'GET /api/staff/expenses/:id': draft,
-        'PATCH /api/staff/expenses/:id': expenseRow({ id: 'exp-2', status: 'draft' }),
+        'GET /api/staff/expenses/:id': () => saved,
+        'PATCH /api/staff/expenses/:id': (c: ApiCall) => {
+          saved = { ...saved, ...(c.body as object) };
+          return expenseRow({ id: 'exp-2', status: 'draft' });
+        },
         'POST /api/staff/expenses/:id/post': {
           expense: expenseRow({ id: 'exp-2' }),
           allocations: [],
@@ -319,10 +332,50 @@ describe('ExpenseDetailPage', () => {
     });
     expect(await screen.findByText('Expense posted.')).toBeTruthy();
 
+    // Deleting asks first.
+    vi.mocked(window.confirm).mockReturnValueOnce(false);
+    await user.click(screen.getByRole('button', { name: 'Delete draft' }));
+    expect(window.confirm).toHaveBeenCalledWith(
+      'Delete this draft expense? This cannot be undone.',
+    );
+    expect(api.to('DELETE', '/api/staff/expenses/exp-2')).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: 'Delete draft' }));
     await vi.waitFor(() => {
       expect(router.state.location.pathname).toBe('/expenses');
     });
+  });
+
+  it('will not post a draft over edits that are not saved yet', async () => {
+    const draft = expenseDetail({
+      id: 'exp-2',
+      status: 'draft',
+      allocations: [],
+      attachments: [],
+      postedByName: null,
+      postedAt: null,
+    });
+    const { api, user } = await renderApp('/expenses/exp-2', {
+      role: 'editor',
+      routes: routes({ 'GET /api/staff/expenses/:id': draft }),
+    });
+    const amount = await screen.findByRole('textbox', { name: /^Amount before VAT/ });
+    // The same amount typed with a separator is no change.
+    await user.clear(amount);
+    await user.type(amount, '12,400');
+    await user.click(screen.getByRole('button', { name: 'Post' }));
+    let dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    await user.clear(amount);
+    await user.type(amount, '12500');
+    await user.click(screen.getByRole('button', { name: 'Post' }));
+    dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('alert').textContent).toContain('not saved');
+    expect(within(dialog).getByRole('button', { name: 'Post' })).toHaveProperty('disabled', true);
+    expect(api.to('POST', '/api/staff/expenses/exp-2/post')).toHaveLength(0);
   });
 
   it('shows a void expense with its correction and the error state', async () => {

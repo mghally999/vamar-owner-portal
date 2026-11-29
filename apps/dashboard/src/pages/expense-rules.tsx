@@ -297,7 +297,7 @@ function RuleDialog({
           endDate,
           ...(scope === 'unit'
             ? { allocationMethod: 'single_unit' }
-            : method
+            : method && method !== 'single_unit'
               ? { allocationMethod: method }
               : {}),
           visibleToOwner,
@@ -334,7 +334,11 @@ function RuleDialog({
             value={scope}
             onChange={(e) => {
               setScope(e.target.value as 'building' | 'unit');
-              if (e.target.value === 'building') setUnitId('');
+              if (e.target.value === 'building') {
+                setUnitId('');
+                // "Single unit" belongs to unit rules; a building rule starts from automatic.
+                if (method === 'single_unit') setMethod('');
+              }
             }}
           >
             <option value="building">{t('expense_scope_building')}</option>

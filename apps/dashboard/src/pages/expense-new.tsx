@@ -12,7 +12,7 @@ export function ExpenseNewPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- routes carry no search schema
-  const search = useSearch({ strict: false }) as { workOrderId?: string };
+  const search = useSearch({ strict: false }) as { workOrderId?: string; disputeId?: string };
   const create = useCreateExpense();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -20,6 +20,7 @@ export function ExpenseNewPage() {
       <PageHeader title={t('expenses_new')} />
       <ExpenseForm
         workOrderId={search.workOrderId}
+        disputeId={search.disputeId}
         submitLabel={t('contract_saveDraft')}
         busy={create.isPending}
         error={error}

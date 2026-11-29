@@ -246,6 +246,45 @@ describe('ExpenseRulesPage', () => {
     expect(await screen.findByText('The rule is in use')).toBeTruthy();
   });
 
+  it('a unit rule moved to the building without choosing a split saves with the automatic one', async () => {
+    const unitRule = rule({
+      id: 'rule-9',
+      scope: 'unit',
+      unitId: 'unit-801',
+      unitNo: '801',
+      allocationMethod: 'single_unit',
+    });
+    const { api, user } = await renderApp('/expenses/rules', {
+      role: 'editor',
+      routes: routes({
+        'GET /api/staff/recurring-rules': { items: [unitRule] },
+        'PATCH /api/staff/recurring-rules/:id': (c: ApiCall) =>
+          rule({ id: 'rule-9', ...(c.body as object) }),
+      }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.selectOptions(
+      within(dialog).getByRole('combobox', { name: /^Applies to/ }),
+      'building',
+    );
+    expect(within(dialog).getByRole('combobox', { name: /^Split between owners/ })).toHaveProperty(
+      'value',
+      '',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => {
+      expect(api.to('PATCH', '/api/staff/recurring-rules/rule-9')).toHaveLength(1);
+    });
+    const body = api.last('PATCH', '/api/staff/recurring-rules/rule-9').body as Record<
+      string,
+      unknown
+    >;
+    expect(body['scope']).toBe('building');
+    // "single_unit" with a building rule is refused by the schema; no method means automatic.
+    expect(body['allocationMethod']).toBeUndefined();
+  });
+
   it('retries a failed list', async () => {
     const { api, user } = await renderApp('/expenses/rules', {
       routes: routes({ 'GET /api/staff/recurring-rules': apiError(500, 'internal') }),
