@@ -523,7 +523,12 @@ export function useCreateDispute() {
         method: 'POST',
         body: JSON.stringify(input),
       }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['disputes'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['disputes'] });
+      // A new case brings its hearing to the calendar and its count to the overview.
+      void qc.invalidateQueries({ queryKey: ['v2', 'calendar'] });
+      void qc.invalidateQueries({ queryKey: keys.overview });
+    },
   });
 }
 

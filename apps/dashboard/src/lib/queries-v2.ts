@@ -108,6 +108,10 @@ function invalidateExpenses(qc: QueryClient, id?: string) {
   void qc.invalidateQueries({ queryKey: ['report'] });
   void qc.invalidateQueries({ queryKey: ['work-orders'] });
   void qc.invalidateQueries({ queryKey: ['work-order'] });
+  // Today's tiles (under ['overview']), the budgets and a dispute's legal fees count expenses too.
+  void qc.invalidateQueries({ queryKey: ['overview'] });
+  void qc.invalidateQueries({ queryKey: ['budgets'] });
+  void qc.invalidateQueries({ queryKey: ['v2', 'dispute-expenses'] });
   if (id) void qc.invalidateQueries({ queryKey: v2keys.expense(id) });
 }
 
