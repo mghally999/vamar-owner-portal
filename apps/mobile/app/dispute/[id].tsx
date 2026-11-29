@@ -22,10 +22,13 @@ import { AskVamar } from '@/ui/ask-vamar';
 import { QueryErrorState } from '@/ui/query-error';
 import { FreeText } from '@/ui/free-text';
 import { isolateIfForeign } from '@/lib/bidi';
+import { useTheme } from '@/lib/theme';
+import { Icon } from '@/ui/icon';
 
 /** One case: case number and the cheque number(s), bank, amount, due and bounce dates and reason, then the updates. */
 export default function DisputeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const t = useTheme();
   const { t: tr, pick, lang, date, isRTL } = useI18n();
   const q = useDispute(id);
   const d = q.data;
@@ -50,10 +53,15 @@ export default function DisputeDetailScreen() {
             ) : null}
             <Link href={{ pathname: '/unit/[id]', params: { id: d.unitId } }} asChild>
               <Pressable accessibilityRole="button">
-                <Text variant="secondary" color="primary">
-                  {pick(d.buildingNameAr, d.buildingNameEn)} {d.unitNo}
-                  {d.tenantName ? ` · ${d.tenantName}` : ''}
-                </Text>
+                <Row style={{ gap: 4 }}>
+                  <Text variant="secondary" color="primary" style={{ flexShrink: 1 }}>
+                    {pick(d.buildingNameAr, d.buildingNameEn)} {d.unitNo}
+                    {d.tenantName ? ` · ${d.tenantName}` : ''}
+                  </Text>
+                  <View testID="link-chevron">
+                    <Icon name="chevronRow" color={t.colors.primary} flip={!isRTL} />
+                  </View>
+                </Row>
               </Pressable>
             </Link>
           </>

@@ -8,6 +8,7 @@ import { useCheque } from '@/lib/queries';
 import { useTheme } from '@/lib/theme';
 import { AskVamar } from '@/ui/ask-vamar';
 import { AuthImage } from '@/ui/auth-image';
+import { Icon } from '@/ui/icon';
 import {
   Card,
   EmptyState,
@@ -96,15 +97,23 @@ export default function ChequeDetailScreen() {
                 <Text variant="secondary" color="soft">
                   {label}
                 </Text>
-                <Text
-                  variant="secondary"
-                  weight="medium"
-                  color={href ? 'primary' : 'ink'}
-                  tnum
-                  style={{ flexShrink: 1, textAlign: textAlignEnd() }}
-                >
-                  {value}
-                </Text>
+                <Row style={{ flexShrink: 1, gap: 4 }}>
+                  <Text
+                    variant="secondary"
+                    weight="medium"
+                    color={href ? 'primary' : 'ink'}
+                    tnum
+                    style={{ flexShrink: 1, textAlign: textAlignEnd() }}
+                  >
+                    {value}
+                  </Text>
+                  {/* A link looks like the app's other links: a row with a chevron. */}
+                  {href ? (
+                    <View testID="link-chevron">
+                      <Icon name="chevronRow" color={t.colors.primary} flip={!isRTL} />
+                    </View>
+                  ) : null}
+                </Row>
               </Row>
             );
             return (

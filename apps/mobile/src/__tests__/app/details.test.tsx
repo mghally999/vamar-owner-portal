@@ -90,6 +90,8 @@ describe('Cheque detail', () => {
       pathname: '/unit/[id]',
       params: { id: 'unit-1' },
     });
+    // Each link (the unit, the replacement) carries a chevron, as other links in the app do.
+    expect(screen.getAllByTestId('link-chevron')).toHaveLength(2);
     expect(screen.queryByText('Replaces an earlier cheque')).toBeNull();
     await fireEvent.press(screen.getByText('Replaced by a new cheque'));
     expect(router.push).toHaveBeenLastCalledWith({
@@ -112,6 +114,7 @@ describe('Cheque detail', () => {
     await renderApp(<ChequeDetailScreen />, { signedIn: false });
     await fireEvent.press(await screen.findByText('Oasis Tower 1204'));
     expect(router.push).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('link-chevron')).toBeNull();
   });
 
   it('says when the cheque has no timeline yet, instead of an empty box', async () => {
