@@ -1,8 +1,9 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect, useState, type SyntheticEvent } from 'react';
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { ApiRequestError } from '@/lib/api';
 import { loadFirebase, useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import type { MessageKey } from '@/lib/messages';
 import { Button, Field, Input } from '@/ui/primitives';
 import { Logo } from '@/ui/logo';
 
@@ -47,12 +48,36 @@ export function LoginPage() {
   );
 }
 
+/** The shape the browser's own email check accepts: one "@", a dot in the domain, no spaces. */
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+interface CredentialErrors {
+  email: MessageKey | null;
+  password: MessageKey | null;
+}
+const NO_ERRORS: CredentialErrors = { email: null, password: null };
+
+/** What is wrong with the typed sign-in, checked before anything is sent to Firebase. */
+function checkCredentials(email: string, password: string): CredentialErrors {
+  return {
+    email:
+      email === '' ? 'login_emailRequired' : EMAIL_SHAPE.test(email) ? null : 'login_emailInvalid',
+    password: password === '' ? 'login_passwordRequired' : null,
+  };
+}
+
 function Credentials() {
   const auth = useAuth();
   const { t } = useI18n();
+  const id = useId();
+  const emailErrorId = `${id}-email-error`;
+  const passwordErrorId = `${id}-password-error`;
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<CredentialErrors>(NO_ERRORS);
   const [error, setError] = useState<string | null>(() =>
     new URLSearchParams(window.location.search).get('reason') === 'expired'
       ? t('session_expired')
@@ -65,10 +90,19 @@ function Credentials() {
 
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
+    const address = email.trim();
+    const errors = checkCredentials(address, password);
+    setFieldErrors(errors);
+    if (errors.email || errors.password) {
+      // Nothing is sent: the message sits next to the field, which gets the focus.
+      setError(null);
+      (errors.email ? emailRef : passwordRef).current?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await auth.login(email.trim(), password);
+      await auth.login(address, password);
     } catch (err) {
       if (err instanceof ApiRequestError && err.code === 'email_unverified')
         setError(t('login_emailUnverified'));
@@ -84,30 +118,52 @@ function Credentials() {
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4" noValidate>
       <h1 className="text-heading font-semibold">{t('login_title')}</h1>
-      <Field label={t('email')} required>
-        <Input
-          type="email"
-          autoComplete="username"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-          }}
-          dir="ltr"
-          required
-        />
-      </Field>
-      <Field label={t('password')} required>
-        <Input
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-          }}
-          dir="ltr"
-          required
-        />
-      </Field>
+      <div>
+        <Field label={t('email')} required>
+          <Input
+            ref={emailRef}
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setFieldErrors((f) => ({ ...f, email: null }));
+            }}
+            dir="ltr"
+            required
+            invalid={fieldErrors.email !== null}
+            aria-describedby={fieldErrors.email ? emailErrorId : undefined}
+          />
+        </Field>
+        {fieldErrors.email ? (
+          <p id={emailErrorId} className="mt-1 text-[13px] text-danger">
+            {t(fieldErrors.email)}
+          </p>
+        ) : null}
+      </div>
+      <div>
+        <Field label={t('password')} required>
+          <Input
+            ref={passwordRef}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setFieldErrors((f) => ({ ...f, password: null }));
+            }}
+            dir="ltr"
+            required
+            invalid={fieldErrors.password !== null}
+            aria-describedby={fieldErrors.password ? passwordErrorId : undefined}
+          />
+        </Field>
+        {fieldErrors.password ? (
+          <p id={passwordErrorId} className="mt-1 text-[13px] text-danger">
+            {t(fieldErrors.password)}
+          </p>
+        ) : null}
+      </div>
       {error ? (
         <p role="alert" className="text-[13px] text-danger">
           {error}

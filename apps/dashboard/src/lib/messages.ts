@@ -28,6 +28,9 @@ const en = {
   password: 'Password',
   signIn: 'Sign in',
   signingIn: 'Signing in…',
+  login_emailRequired: 'Enter your email address.',
+  login_emailInvalid: 'Enter a valid email address, such as name@example.com.',
+  login_passwordRequired: 'Enter your password.',
   login_failed: 'Wrong email or password.',
   login_not_staff: 'This email is not a Vamar staff account.',
   login_emailUnverified:
@@ -733,6 +736,9 @@ const ar: Record<MessageKey, string> = {
   password: 'كلمة المرور',
   signIn: 'تسجيل الدخول',
   signingIn: 'جارٍ الدخول…',
+  login_emailRequired: 'أدخل بريدك الإلكتروني.',
+  login_emailInvalid: 'أدخل بريداً إلكترونياً صحيحاً، مثل ⁦name@example.com⁩.',
+  login_passwordRequired: 'أدخل كلمة المرور.',
   login_failed: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
   login_not_staff: 'هذا البريد ليس حساب موظف في فامار.',
   login_emailUnverified:

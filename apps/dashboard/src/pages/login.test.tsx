@@ -30,6 +30,12 @@ afterEach(() => {
 const PRE_MFA = { preAuthToken: 'pre-1', totpEnrolled: true, name: 'Omar Saeed', role: 'editor' };
 const SIGNED_IN = { accessToken: 'access-2', user: staffUser('editor') };
 
+/** The text an input's aria-describedby points at. */
+function described(input: HTMLElement): string | null | undefined {
+  const id = input.getAttribute('aria-describedby');
+  return id ? document.getElementById(id)?.textContent : null;
+}
+
 async function signIn(user: Awaited<ReturnType<typeof renderApp>>['user']) {
   await user.type(await screen.findByLabelText(/^Email/), ' omar@vamar.ae ');
   await user.type(screen.getByLabelText(/^Password/), 'correct horse');
@@ -192,6 +198,53 @@ describe('LoginPage', () => {
     await signIn(user);
     expect((await screen.findByRole('alert')).textContent).toBe('Wrong email or password.');
     expect(api.to('POST', '/api/auth/staff/exchange')).toHaveLength(0);
+  });
+
+  it('checks the email and password next to the fields before anything is sent', async () => {
+    const { api, user } = await renderApp('/login', { role: null });
+    const email = await screen.findByLabelText(/^Email/);
+    const password = screen.getByLabelText(/^Password/);
+    const signInButton = screen.getByRole('button', { name: 'Sign in' });
+
+    // Empty form: both fields flagged, the email field focused, nothing sent.
+    await user.click(signInButton);
+    expect(email.getAttribute('aria-invalid')).toBe('true');
+    expect(described(email)).toBe('Enter your email address.');
+    expect(password.getAttribute('aria-invalid')).toBe('true');
+    expect(described(password)).toBe('Enter your password.');
+    expect(document.activeElement).toBe(email);
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    // Typing clears that field's message; a malformed address is refused on the next try.
+    await user.type(email, 'omar@vamar');
+    expect(email.getAttribute('aria-invalid')).toBeNull();
+    expect(email.getAttribute('aria-describedby')).toBeNull();
+    await user.type(password, 'correct horse');
+    await user.click(signInButton);
+    expect(described(email)).toBe('Enter a valid email address, such as name@example.com.');
+    expect(password.getAttribute('aria-invalid')).toBeNull();
+    expect(firebaseEmailLogin).not.toHaveBeenCalled();
+    expect(api.to('POST', '/api/auth/staff/exchange')).toHaveLength(0);
+
+    // A valid address goes to Firebase; a refusal there keeps the wrong-credentials message.
+    vi.mocked(firebaseEmailLogin).mockRejectedValue(new Error('auth/invalid-credential'));
+    await user.type(email, '.ae');
+    await user.click(signInButton);
+    expect((await screen.findByRole('alert')).textContent).toBe('Wrong email or password.');
+    expect(firebaseEmailLogin).toHaveBeenCalledWith('omar@vamar.ae', 'correct horse');
+    expect(email.getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('explains the field checks in Arabic', async () => {
+    const { user } = await renderApp('/login', { role: null, lang: 'ar' });
+    const email = await screen.findByLabelText(/^البريد الإلكتروني/);
+    await user.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
+    expect(described(email)).toBe('أدخل بريدك الإلكتروني.');
+    expect(described(screen.getByLabelText(/^كلمة المرور/))).toBe('أدخل كلمة المرور.');
+    await user.type(email, 'omar');
+    await user.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
+    expect(described(email)).toBe('أدخل بريداً إلكترونياً صحيحاً، مثل ⁦name@example.com⁩.');
+    expect(firebaseEmailLogin).not.toHaveBeenCalled();
   });
 
   it('says why the session ended and switches language', async () => {
