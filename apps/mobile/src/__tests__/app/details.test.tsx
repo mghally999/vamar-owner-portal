@@ -78,6 +78,13 @@ describe('Cheque detail', () => {
     expect(await screen.findByText('AED 25,000')).toBeTruthy();
   });
 
+  it('says when the cheque has no timeline yet, instead of an empty box', async () => {
+    mockApi({ 'GET /api/owner/cheques/chq-1': { body: chequeDetail({ timeline: [] }) } });
+    await renderApp(<ChequeDetailScreen />, { signedIn: false });
+    expect(await screen.findByText('No changes to this cheque yet.')).toBeTruthy();
+    expect(screen.getByText('Timeline')).toBeTruthy();
+  });
+
   it('says a cheque that is gone is no longer available, with no retry (404)', async () => {
     mockApi({ 'GET /api/owner/cheques/chq-1': { status: 404, body: {} } });
     await renderApp(<ChequeDetailScreen />, { signedIn: false });

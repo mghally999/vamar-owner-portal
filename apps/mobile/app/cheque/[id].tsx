@@ -10,6 +10,7 @@ import { AskVamar } from '@/ui/ask-vamar';
 import { AuthImage } from '@/ui/auth-image';
 import {
   Card,
+  EmptyState,
   Money,
   Row,
   SectionTitle,
@@ -86,6 +87,8 @@ export default function ChequeDetailScreen() {
         <SectionTitle>{tr('cheque_timeline')}</SectionTitle>
         {!c ? (
           <Skeleton height={96} radius={12} />
+        ) : c.timeline.length === 0 ? (
+          <EmptyState title={tr('cheque_timeline_empty')} />
         ) : (
           <Card style={{ padding: 16, gap: 12 }}>
             {c.timeline.map((e, i) => (
