@@ -92,6 +92,8 @@ export default function PhoneScreen() {
             value={local}
             onChangeText={(v) => {
               setLocal(v.replace(/[^\d+]/g, ''));
+              // The message was about the number as it was; it goes once the owner edits it.
+              setError(null);
             }}
             keyboardType="phone-pad"
             textContentType="telephoneNumber"

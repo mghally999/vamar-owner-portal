@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Linking, Text } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 import PhoneScreen from '../../../app/(auth)/index';
 import NotRegisteredScreen from '../../../app/(auth)/not-registered';
 import OtpScreen from '../../../app/(auth)/otp';
@@ -60,6 +60,16 @@ describe('Phone number', () => {
       screen.getByText('Enter the 9 digits after +971, starting with 5 (for example 50 123 4567).'),
     ).toBeTruthy();
     expect(firebaseAuth.signInWithPhoneNumber).not.toHaveBeenCalled();
+    // Editing the number takes the message (and the red border) away.
+    await fireEvent.changeText(input, '501234567');
+    expect(
+      screen.queryByText(
+        'Enter the 9 digits after +971, starting with 5 (for example 50 123 4567).',
+      ),
+    ).toBeNull();
+    expect(
+      StyleSheet.flatten(screen.getByLabelText('Mobile number').props.style),
+    ).not.toMatchObject({ borderColor: '#a33a2f' });
   });
 
   it('says when the code could not be sent', async () => {
