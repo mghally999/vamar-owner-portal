@@ -242,3 +242,90 @@ export const auditActionLabels = { ar, en };
 export function isAuditAction(action: string): action is AuditAction {
   return (AUDIT_ACTIONS as readonly string[]).includes(action);
 }
+
+/**
+ * Every entity type the API writes to the audit log (apps/api/src/services: audit(... entityType)).
+ * The filter used to stop at the first release's records, so an owner's answer to a repair
+ * approval, a work order, an expense or a budget change could not be filtered for.
+ */
+export const AUDIT_ENTITY_TYPES = [
+  'owner',
+  'building',
+  'unit',
+  'tenant',
+  'contract',
+  'cheque',
+  'dispute',
+  'expense',
+  'expense_category',
+  'recurring_rule',
+  'vendor',
+  'work_order',
+  'repair_approval',
+  'budget',
+  'message_thread',
+  'message',
+  'calendar_event',
+  'holiday',
+  'settings',
+  'import',
+  'staff_user',
+  'attachment',
+] as const;
+export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
+
+export function isAuditEntityType(v: string): v is AuditEntityType {
+  return (AUDIT_ENTITY_TYPES as readonly string[]).includes(v);
+}
+
+/** The audit log's Item column and filter in words ("staff_user" was shown as it was stored). */
+export const auditEntityLabels: Record<'ar' | 'en', Record<AuditEntityType, string>> = {
+  en: {
+    owner: 'Owner',
+    building: 'Building',
+    unit: 'Unit',
+    tenant: 'Tenant',
+    contract: 'Contract',
+    cheque: 'Cheque',
+    dispute: 'Dispute',
+    expense: 'Expense',
+    expense_category: 'Expense category',
+    recurring_rule: 'Recurring rule',
+    vendor: 'Vendor',
+    work_order: 'Work order',
+    repair_approval: 'Repair approval',
+    budget: 'Budget',
+    message_thread: 'Message thread',
+    message: 'Message',
+    calendar_event: 'Calendar event',
+    holiday: 'Holiday',
+    settings: 'Settings',
+    import: 'Import',
+    staff_user: 'Staff user',
+    attachment: 'Attachment',
+  },
+  ar: {
+    owner: 'مالك',
+    building: 'مبنى',
+    unit: 'وحدة',
+    tenant: 'مستأجر',
+    contract: 'عقد',
+    cheque: 'شيك',
+    dispute: 'منازعة',
+    expense: 'مصروف',
+    expense_category: 'تصنيف مصروفات',
+    recurring_rule: 'قاعدة متكررة',
+    vendor: 'مورد',
+    work_order: 'أمر عمل',
+    repair_approval: 'موافقة على إصلاح',
+    budget: 'ميزانية',
+    message_thread: 'محادثة',
+    message: 'رسالة',
+    calendar_event: 'موعد في التقويم',
+    holiday: 'عطلة',
+    settings: 'الإعدادات',
+    import: 'استيراد',
+    staff_user: 'مستخدم من الموظفين',
+    attachment: 'مرفق',
+  },
+};

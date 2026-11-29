@@ -34,6 +34,26 @@ const ROWS = [
 ];
 
 describe('AuditPage', () => {
+  it('names the item types in Arabic in the column and the filter', async () => {
+    await renderApp('/audit', {
+      lang: 'ar',
+      routes: {
+        'GET /api/staff/staff': { items: [staffRow()] },
+        'GET /api/staff/audit': page([
+          auditRow({ id: 'aud-s', action: 'staff.invite', entityType: 'staff_user' }),
+          auditRow({ id: 'aud-w', action: 'work_order.create', entityType: 'work_order' }),
+        ]),
+      },
+    });
+    expect(await screen.findByText('مستخدم من الموظفين')).toBeTruthy();
+    expect(screen.getAllByText('أمر عمل').length).toBeGreaterThan(0);
+    const entity = screen.getByRole('combobox', { name: 'العنصر' });
+    const labels = Array.from(entity.querySelectorAll('option')).map((o) => o.textContent);
+    expect(labels).toContain('تصنيف مصروفات');
+    expect(labels.join(' ')).not.toMatch(/staff_user|work_order|expense_category/);
+    expect(document.querySelector('table')?.textContent ?? '').not.toMatch(/staff_user|work_order/);
+  });
+
   it('lists entries and expands the before and after of one', async () => {
     const { user } = await renderApp('/audit', {
       routes: {

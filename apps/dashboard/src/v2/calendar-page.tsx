@@ -20,6 +20,10 @@ import {
   CALENDAR_EVENT_TYPES,
   CALENDAR_EVENT_TYPE_LABEL,
   CALENDAR_ITEM_KINDS,
+  CHEQUE_STATUS_LABEL,
+  CONTRACT_STATUS_LABEL,
+  DISPUTE_STATUS_LABEL,
+  WORK_ORDER_STATUS_LABEL,
   formatDate,
   isWeekend,
   todayInDubai,
@@ -773,6 +777,27 @@ function viewTitle(arg: DatesSetArg, lang: 'ar' | 'en'): string {
   return `${months[current.getMonth()] ?? ''} ${current.getFullYear()}`;
 }
 
+type Labels = Partial<Record<string, Record<'ar' | 'en', string>>>;
+
+/** The status the API sends with each kind of item, per kind: a cheque's, a contract's, a case's... */
+const STATUS_LABELS: Partial<Record<CalendarItemKind, Labels>> = {
+  cheque_due: CHEQUE_STATUS_LABEL,
+  contract_end: CONTRACT_STATUS_LABEL,
+  contract_renewal: CONTRACT_STATUS_LABEL,
+  hearing: DISPUTE_STATUS_LABEL,
+  work_order: WORK_ORDER_STATUS_LABEL,
+  event: CALENDAR_EVENT_TYPE_LABEL,
+};
+
+/** An item's status in words ("in_progress" was shown as it came); an unknown code stays as it is. */
+export function calendarStatusLabel(
+  kind: CalendarItemKind,
+  status: string,
+  lang: 'ar' | 'en',
+): string {
+  return STATUS_LABELS[kind]?.[status]?.[lang] ?? status;
+}
+
 function ItemPanel({
   item,
   onClose,
@@ -786,7 +811,7 @@ function ItemPanel({
   date: (d: string | null | undefined) => string;
   money: (f: number | null | undefined) => string;
 }) {
-  const { t, pick } = useV2();
+  const { t, pick, lang } = useV2();
   const del = useDeleteEvent();
   const link = (() => {
     switch (item.entityType) {
@@ -846,7 +871,11 @@ function ItemPanel({
           <Money fils={item.amountFils} />
         </p>
       ) : null}
-      {item.status ? <p className="mt-1 text-[13px] text-ink-soft">{item.status}</p> : null}
+      {item.status ? (
+        <p className="mt-1 text-[13px] text-ink-soft">
+          {calendarStatusLabel(item.kind, item.status, lang)}
+        </p>
+      ) : null}
       {item.kind === 'holiday' ? (
         <p className="mt-2 text-[13px] text-ink-soft">{t('calendar_holiday')}</p>
       ) : null}

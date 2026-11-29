@@ -5,6 +5,7 @@ import {
   DISPUTE_STATUSES,
   DISPUTE_STATUS_LABEL,
   DISPUTE_TYPE_LABEL,
+  EXPENSE_STATUS_LABEL,
   type PlainDate,
 } from '@vamar/shared';
 import { getAccessToken } from '@/lib/api';
@@ -294,7 +295,8 @@ export function DisputeDetailPage() {
                   {pick(e.reasonAr, e.reasonEn)}
                 </RouteLink>
                 <span className="text-[13px] text-ink-soft tnum">
-                  {e.invoiceNo ?? ''} · <DateText date={e.invoiceDate} /> · {e.status}
+                  {e.invoiceNo ? `${e.invoiceNo} · ` : ''}
+                  <DateText date={e.invoiceDate} /> · {EXPENSE_STATUS_LABEL[e.status][lang]}
                 </span>
                 <Money fils={e.totalFils} />
               </div>

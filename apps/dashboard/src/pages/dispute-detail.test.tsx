@@ -106,6 +106,10 @@ describe('DisputeDetailPage', () => {
       '/expenses/exp-1',
     );
     expect(screen.getByText('AED 4,500')).toBeTruthy();
+    // The expense status in words, never the stored code.
+    const fee = screen.getByRole('link', { name: 'Court fees' }).parentElement;
+    expect(fee?.textContent).toContain('Posted');
+    expect(fee?.textContent).not.toContain('posted');
   });
 
   it('links the cheques of the case as a set and never leaves a bounced-cheque case empty', async () => {

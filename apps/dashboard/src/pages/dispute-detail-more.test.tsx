@@ -116,7 +116,7 @@ describe('DisputeDetailPage, more', () => {
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
     const fee = (await screen.findByRole('link', { name: 'Expert fee' })).parentElement;
     if (!fee) throw new Error('no fee row');
-    expect(within(fee).getByText(/· draft/)).toBeTruthy();
+    expect(within(fee).getByText(/· Draft/)).toBeTruthy();
   });
 
   it('asks for a cheque on an empty bounced-cheque case and treats a failed fee list as none', async () => {

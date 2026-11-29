@@ -6,6 +6,7 @@ import type { ApiCall } from '@/test/api';
 import { calendarEvent, calendarItems, holidays, settings } from './test-fixtures';
 import { pickOption } from '@/test/render';
 import { renderV2 } from './test-render';
+import { calendarStatusLabel } from './calendar-page';
 
 vi.mock('@/lib/firebase', () => ({
   firebaseEmailLogin: vi.fn(),
@@ -164,5 +165,17 @@ describe('CalendarPage', () => {
     expect(container.querySelector('.fc-direction-rtl')).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'موعد جديد' })).toBeNull();
     expect(screen.getByText('4 عناصر')).toBeTruthy();
+  });
+});
+
+describe('calendarStatusLabel', () => {
+  it('words the status of every kind of item in both languages', () => {
+    expect(calendarStatusLabel('work_order', 'in_progress', 'en')).toBe('In progress');
+    expect(calendarStatusLabel('cheque_due', 'deposited', 'ar')).toBe('مودَع');
+    expect(calendarStatusLabel('event', 'inspection', 'en')).toBe('Inspection');
+    expect(calendarStatusLabel('hearing', 'hearing_scheduled', 'en')).not.toContain('_');
+    expect(calendarStatusLabel('contract_end', 'expired', 'ar')).toBe('منتهي');
+    // A code this build does not know is shown as it came.
+    expect(calendarStatusLabel('cheque_due', 'brand_new', 'en')).toBe('brand_new');
   });
 });

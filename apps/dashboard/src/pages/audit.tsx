@@ -1,6 +1,12 @@
 import { Fragment, useState } from 'react';
 import { isPlainDate, type PlainDate } from '@vamar/shared';
-import { auditActionLabels, isAuditAction } from '@/lib/audit-messages';
+import {
+  AUDIT_ENTITY_TYPES,
+  auditActionLabels,
+  auditEntityLabels,
+  isAuditAction,
+  isAuditEntityType,
+} from '@/lib/audit-messages';
 import { useUrlFilters } from '@/lib/url-filters';
 import { useI18n } from '@/lib/i18n';
 import { useAudit, useStaff } from '@/lib/queries';
@@ -11,35 +17,8 @@ import { LoadMore } from '@/ui/load-more';
 import { ResponsiveTable } from '@/ui/responsive-table';
 import { SortHeader, useListSort } from '@/ui/sort-header';
 
-/**
- * Every entity type the API writes to the audit log (apps/api/src/services: audit(... entityType)).
- * The filter used to stop at the first release's records, so an owner's answer to a repair
- * approval, a work order, an expense or a budget change could not be filtered for.
- */
-export const ENTITY_TYPES = [
-  'owner',
-  'building',
-  'unit',
-  'tenant',
-  'contract',
-  'cheque',
-  'dispute',
-  'expense',
-  'expense_category',
-  'recurring_rule',
-  'vendor',
-  'work_order',
-  'repair_approval',
-  'budget',
-  'message_thread',
-  'message',
-  'calendar_event',
-  'holiday',
-  'settings',
-  'import',
-  'staff_user',
-  'attachment',
-];
+/** Kept here too: the tests and older imports read the list from the page. */
+export const ENTITY_TYPES = AUDIT_ENTITY_TYPES;
 
 /** Kept in the URL so a reload or a shared link shows the same entries. */
 const FILTERS = { actorId: '', entityType: '', from: '', to: '' };
@@ -99,7 +78,7 @@ export function AuditPage() {
           </option>
           {ENTITY_TYPES.map((e) => (
             <option key={e} value={e}>
-              {e}
+              {auditEntityLabels[lang][e]}
             </option>
           ))}
         </Select>
@@ -176,8 +155,14 @@ export function AuditPage() {
                         {r.action}
                       </td>
                     )}
-                    <td className="px-4 py-3 text-ink-soft" dir="ltr">
-                      {r.entityType}
+                    {/* A known type in words; an unknown one as it came, left to right. */}
+                    <td
+                      className="px-4 py-3 text-ink-soft"
+                      dir={isAuditEntityType(r.entityType) ? undefined : 'ltr'}
+                    >
+                      {isAuditEntityType(r.entityType)
+                        ? auditEntityLabels[lang][r.entityType]
+                        : r.entityType}
                       {r.entityId ? (
                         <span className="text-ink-faint tnum"> · {r.entityId.slice(0, 8)}</span>
                       ) : null}
