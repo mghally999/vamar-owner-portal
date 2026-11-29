@@ -118,10 +118,13 @@ describe('protected routes while the session is checked', () => {
     expect(await screen.findByText('Expected rent')).toBeTruthy();
     expect(visited).not.toContain('/login');
     expect(api.to('POST', '/api/auth/staff/refresh')).toHaveLength(1);
-    // The page's requests go out once, with the restored session's token.
-    expect(api.last('GET', '/api/staff/overview').headers.get('authorization')).toBe(
-      'Bearer access-1',
-    );
+    // The page's requests go out with the restored session's token, and none before it (a slower
+    // runner can show the labels before the overview request has left, so it is waited for).
+    await vi.waitFor(() => {
+      expect(api.to('GET', '/api/staff/overview').length).toBeGreaterThan(0);
+    });
+    for (const call of api.to('GET', '/api/staff/overview'))
+      expect(call.headers.get('authorization')).toBe('Bearer access-1');
   });
 
   it('a visitor without a stored session goes straight to the login, with no request', async () => {
