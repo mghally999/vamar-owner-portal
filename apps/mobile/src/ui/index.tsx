@@ -106,7 +106,7 @@ export function Text({
  * measured but hangs past the line end when it is broken, so it leaves the line a few pixels of
  * room that the rounding cannot take. It draws nothing.
  */
-export const HANGING_SLACK = ' ';
+export const HANGING_SLACK = '\u200A';
 
 function withSlack(children: TextProps['children']): TextProps['children'] {
   if (
