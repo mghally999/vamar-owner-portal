@@ -12,6 +12,7 @@ import { messageText } from '@/lib/message-text';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { LangProvider, useI18n } from '@/lib/i18n';
 import { PeriodProvider } from '@/lib/period';
+import { statusBarStyle } from '@/lib/status-bar';
 import { useDubaiToday } from '@/lib/use-dubai-today';
 import {
   connectFocusManager,
@@ -140,7 +141,14 @@ function Root() {
   const web = Platform.OS === 'web';
   const app = (
     <>
-      <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar
+        style={statusBarStyle({
+          signedIn: auth.stage === 'authenticated',
+          locked: auth.locked,
+          updateRequired: update.kind === 'required',
+          colors: t.colors,
+        })}
+      />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.colors.bg } }}>
         <Stack.Protected guard={auth.stage === 'authenticated'}>
           <Stack.Screen name="(tabs)" />
