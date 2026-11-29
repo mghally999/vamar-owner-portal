@@ -1,7 +1,8 @@
 import { Link, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { WORK_ORDER_STATUS_LABEL } from '@/lib/shared';
-import { isImage } from '@/lib/attachments';
+import { attachmentUrl, isImage } from '@/lib/attachments';
 import { dubaiDay } from '@/lib/dubai-day';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
@@ -13,6 +14,7 @@ import { AskVamar } from '@/ui/ask-vamar';
 import { AttachmentButton, AttachmentImage } from '@/ui/attachment';
 import { QueryErrorState } from '@/ui/query-error';
 import { FreeText } from '@/ui/free-text';
+import { ImageViewer } from '@/ui/image-viewer';
 import { ltrIn } from '@/lib/bidi';
 
 /** One maintenance job: status, dates, contractor, the before and after photos and the invoice. */
@@ -22,6 +24,7 @@ export default function WorkOrderDetailScreen() {
   const { t: tr, pick, date, lang } = useI18n();
   const q = useWorkOrder(id);
   const w = q.data;
+  const [viewing, setViewing] = useState<{ uri: string; label: string } | null>(null);
   if (q.isError && !q.data)
     return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
 
@@ -107,24 +110,46 @@ export default function WorkOrderDetailScreen() {
           </Card>
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {w.attachments.map((a) => (
-              <View key={a.id} style={{ width: '48%', flexGrow: 1, gap: 4 }}>
-                {isImage(a) ? (
-                  <AttachmentImage
-                    file={a}
-                    style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: t.radius.md }}
-                  />
-                ) : (
-                  <AttachmentButton file={a} title={tr('file_open')} />
-                )}
-                <Text variant="caption" color="faint" numberOfLines={1}>
-                  {a.fileName}
-                </Text>
-              </View>
-            ))}
+            {w.attachments.map((a, i) => {
+              // A photo is "Photo 1", "Photo 2" (its stored name, "ac-before.jpg", says nothing
+              // to an owner) and opens full screen, as an invoice does; a document keeps its name.
+              const photo = isImage(a);
+              const caption = photo ? tr('workOrder_photo', { n: i + 1 }) : a.fileName;
+              return (
+                <View key={a.id} style={{ width: '48%', flexGrow: 1, gap: 4 }}>
+                  {photo ? (
+                    <Pressable
+                      accessibilityRole="imagebutton"
+                      accessibilityLabel={caption}
+                      onPress={() => {
+                        setViewing({ uri: attachmentUrl(a.id), label: caption });
+                      }}
+                    >
+                      <AttachmentImage
+                        decorative
+                        file={a}
+                        style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: t.radius.md }}
+                      />
+                    </Pressable>
+                  ) : (
+                    <AttachmentButton file={a} title={tr('file_open')} />
+                  )}
+                  <Text variant="caption" color="faint" numberOfLines={1}>
+                    {caption}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
         )}
       </View>
+      <ImageViewer
+        uri={viewing?.uri ?? null}
+        label={viewing?.label ?? ''}
+        onClose={() => {
+          setViewing(null);
+        }}
+      />
       <AskVamar type="work_order" id={id} label={w ? pick(w.titleAr, w.titleEn) : null} />
     </ScrollView>
   );

@@ -299,8 +299,13 @@ describe('Maintenance', () => {
     expect(screen.getByText('Priority')).toBeTruthy();
     expect(screen.getByText('Urgent')).toBeTruthy();
     expect(screen.getByText('AED 3,307.50')).toBeTruthy();
-    expect(screen.getByLabelText('ac-before.jpg')).toBeTruthy();
-    expect(screen.getByLabelText('ac-after.jpg')).toBeTruthy();
+    // Photos are named for the owner, not by their stored file names, and open full screen.
+    expect(screen.getByText('Photo 1')).toBeTruthy();
+    expect(screen.getByText('Photo 2')).toBeTruthy();
+    expect(screen.queryByText('ac-before.jpg')).toBeNull();
+    await fireEvent.press(screen.getByRole('imagebutton', { name: 'Photo 2' }));
+    expect(screen.getAllByLabelText('Photo 2').length).toBeGreaterThan(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     await fireEvent.press(screen.getByText('Cost (invoice)'));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/expense/[id]',
