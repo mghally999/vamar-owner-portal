@@ -8,7 +8,12 @@ import type { TimelineEntry } from './types';
 const tr = (lang: 'ar' | 'en') => (k: V2MessageKey, vars?: Record<string, string | number>) =>
   interpolate(v2Messages[lang][k], vars);
 
-const expense = timelineEntries().find((e) => e.kind === 'expense') as TimelineEntry;
+function expenseEntry(): TimelineEntry {
+  const e = timelineEntries().find((x) => x.kind === 'expense');
+  if (!e) throw new Error('no expense fixture');
+  return e;
+}
+const expense = expenseEntry();
 const fixed: TimelineEntry = {
   ...expense,
   titleAr: 'expense_fixed',
