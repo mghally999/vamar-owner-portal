@@ -78,6 +78,35 @@ describe('Cheque detail', () => {
     expect(await screen.findByText('AED 25,000')).toBeTruthy();
   });
 
+  it('opens its unit, and links a replaced cheque and its replacement both ways', async () => {
+    mockApi({
+      'GET /api/owner/cheques/chq-1': {
+        body: chequeDetail({ status: 'replaced', replacedByChequeId: 'chq-2' }),
+      },
+    });
+    await renderApp(<ChequeDetailScreen />, { signedIn: false });
+    await fireEvent.press(await screen.findByText('Oasis Tower 1204'));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/unit/[id]',
+      params: { id: 'unit-1' },
+    });
+    expect(screen.queryByText('Replaces an earlier cheque')).toBeNull();
+    await fireEvent.press(screen.getByText('Replaced by a new cheque'));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/cheque/[id]',
+      params: { id: 'chq-2' },
+    });
+    mockApi({
+      'GET /api/owner/cheques/chq-1': { body: chequeDetail({ replacesChequeId: 'chq-0' }) },
+    });
+    await renderApp(<ChequeDetailScreen />, { signedIn: false, lang: 'ar' });
+    await fireEvent.press(await screen.findByText('يحل محل شيك سابق'));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/cheque/[id]',
+      params: { id: 'chq-0' },
+    });
+  });
+
   it('says when the cheque has no timeline yet, instead of an empty box', async () => {
     mockApi({ 'GET /api/owner/cheques/chq-1': { body: chequeDetail({ timeline: [] }) } });
     await renderApp(<ChequeDetailScreen />, { signedIn: false });
@@ -403,6 +432,11 @@ describe('Dispute detail', () => {
     expect(screen.getByText('Rent arrears')).toBeTruthy();
     expect(screen.getByText('Oasis Tower 1204 · Ahmed Rahman')).toBeTruthy();
     expect(screen.getByText('AED 45,000')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Oasis Tower 1204 · Ahmed Rahman'));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/unit/[id]',
+      params: { id: 'unit-1' },
+    });
     expect(screen.getByText('12 Nov 2026')).toBeTruthy();
     expect(screen.getByText('1 Jul 2026')).toBeTruthy();
     expect(screen.getByText('Case filed with the Rental Dispute Centre.')).toBeTruthy();

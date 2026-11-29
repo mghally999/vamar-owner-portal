@@ -80,6 +80,9 @@ export interface ChequeItem {
 }
 
 export interface ChequeDetail extends ChequeItem {
+  /** The cheque this one replaces, and the one that replaced it (absent from an older API). */
+  replacesChequeId?: string | null;
+  replacedByChequeId?: string | null;
   timeline: { id: string; fromStatus: ChequeStatus | null; toStatus: ChequeStatus; at: string }[];
 }
 

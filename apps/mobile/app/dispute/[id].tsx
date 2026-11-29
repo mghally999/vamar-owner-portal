@@ -48,10 +48,14 @@ export default function DisputeDetailScreen() {
                 {tr('dispute_chequeNos', { nos: d.chequeNos.join(lang === 'ar' ? '، ' : ', ') })}
               </Text>
             ) : null}
-            <Text variant="secondary" color="soft">
-              {pick(d.buildingNameAr, d.buildingNameEn)} {d.unitNo}
-              {d.tenantName ? ` · ${d.tenantName}` : ''}
-            </Text>
+            <Link href={{ pathname: '/unit/[id]', params: { id: d.unitId } }} asChild>
+              <Pressable accessibilityRole="button">
+                <Text variant="secondary" color="primary">
+                  {pick(d.buildingNameAr, d.buildingNameEn)} {d.unitNo}
+                  {d.tenantName ? ` · ${d.tenantName}` : ''}
+                </Text>
+              </Pressable>
+            </Link>
           </>
         ) : (
           <>

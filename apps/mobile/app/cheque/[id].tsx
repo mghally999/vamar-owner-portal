@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { Link, useLocalSearchParams } from 'expo-router';
+import { Pressable, ScrollView, View } from 'react-native';
 import { sharePct } from '@/lib/shared';
 import { API_BASE } from '@/lib/api';
 import { dubaiDay } from '@/lib/dubai-day';
@@ -57,15 +57,38 @@ export default function ChequeDetailScreen() {
         <Skeleton height={160} radius={12} />
       ) : (
         <Card style={{ paddingHorizontal: 16 }}>
-          {[
-            [tr('cheque_due'), date(c.dueDate)],
-            [tr('cheque_no'), c.chequeNo ?? '—'],
-            [tr('cheque_bank'), c.bankName ?? '—'],
-            [tr('cheque_unit'), `${pick(c.buildingNameAr, c.buildingNameEn)} ${c.unitNo}`],
-            [tr('cheque_tenant'), c.tenantName],
-          ].map(([label, value], i) => (
-            <View key={label}>
-              {i > 0 ? <Separator /> : null}
+          {(
+            [
+              [tr('cheque_due'), date(c.dueDate)],
+              [tr('cheque_no'), c.chequeNo ?? '—'],
+              [tr('cheque_bank'), c.bankName ?? '—'],
+              [
+                tr('cheque_unit'),
+                `${pick(c.buildingNameAr, c.buildingNameEn)} ${c.unitNo}`,
+                { pathname: '/unit/[id]', params: { id: c.unitId } },
+              ],
+              [tr('cheque_tenant'), c.tenantName],
+              ...(c.replacedByChequeId
+                ? [
+                    [
+                      tr('cheque_replacedBy'),
+                      tr('cheque_openLinked'),
+                      { pathname: '/cheque/[id]', params: { id: c.replacedByChequeId } },
+                    ] as const,
+                  ]
+                : []),
+              ...(c.replacesChequeId
+                ? [
+                    [
+                      tr('cheque_replaces'),
+                      tr('cheque_openLinked'),
+                      { pathname: '/cheque/[id]', params: { id: c.replacesChequeId } },
+                    ] as const,
+                  ]
+                : []),
+            ] as [string, string, { pathname: string; params: { id: string } }?][]
+          ).map(([label, value, href], i) => {
+            const row = (
               <Row style={{ justifyContent: 'space-between', minHeight: 48, gap: 12 }}>
                 <Text variant="secondary" color="soft">
                   {label}
@@ -73,14 +96,27 @@ export default function ChequeDetailScreen() {
                 <Text
                   variant="secondary"
                   weight="medium"
+                  color={href ? 'primary' : 'ink'}
                   tnum
                   style={{ flexShrink: 1, textAlign: textAlignEnd() }}
                 >
                   {value}
                 </Text>
               </Row>
-            </View>
-          ))}
+            );
+            return (
+              <View key={label}>
+                {i > 0 ? <Separator /> : null}
+                {href ? (
+                  <Link href={href} asChild>
+                    <Pressable accessibilityRole="button">{row}</Pressable>
+                  </Link>
+                ) : (
+                  row
+                )}
+              </View>
+            );
+          })}
         </Card>
       )}
 
