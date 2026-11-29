@@ -123,16 +123,21 @@ const DayCell = memo(function DayCell({
         {day}
       </Text>
       {compact ? (
-        kinds.length ? (
-          <View
-            style={{
-              width: 3,
-              height: 3,
-              borderRadius: 2,
-              backgroundColor: selected ? t.colors.onPrimary : kindColor(kinds[0] ?? 'event', t),
-            }}
-          />
-        ) : null
+        // Every day keeps the dot's room, so a day with a dot has its number on the same line as
+        // the days around it.
+        <View
+          testID={kinds.length ? 'year-dot' : 'year-dot-room'}
+          style={{
+            width: 3,
+            height: 3,
+            borderRadius: 2,
+            backgroundColor: kinds.length
+              ? selected
+                ? t.colors.onPrimary
+                : kindColor(kinds[0] ?? 'event', t)
+              : 'transparent',
+          }}
+        />
       ) : (
         <Dots kinds={kinds} />
       )}

@@ -100,3 +100,46 @@ describe('the year view', () => {
     expect(screen.getAllByText('W')).toHaveLength(12);
   });
 });
+
+describe('a year view day with an item', () => {
+  it('keeps the dot room in every day, so numbers stay on one line', async () => {
+    const withItem = new Map<string, CalendarItem[]>([
+      [
+        '2026-03-18',
+        [
+          {
+            kind: 'cheque_due',
+            id: 'cheque:chq-1',
+            date: '2026-03-18',
+            endDate: '2026-03-18',
+            titleAr: 'شيك',
+            titleEn: 'Cheque',
+            entityType: 'cheque',
+            entityId: 'chq-1',
+            amountFils: 100,
+            status: 'upcoming',
+            unitId: 'unit-1',
+            buildingId: 'bld-1',
+            allDay: true,
+          } as CalendarItem,
+        ],
+      ],
+    ]);
+    await renderApp(
+      <YearGrid
+        year={2026}
+        weekStart="monday"
+        today={'2026-11-21' as PlainDate}
+        byDay={withItem}
+        holidays={holidays}
+        onOpenMonth={() => undefined}
+      />,
+      { signedIn: false },
+    );
+    // One coloured dot; every other day keeps the same room, empty.
+    expect(screen.getAllByTestId('year-dot')).toHaveLength(1);
+    const room = screen.getAllByTestId('year-dot-room');
+    expect(room.length).toBeGreaterThan(300);
+    expect(StyleSheet.flatten(room[0]!.props.style)).toMatchObject({ height: 3 });
+  });
+});

@@ -15,14 +15,16 @@ export function FreeText({
   ...rest
 }: Omit<ComponentProps<typeof Text>, 'children'> & { children: string }) {
   const { isRTL } = useI18n();
-  const dir = textDirection(children) ?? (isRTL ? 'rtl' : 'ltr');
+  // Typed by staff: a line break left at the end drew an empty line under the text.
+  const text = children.trim();
+  const dir = textDirection(text) ?? (isRTL ? 'rtl' : 'ltr');
   // Native swaps left and right in a right-to-left layout, so "left" is the reading start there.
   // The web takes its alignment from the direction itself.
   const align =
     Platform.OS === 'web' ? null : { textAlign: (dir === 'rtl') === isRTL ? 'left' : 'right' };
   return (
     <Text {...rest} style={[{ writingDirection: dir }, align as object, style]}>
-      {children}
+      {text}
     </Text>
   );
 }

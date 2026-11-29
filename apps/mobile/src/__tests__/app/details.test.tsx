@@ -277,6 +277,27 @@ describe('Unit detail', () => {
     expect(await screen.findByText('متأخرات إيجار')).toBeTruthy();
   });
 
+  it('drops a line break left at the end of a staff note in the history', async () => {
+    mockApi({
+      'GET /api/owner/units/unit-1': { body: unitDetail() },
+      'GET /api/owner/units/unit-1/timeline': {
+        body: {
+          items: [
+            timelineEntry({
+              titleAr: 'cheque_bounced',
+              detailAr: 'رصيد غير كافٍ\n',
+              status: 'bounced',
+            }),
+          ],
+          nextCursor: null,
+        },
+      },
+    });
+    await renderApp(<UnitDetailScreen />, { signedIn: false });
+    // Matched as drawn: a trailing line break would draw an empty line under the reason.
+    expect(await screen.findByText('رصيد غير كافٍ', { normalizer: (s: string) => s })).toBeTruthy();
+  });
+
   it('shows a vacant unit with its manual status, in Arabic too', async () => {
     mockApi({
       'GET /api/owner/units/unit-1': {
