@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import ExpensesScreen from '../../../app/(tabs)/expenses';
 import ExpenseDetailScreen from '../../../app/expense/[id]';
 import { setAccessToken } from '@/lib/api';
@@ -261,7 +261,13 @@ describe('Expense detail', () => {
     // The app's own viewer, not the share sheet.
     expect(await screen.findByLabelText('Invoice')).toBeTruthy();
     expect(sharing.shareAsync).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    // Above the photo, dark with a light edge: readable over a white invoice when zoomed.
+    const close = screen.getByRole('button', { name: 'Close' });
+    expect(StyleSheet.flatten(close.props.style)).toMatchObject({
+      zIndex: 2,
+      backgroundColor: 'rgba(22,30,35,0.88)',
+    });
+    await fireEvent.press(close);
     expect(screen.queryByLabelText('Invoice')).toBeNull();
     // The phone's back button closes it as well.
     await fireEvent.press(screen.getByLabelText('invoice-GL-2026-0417.jpg'));

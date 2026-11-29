@@ -4,7 +4,7 @@
  * thread (gesture-handler with reanimated), so they work on Android, where a ScrollView cannot
  * zoom, as well as on iOS.
  */
-import { Modal, Platform, Pressable, StyleSheet } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useI18n } from '@/lib/i18n';
@@ -27,9 +27,15 @@ export function ImageViewer({
   const { t } = useI18n();
   return (
     <Modal visible={uri !== null} transparent animationType="fade" onRequestClose={onClose}>
-      {/* Android draws a modal in a window of its own, outside the app's gesture root. */}
-      <GestureHandlerRootView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.95)' }}>
-        {uri ? <ZoomableImage uri={uri} label={label} /> : null}
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.95)' }}>
+        {/* Android draws a modal in a window of its own, outside the app's gesture root. Only the
+            photo is in this one: Close stays with the plain touch system, so no gesture of the
+            photo can take its tap. */}
+        <GestureHandlerRootView style={StyleSheet.absoluteFill}>
+          {uri ? <ZoomableImage uri={uri} label={label} /> : null}
+        </GestureHandlerRootView>
+        {/* Drawn after the photo and lifted above it: a zoomed photo never covers it, and its
+            dark fill and light edge read on a white invoice as on a dark one. */}
         <Pressable
           accessibilityRole="button"
           hitSlop={8}
@@ -38,19 +44,23 @@ export function ImageViewer({
             position: 'absolute',
             top: Platform.OS === 'web' ? 12 : 44,
             end: 12,
+            zIndex: 2,
+            elevation: 4,
             minHeight: 44,
             paddingHorizontal: 16,
             borderRadius: 22,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: 'rgba(255,255,255,0.16)',
+            backgroundColor: 'rgba(22,30,35,0.88)',
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.6)',
           }}
         >
           <Text weight="medium" style={{ color: '#ffffff' }}>
             {t('viewer_close')}
           </Text>
         </Pressable>
-      </GestureHandlerRootView>
+      </View>
     </Modal>
   );
 }
