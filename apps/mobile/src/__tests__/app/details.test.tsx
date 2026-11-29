@@ -71,11 +71,18 @@ describe('Cheque detail', () => {
   });
 
   it('shows an error with a retry', async () => {
-    mockApi({ 'GET /api/owner/cheques/chq-1': { status: 404, body: {} } });
+    mockApi({ 'GET /api/owner/cheques/chq-1': { status: 500, body: {} } });
     await renderApp(<ChequeDetailScreen />, { signedIn: false });
     mockApi({ 'GET /api/owner/cheques/chq-1': { body: chequeDetail() } });
     await fireEvent.press(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('AED 25,000')).toBeTruthy();
+  });
+
+  it('says a cheque that is gone is no longer available, with no retry (404)', async () => {
+    mockApi({ 'GET /api/owner/cheques/chq-1': { status: 404, body: {} } });
+    await renderApp(<ChequeDetailScreen />, { signedIn: false });
+    expect(await screen.findByText('This is no longer available')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 });
 

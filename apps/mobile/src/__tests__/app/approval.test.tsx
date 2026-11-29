@@ -192,7 +192,7 @@ describe('Approval request', () => {
     expect((await screen.findAllByText('Approved by silence')).length).toBeGreaterThan(0);
   });
 
-  it('shows the error state with a retry when the request is not the owner’s (404)', async () => {
+  it('says the request is no longer available, with a way back and no retry, when it is not the owner’s (404)', async () => {
     mockApi({
       'GET /api/owner/approvals/ap-1': {
         status: 404,
@@ -200,8 +200,11 @@ describe('Approval request', () => {
       },
     });
     await renderApp(<ApprovalScreen />);
-    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(await screen.findByText('This is no longer available')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(screen.queryByText('Replace water heater')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(router.back).toHaveBeenCalledTimes(1);
   });
 
   it('reads in Arabic with Western digits', async () => {

@@ -277,6 +277,23 @@ describe('Expense detail', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('AED 13,020')).toBeTruthy();
   });
+
+  it('says a voided expense opened from a notification is no longer there, and goes Home', async () => {
+    // Opened from a push: nothing to go back to.
+    routeState.canGoBack = false;
+    mockApi({
+      'GET /api/owner/expenses/exp-1': {
+        status: 404,
+        body: { error: { code: 'not_found', message: 'Expense not found' } },
+      },
+    });
+    await renderApp(<ExpenseDetailScreen />, { signedIn: false });
+    expect(await screen.findByText('This is no longer available')).toBeTruthy();
+    expect(screen.getByText('Vamar may have removed or replaced it.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(router.replace).toHaveBeenCalledWith('/(tabs)');
+  });
 });
 
 describe('Expenses tab filters and amounts', () => {

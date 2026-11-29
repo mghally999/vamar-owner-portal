@@ -10,7 +10,6 @@ import { AskVamar } from '@/ui/ask-vamar';
 import { AuthImage } from '@/ui/auth-image';
 import {
   Card,
-  ErrorState,
   Money,
   Row,
   SectionTitle,
@@ -21,6 +20,7 @@ import {
   layout,
   textAlignEnd,
 } from '@/ui';
+import { QueryErrorState } from '@/ui/query-error';
 
 export default function ChequeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,7 +29,8 @@ export default function ChequeDetailScreen() {
   const q = useCheque(id);
   const c = q.data;
 
-  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data)
+    return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
 
   return (
     <ScrollView contentContainerStyle={layout.screen}>

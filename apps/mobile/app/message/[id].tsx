@@ -3,8 +3,9 @@ import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useMarkRead, useReply, useThread } from '@/lib/message-queries';
 import { useMessageText } from '@/lib/message-text';
-import { Card, ErrorState, Skeleton, Text, layout } from '@/ui';
+import { Card, Skeleton, Text, layout } from '@/ui';
 import { linkHref, MessageBubble, MessageComposer, useLinkLabel } from '@/ui/message-parts';
+import { QueryErrorState } from '@/ui/query-error';
 
 /**
  * One conversation with Vamar: the subject and the item it is about, the messages oldest first,
@@ -33,7 +34,8 @@ export default function ThreadScreen() {
   const scroll = useRef<ScrollView>(null);
   const shownLast = useRef<string | undefined>(undefined);
 
-  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data)
+    return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
 
   return (
     <ScrollView

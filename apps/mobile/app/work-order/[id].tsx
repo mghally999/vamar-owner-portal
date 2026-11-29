@@ -8,20 +8,10 @@ import type { MessageKey } from '@/lib/messages';
 import { useWorkOrder } from '@/lib/queries';
 import { useTheme } from '@/lib/theme';
 import { WorkOrderApprovalCard } from '@/ui/approval-link';
-import {
-  Card,
-  Chip,
-  ErrorState,
-  Money,
-  Row,
-  SectionTitle,
-  Separator,
-  Skeleton,
-  Text,
-  layout,
-} from '@/ui';
+import { Card, Chip, Money, Row, SectionTitle, Separator, Skeleton, Text, layout } from '@/ui';
 import { AskVamar } from '@/ui/ask-vamar';
 import { AttachmentButton, AttachmentImage } from '@/ui/attachment';
+import { QueryErrorState } from '@/ui/query-error';
 
 /** One maintenance job: status, dates, contractor, the before and after photos and the invoice. */
 export default function WorkOrderDetailScreen() {
@@ -30,7 +20,8 @@ export default function WorkOrderDetailScreen() {
   const { t: tr, pick, date, lang } = useI18n();
   const q = useWorkOrder(id);
   const w = q.data;
-  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data)
+    return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
 
   const rows: [string, string][] = w
     ? [

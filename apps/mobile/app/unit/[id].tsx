@@ -31,6 +31,7 @@ import {
   layout,
 } from '@/ui';
 import { AskVamar } from '@/ui/ask-vamar';
+import { QueryErrorState } from '@/ui/query-error';
 
 /** The case type an opened case carries in its detail; an unknown one is left out. */
 const disputeTypeLabels = DISPUTE_TYPE_LABEL as Partial<
@@ -67,7 +68,8 @@ export default function UnitDetailScreen() {
     () => timeline.data?.pages.flatMap((p) => p.items) ?? [],
     [timeline.data],
   );
-  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data)
+    return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
 
   const status: UnitStatus | null = u
     ? u.occupied

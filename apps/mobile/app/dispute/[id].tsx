@@ -8,7 +8,6 @@ import {
   Card,
   DateText,
   EmptyState,
-  ErrorState,
   Money,
   Row,
   SectionTitle,
@@ -19,6 +18,7 @@ import {
   layout,
 } from '@/ui';
 import { AskVamar } from '@/ui/ask-vamar';
+import { QueryErrorState } from '@/ui/query-error';
 
 /** One case: case number and the cheque number(s), bank, amount, due and bounce dates and reason, then the updates. */
 export default function DisputeDetailScreen() {
@@ -26,7 +26,8 @@ export default function DisputeDetailScreen() {
   const { t: tr, pick, lang, date } = useI18n();
   const q = useDispute(id);
   const d = q.data;
-  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data)
+    return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
 
   return (
     <ScrollView contentContainerStyle={layout.screen}>

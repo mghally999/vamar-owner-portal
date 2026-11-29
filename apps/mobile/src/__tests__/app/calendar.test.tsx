@@ -278,4 +278,18 @@ describe('Maintenance', () => {
     expect(screen.getByText('منخفضة')).toBeTruthy();
     expect(screen.queryByText('أولوية منخفضة')).toBeNull();
   });
+
+  it('says a hidden job is no longer available, in Arabic, without a retry', async () => {
+    routeState.params = { id: 'wo-1' };
+    mockApi({
+      'GET /api/owner/work-orders/wo-1': {
+        status: 404,
+        body: { error: { code: 'not_found', message: 'Work order not found' } },
+      },
+    });
+    await renderApp(<WorkOrderDetailScreen />, { lang: 'ar' });
+    expect(await screen.findByText('هذا العنصر لم يعد متاحاً')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'إعادة المحاولة' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'رجوع' })).toBeTruthy();
+  });
 });

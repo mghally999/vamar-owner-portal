@@ -10,19 +10,9 @@ import type { ApprovalDetail } from '@/lib/approval-types';
 import { dubaiDay } from '@/lib/dubai-day';
 import { useI18n } from '@/lib/i18n';
 import { fonts, statusColors, useTheme } from '@/lib/theme';
-import {
-  Button,
-  Card,
-  ErrorState,
-  Money,
-  Row,
-  SectionTitle,
-  Separator,
-  Skeleton,
-  Text,
-  layout,
-} from '@/ui';
+import { Button, Card, Money, Row, SectionTitle, Separator, Skeleton, Text, layout } from '@/ui';
 import { AttachmentButton, AttachmentImage } from '@/ui/attachment';
+import { QueryErrorState } from '@/ui/query-error';
 
 const NOTE_MAX = 500;
 
@@ -40,7 +30,8 @@ export default function ApprovalScreen() {
   // reason it went away must stay on screen.
   const answer = useAnswerApproval(id);
   const alreadyAnswered = answer.isError && isAlreadyAnswered(answer.error);
-  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data)
+    return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
 
   return (
     <ScrollView

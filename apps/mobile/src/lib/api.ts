@@ -23,6 +23,11 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** The API has no such record for this owner: removed, hidden, replaced, or never theirs. */
+export function isNotFound(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.status === 404;
+}
+
 let accessToken: string | null = null;
 let refreshing: Promise<RefreshOutcome> | null = null;
 let onSessionLost: (() => void) | null = null;

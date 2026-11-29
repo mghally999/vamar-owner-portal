@@ -14,7 +14,6 @@ import { AuthImage } from '@/ui/auth-image';
 import {
   Card,
   Chip,
-  ErrorState,
   Money,
   Row,
   SectionTitle,
@@ -24,6 +23,7 @@ import {
   layout,
   textAlignEnd,
 } from '@/ui';
+import { QueryErrorState } from '@/ui/query-error';
 
 /**
  * One expense: the owner's share large, the invoice (image zoomable, PDF opened outside),
@@ -37,7 +37,8 @@ export default function ExpenseDetailScreen() {
   const e = q.data;
   const [zoom, setZoom] = useState<string | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
-  if (q.isError && !q.data) return <ErrorState onRetry={() => void q.refetch()} />;
+  if (q.isError && !q.data)
+    return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
 
   const rows: [string, React.ReactNode][] = e
     ? [
