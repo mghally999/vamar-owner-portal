@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { chequesHref } from '@/lib/cheque-filter';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
-import { formatPeriod } from '@/lib/shared';
+import { formatNumber, formatPeriod } from '@/lib/shared';
 import {
   launchStatementSelection,
   sameSelection,
@@ -144,7 +144,9 @@ export default function HomeScreen() {
         {d ? (
           <Amount
             fils={fils ?? 0}
-            size={num(fils ?? 0).length > 7 ? 'secondary' : 'body'}
+            // Measured on the plain number: in Arabic a negative one carries isolates that are
+            // not drawn, and would step it down where English keeps the size.
+            size={formatNumber(fils ?? 0, lang).length > 7 ? 'secondary' : 'body'}
             weight="medium"
             color="onHero"
           />

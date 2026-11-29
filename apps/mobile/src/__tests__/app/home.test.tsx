@@ -1,9 +1,10 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { useState } from 'react';
-import { Linking, Text } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 import { formatPeriod, resolvePreset, todayInDubai } from '@vamar/shared';
 import HomeScreen from '../../../app/(tabs)/index';
 import { useAuth, type AuthState } from '@/lib/auth';
+import { ltr } from '@/lib/bidi';
 import * as periodLinks from '@/lib/period';
 import { mockApi, sent } from '@/test/api';
 import { cheque, expense, summary } from '@/test/fixtures';
@@ -212,6 +213,17 @@ describe('Home', () => {
     expect(screen.queryByText('AED')).toBeNull();
     expect(screen.queryByText('Next cheque')).toBeNull();
     expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('sizes a negative net the same in Arabic as in English', async () => {
+    mockApi({ 'GET /api/owner/summary': { body: summary({ netFils: -507_500 }) } });
+    await renderApp(<HomeScreen />, { lang: 'ar' });
+    // "-5,075" is six characters; the isolates around it in Arabic are not drawn.
+    const net = await screen.findByText(ltr('-5,075'));
+    const collected = screen.getByText('25,000');
+    expect(StyleSheet.flatten(net.props.style).fontSize).toBe(
+      StyleSheet.flatten(collected.props.style).fontSize,
+    );
   });
 
   it('says so when a period has nothing in it', async () => {
