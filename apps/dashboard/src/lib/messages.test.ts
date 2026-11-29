@@ -29,4 +29,18 @@ describe('dashboard messages', () => {
       }
     }
   });
+
+  it('writes Arabic in formal Modern Standard Arabic, without Egyptian or Gulf words', () => {
+    const colloquial = new Set([
+      ...['ده', 'دي', 'مش', 'عايز', 'عاوز', 'بتاع', 'اللي', 'كده', 'علشان', 'عشان', 'معاك'],
+      ...['ازاي', 'إزاي', 'فين', 'دلوقتي', 'موبايل', 'موبايلك', 'الكود'],
+      ...['إيش', 'ايش', 'وش', 'ليش', 'شلون', 'تبي', 'تبغى', 'وايد'],
+    ]);
+    for (const k of keys) {
+      const words = messages.ar[k].match(/[\p{L}\p{M}]+/gu) ?? [];
+      // "و" (and) is written joined to the word after it.
+      const found = words.filter((w) => colloquial.has(w) || colloquial.has(w.replace(/^و/u, '')));
+      expect(found, `ar.${k}`).toEqual([]);
+    }
+  });
 });
