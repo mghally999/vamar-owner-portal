@@ -1,11 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import * as XLSX from 'xlsx';
 import {
+  autoMapColumns,
   cellText,
   coerce,
   excelSerialToDate,
   FIELDS,
   IMPORT_TARGETS,
   importBatches,
+  rowIssue,
   SCHEMAS,
   shapeRow,
 } from './import-rows';
@@ -117,5 +122,83 @@ describe('new sheets', () => {
     const batches = importBatches('shares', rows, 4);
     expect(batches.map((b) => b.length)).toEqual([3, 4]);
     expect(importBatches('owners', rows, 4).map((b) => b.length)).toEqual([4, 3]);
+  });
+});
+
+describe('column mapping', () => {
+  // The headers of every sheet of the template staff download from the import page.
+  const template = (() => {
+    const wb = XLSX.read(
+      readFileSync(resolve(__dirname, '../../public/vamar-import-template.xlsx')),
+    );
+    const out: Record<string, string[]> = {};
+    for (const name of wb.SheetNames) {
+      const sheet = wb.Sheets[name];
+      if (!sheet) continue;
+      const [header] = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1 });
+      out[name.toLowerCase()] = (header ?? []).map(String);
+    }
+    return out;
+  })();
+
+  it('maps every column of every template sheet to its own field, one column per field', () => {
+    for (const target of IMPORT_TARGETS) {
+      const headers = template[target];
+      expect(headers, target).toBeDefined();
+      const mapping = autoMapColumns(target, headers ?? []);
+      for (const f of FIELDS[target]) {
+        if (headers?.includes(f.key)) expect(mapping[f.key], `${target}.${f.key}`).toBe(f.key);
+      }
+      const used = Object.values(mapping);
+      expect(new Set(used).size, target).toBe(used.length);
+    }
+  });
+
+  it('keeps the two reasons apart, also with the letter s and labels in the header', () => {
+    expect(autoMapColumns('expenses', ['reasonAr', 'reasonEn'])).toMatchObject({
+      reasonAr: 'reasonAr',
+      reasonEn: 'reasonEn',
+    });
+    // Only the Arabic reason is in the sheet: the English one is not mapped to it as well.
+    const only = autoMapColumns('expenses', ['building', 'reasonAr', 'amountAed']);
+    expect(only['reasonAr']).toBe('reasonAr');
+    expect(only['reasonEn']).toBeUndefined();
+    // "sizeSqft (المساحة)", "  address | العنوان ": the key before a space, bar or bracket.
+    expect(autoMapColumns('units', ['sizeSqft (المساحة)'])['sizeSqft']).toBe('sizeSqft (المساحة)');
+    expect(autoMapColumns('buildings', ['  address | العنوان '])['address']).toBe(
+      '  address | العنوان ',
+    );
+    // A loose match by label still works for a sheet that is not the template.
+    expect(autoMapColumns('tenants', ['Company name'])['company']).toBe('Company name');
+  });
+});
+
+describe('dry-run issues', () => {
+  it('say what is wrong without zod English, and keep the schema words in both languages', () => {
+    const missing = SCHEMAS.owners.safeParse(shapeRow('owners', {}, {}));
+    expect(missing.success).toBe(false);
+    const issues = (missing.error?.issues ?? []).map((i) => rowIssue(i, {}));
+    expect(issues.find((i) => i.field === 'nameAr')?.kind).toBe('required');
+    const phone = owner({ nameAr: 'مالك', nameEn: 'Owner', phoneE164: '12345' });
+    const first = phone.error?.issues[0];
+    if (!first) throw new Error('no issue');
+    const issue = rowIssue(first, { phoneE164: '+97112345' });
+    expect(issue.field).toBe('phoneE164');
+    expect(issue.text?.en).toContain('UAE mobile');
+    expect(issue.text?.ar).toContain('إماراتي');
+    const lang = owner({
+      nameAr: 'مالك',
+      nameEn: 'Owner',
+      phoneE164: '0501234567',
+      preferredLang: 'fr',
+    });
+    const langIssue = lang.error?.issues[0];
+    if (!langIssue) throw new Error('no issue');
+    expect(rowIssue(langIssue, { preferredLang: 'fr' }).text?.ar).toContain('اللغة');
+    // A plain enum without its own words is named as such.
+    expect(
+      rowIssue({ code: 'invalid_value', path: ['type'], message: 'Invalid option' }, { type: 'x' })
+        .kind,
+    ).toBe('notAllowed');
   });
 });

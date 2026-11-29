@@ -12,6 +12,22 @@ export const actionMessagesEn = {
   expense_deleteConfirm: 'Delete this draft expense? This cannot be undone.',
   expense_post_unsaved:
     'This draft has changes that are not saved. Save them first, then post, so the posted expense is the one you see.',
+  import_issue_required: '{field}: required',
+  import_issue_tooShort: '{field}: too short',
+  import_issue_tooLong: '{field}: too long',
+  import_issue_tooSmall: '{field}: too small',
+  import_issue_tooBig: '{field}: too large',
+  import_issue_notAllowed: '{field}: not one of the allowed values',
+  import_issue_format: '{field}: wrong format',
+  import_issue_number: '{field}: must be a number',
+  import_issue_invalid: '{field}: not valid',
+  import_issue_text: '{field}: {text}',
+  import_issue_row: 'Row',
+  import_readFailed:
+    'This file could not be read. Save it as .xlsx from Excel and choose it again.',
+  import_failed: 'The import stopped: {reason}',
+  import_failedPartly:
+    'The import stopped after {done} of {total} batches: {reason} The batches already sent are saved; importing the same file again skips them and sends the rest.',
 } as const;
 
 export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
@@ -27,4 +43,19 @@ export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
   expense_deleteConfirm: 'هل تريد حذف مسودة المصروف هذه؟ لا يمكن التراجع عن ذلك.',
   expense_post_unsaved:
     'في هذه المسودة تعديلات غير محفوظة. يرجى حفظها أولاً ثم الترحيل، ليكون المصروف المرحّل هو ما تراه.',
+  import_issue_required: '{field}: مطلوب',
+  import_issue_tooShort: '{field}: قصير جداً',
+  import_issue_tooLong: '{field}: طويل جداً',
+  import_issue_tooSmall: '{field}: أصغر من المسموح',
+  import_issue_tooBig: '{field}: أكبر من المسموح',
+  import_issue_notAllowed: '{field}: ليس من القيم المسموح بها',
+  import_issue_format: '{field}: الصيغة غير صحيحة',
+  import_issue_number: '{field}: يجب أن يكون رقماً',
+  import_issue_invalid: '{field}: غير صالح',
+  import_issue_text: '{field}: {text}',
+  import_issue_row: 'الصف',
+  import_readFailed: 'تعذّرت قراءة هذا الملف. يرجى حفظه بصيغة .xlsx من Excel ثم اختياره مرة أخرى.',
+  import_failed: 'توقف الاستيراد: {reason}',
+  import_failedPartly:
+    'توقف الاستيراد بعد {done} من {total} دفعات: {reason} الدفعات المرسلة محفوظة؛ وعند استيراد الملف نفسه مرة أخرى تُتخطّى ويُرسل الباقي.',
 };

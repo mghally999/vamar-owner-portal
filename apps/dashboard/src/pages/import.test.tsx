@@ -79,7 +79,8 @@ describe('ImportPage', () => {
     const table = screen.getByRole('table');
     expect(within(table).getByText('+971501234567')).toBeTruthy();
     expect(within(table).getByText('en')).toBeTruthy();
-    expect(within(table).getByText(/phoneE164: /)).toBeTruthy();
+    // Problems are named by the field's label, in the reader's language, not by zod.
+    expect(within(table).getByText(/^Phone: Must be a UAE mobile number/)).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Import 1 rows' }));
     expect(await screen.findByText('Imported 1 rows. 0 failed.')).toBeTruthy();

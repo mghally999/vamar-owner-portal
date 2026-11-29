@@ -2,6 +2,7 @@
  * Excel import: parse in the browser (SheetJS), pick the sheet and target, map columns, dry-run
  * with the shared zod schemas, then commit in one request with an idempotency key.
  */
+import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import type * as Xlsx from 'xlsx';
 import type { WorkBook } from 'xlsx';
@@ -9,15 +10,18 @@ import type { WorkBook } from 'xlsx';
 // SheetJS is ~400 KB; it is loaded only when a file is chosen, never in the main bundle.
 let xlsx: typeof Xlsx | null = null;
 const loadXlsx = async () => (xlsx ??= await import('xlsx'));
+import { actionErrorKey } from '@/lib/action-errors';
 import { request } from '@/lib/api';
 import { IMPORT_BATCH_SIZE } from '@/lib/batch';
 import { useI18n } from '@/lib/i18n';
 import {
+  autoMapColumns,
   cellText,
   FIELDS,
   fileFingerprint,
   IMPORT_TARGETS,
   importBatches,
+  rowIssue,
   SCHEMAS,
   shapeRow,
   type Target,
@@ -28,7 +32,9 @@ import { Page } from '@/ui/shell';
 import { ResponsiveTable } from '@/ui/responsive-table';
 
 export function ImportPage() {
-  const { t, lang } = useI18n();
+  const { t, lang, pick } = useI18n();
+  const qc = useQueryClient();
+  const [failure, setFailure] = useState<string | null>(null);
   const [wb, setWb] = useState<WorkBook | null>(null);
   const [fileName, setFileName] = useState('');
   const [sheet, setSheet] = useState('');
@@ -61,19 +67,37 @@ export function ImportPage() {
         row: i + 2,
         data,
         ok: parsed.success,
+        // Each problem in the reader's language, named by the field's label, not zod's English.
         errors: parsed.success
           ? []
-          : parsed.error.issues.map((is) => `${is.path.join('.')}: ${is.message}`),
+          : parsed.error.issues.map((is) => {
+              const issue = rowIssue(is, data);
+              const spec = FIELDS[target].find((f) => f.key === issue.field);
+              const field = spec ? pick(spec.label.ar, spec.label.en) : t('import_issue_row');
+              return issue.text
+                ? t('import_issue_text', { field, text: pick(issue.text.ar, issue.text.en) })
+                : t(`import_issue_${issue.kind}`, { field });
+            }),
       };
     });
-  }, [rows, mapping, target]);
+  }, [rows, mapping, target, pick, t]);
   const okRows = dryRun.filter((r) => r.ok);
 
   async function onFile(file: File) {
-    const buf = await file.arrayBuffer();
-    const { read } = await loadXlsx();
-    const book = read(buf, { type: 'array' });
-    setFingerprint(await fileFingerprint(buf));
+    setFailure(null);
+    let book: WorkBook;
+    let print: string;
+    try {
+      const buf = await file.arrayBuffer();
+      const { read } = await loadXlsx();
+      book = read(buf, { type: 'array' });
+      print = await fileFingerprint(buf);
+    } catch {
+      // A corrupt or password-protected file, or the reader that did not load.
+      setFailure(t('import_readFailed'));
+      return;
+    }
+    setFingerprint(print);
     setWb(book);
     setFileName(file.name);
     setSheet(book.SheetNames[0] ?? '');
@@ -82,36 +106,12 @@ export function ImportPage() {
   }
 
   function autoMap(tg: Target, cols: string[]) {
-    const m: Record<string, string> = {};
-    for (const f of FIELDS[tg]) {
-      // A header that starts with the field key (as in vamar-import-template.xlsx) wins.
-      const exact = cols.find(
-        (c) => c.trim().split(/[s|(]/)[0]?.toLowerCase() === f.key.toLowerCase(),
-      );
-      if (exact) {
-        m[f.key] = exact;
-        continue;
-      }
-      const hit = cols.find((c) => {
-        const n = c.toLowerCase().replace(/[^a-z؀-ۿ]/g, '');
-        return (
-          n.includes(f.key.toLowerCase().replace('e164', '')) ||
-          n.includes(f.label.ar.replace(/[^؀-ۿ]/g, '').slice(0, 4)) ||
-          n.includes(
-            f.label.en
-              .toLowerCase()
-              .replace(/[^a-z]/g, '')
-              .slice(0, 5),
-          )
-        );
-      });
-      if (hit) m[f.key] = hit;
-    }
-    setMapping(m);
+    setMapping(autoMapColumns(tg, cols));
   }
 
   async function commit() {
     setBusy(true);
+    setFailure(null);
     const batches = importBatches(target, okRows, IMPORT_BATCH_SIZE);
     const total = {
       rowsOk: 0,
@@ -119,6 +119,7 @@ export function ImportPage() {
       results: [] as NonNullable<typeof result>['results'],
       alreadyDone: false,
     };
+    let done = 0;
     try {
       let sent = 0;
       for (const [i, batch] of batches.entries()) {
@@ -137,9 +138,21 @@ export function ImportPage() {
         total.rowsFailed += r.rowsFailed;
         total.results.push(...r.results);
         total.alreadyDone ||= r.alreadyDone === true;
+        done += 1;
       }
       setResult(total);
+    } catch (e) {
+      // Batches are committed one by one: say how far it got, the rest can be sent again.
+      const reason = t(actionErrorKey(e));
+      setFailure(
+        done > 0
+          ? t('import_failedPartly', { done, total: batches.length, reason })
+          : t('import_failed', { reason }),
+      );
+      if (done > 0) setResult(total);
     } finally {
+      // Whatever was committed shows up on the other pages.
+      if (done > 0) void qc.invalidateQueries();
       setProgress(null);
       setBusy(false);
     }
@@ -214,6 +227,7 @@ export function ImportPage() {
         </Field>
       </Card>
       <p className="text-[14px] text-ink-soft">{t('import_order')}</p>
+      {failure ? <Toast kind="error">{failure}</Toast> : null}
 
       {columns.length > 0 ? (
         <section>
@@ -264,7 +278,8 @@ export function ImportPage() {
             aside={
               <Button
                 onClick={() => void commit()}
-                disabled={okRows.length === 0 || result !== null}
+                // After a stopped import the button stays on: sending again skips the saved batches.
+                disabled={okRows.length === 0 || (result !== null && failure === null)}
                 loading={busy}
               >
                 {progress
