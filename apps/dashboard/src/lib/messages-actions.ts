@@ -41,6 +41,7 @@ export const actionMessagesEn = {
   report_unitsCount: '{n} units',
   report_exportFailed: 'The full list could not be loaded for the export. Please try again.',
   unit_notFound: 'This unit does not exist or was removed.',
+  totp_rateLimited: 'Too many attempts. Wait a few minutes, then enter the code again.',
 } as const;
 
 export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
@@ -84,4 +85,5 @@ export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
   report_unitsCount: '{n} وحدة',
   report_exportFailed: 'تعذّر تحميل القائمة كاملة للتصدير. يرجى المحاولة مرة أخرى.',
   unit_notFound: 'هذه الوحدة غير موجودة أو حُذفت.',
+  totp_rateLimited: 'محاولات كثيرة جداً. يرجى الانتظار بضع دقائق ثم إدخال الرمز مرة أخرى.',
 };

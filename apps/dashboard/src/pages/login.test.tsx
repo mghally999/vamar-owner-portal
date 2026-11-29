@@ -153,6 +153,46 @@ describe('LoginPage', () => {
     expect(api.to('POST', '/api/auth/staff/logout')).toHaveLength(1);
   });
 
+  it('tells a wrong code from a rate limit, a server error and no connection, and reads Arabic digits', async () => {
+    let answer: unknown = apiError(429, 'rate_limited', 'Slow down');
+    const { api, user } = await renderApp('/login', {
+      role: null,
+      routes: {
+        'POST /api/auth/staff/exchange': PRE_MFA,
+        'POST /api/auth/staff/totp/verify': () => {
+          if (answer instanceof Error) throw answer;
+          return answer;
+        },
+      },
+    });
+    await signIn(user);
+    const code = await screen.findByLabelText(/^Code/);
+    // Typed on an Arabic keyboard: the same six digits.
+    await user.type(code, '١٢٣٤٥٦');
+    expect(code).toHaveProperty('value', '123456');
+    await user.click(screen.getByRole('button', { name: 'Verify' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Too many attempts. Wait a few minutes, then enter the code again.',
+    );
+    // Not refused: the code stays for another try.
+    expect(code).toHaveProperty('value', '123456');
+    answer = apiError(500, 'internal');
+    await user.click(screen.getByRole('button', { name: 'Verify' }));
+    await vi.waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe(
+        'The server had a problem. Please try again in a moment.',
+      );
+    });
+    answer = new TypeError('Failed to fetch');
+    await user.click(screen.getByRole('button', { name: 'Verify' }));
+    await vi.waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe(
+        'The server could not be reached. Check your connection and try again.',
+      );
+    });
+    expect(api.last('POST', '/api/auth/staff/totp/verify').body).toMatchObject({ code: '123456' });
+  });
+
   it('signs straight in when 2-step login is off for the account', async () => {
     const { router, user } = await renderApp('/login', {
       role: null,
