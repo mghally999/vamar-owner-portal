@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type * as Xlsx from 'xlsx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { exportExcel, exportPdf, printHtml, sheetNames } from './export';
 
@@ -97,7 +98,7 @@ describe('exports', () => {
     expect(names[7]?.endsWith(' (2)')).toBe(true);
   });
   it('writes a workbook the real SheetJS accepts when two sheets share a name', async () => {
-    const real = await vi.importActual<typeof import('xlsx')>('xlsx');
+    const real = await vi.importActual<typeof Xlsx>('xlsx');
     const writeFile = vi.fn();
     vi.doMock('xlsx', () => ({ ...real, writeFile }));
     await exportExcel('twice.xlsx', [...sheets, ...sheets]);

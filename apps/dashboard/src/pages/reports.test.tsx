@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type * as Xlsx from 'xlsx';
 import { apiError, type ApiCall } from '@/test/api';
 import { building, chequeRow, owner, ownerDetail, page } from '@/test/fixtures';
 import { bucket, reportSummary, settings, v2Routes } from '@/test/fixtures-v2';
@@ -147,7 +148,7 @@ describe('ReportsPage', () => {
     'every report exports a workbook with sheet names Excel accepts (%s)',
     async (lang) => {
       // The real SheetJS refuses a repeated or invalid sheet name; only the download is faked.
-      const real = await vi.importActual<typeof import('xlsx')>('xlsx');
+      const real = await vi.importActual<typeof Xlsx>('xlsx');
       const writeFile = vi.fn();
       vi.doMock('xlsx', () => ({ ...real, writeFile }));
       const { user } = await renderApp('/reports?preset=last_3_months&ownerId=own-1', {
@@ -160,9 +161,9 @@ describe('ReportsPage', () => {
       for (const [i, tab] of tabs.entries()) {
         await user.click(tab);
         await vi.waitFor(() => {
-          expect(
-            (screen.getByRole('button', { name: excel }) as HTMLButtonElement).disabled,
-          ).toBe(false);
+          expect((screen.getByRole('button', { name: excel }) as HTMLButtonElement).disabled).toBe(
+            false,
+          );
         });
         await user.click(screen.getByRole('button', { name: excel }));
         await vi.waitFor(() => {
