@@ -53,11 +53,17 @@ describe('admin-only pages opened by address', () => {
   ])('%s shows the admins-only message to data entry staff', async (path, title, request) => {
     const { api } = await renderApp(path, { role: 'editor' });
     expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
-    expect(screen.getByText('Only an admin can change this.')).toBeTruthy();
+    expect(screen.getByText('Only an admin can open this page.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Invite staff' })).toBeNull();
     expect(screen.queryByText(/database may be waking up/)).toBeNull();
     const [method, url] = request.split(' ');
     expect(api.to(method ?? '', url ?? '')).toEqual([]);
+  });
+
+  it('says so in Arabic', async () => {
+    await renderApp('/audit', { role: 'viewer', lang: 'ar' });
+    expect(await screen.findByText('هذه الصفحة متاحة للمديرين فقط.')).toBeTruthy();
+    expect(screen.queryByText('المدير وحده يستطيع تغيير هذا.')).toBeNull();
   });
 
   it('a 403 from the API shows the permission message, not the waking database', async () => {

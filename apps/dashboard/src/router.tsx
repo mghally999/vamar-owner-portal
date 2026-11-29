@@ -109,8 +109,8 @@ function lazyPage<T extends Record<string, unknown>>(loader: () => Promise<T>, n
 
 /**
  * A page only admins may open (the API refuses the others its data). Anyone else opening it by
- * its address sees the Settings page's admins-only sentence instead of the page, its buttons and
- * an error about the database waking up.
+ * its address is told the page is for admins, instead of seeing the page, its buttons and an
+ * error about the database waking up.
  */
 function adminOnly(Inner: ComponentType & PrefetchablePage, titleKey: MessageKey) {
   const Guarded = () => {
@@ -120,7 +120,7 @@ function adminOnly(Inner: ComponentType & PrefetchablePage, titleKey: MessageKey
     return (
       <Page>
         <PageHeader title={t(titleKey)} />
-        <EmptyState title={t('adminOnly')} />
+        <EmptyState title={t('adminOnly_page')} />
       </Page>
     );
   };

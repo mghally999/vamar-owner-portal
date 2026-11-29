@@ -93,7 +93,7 @@ const en = {
   datePicker_year: 'Choose the year',
   datePicker_today: 'Today, {date}',
   datePicker_selected: '{date}, selected',
-  adminOnly: 'Only an admin can change this.',
+  adminOnly_page: 'Only an admin can open this page.',
   apiError_gridIncomplete:
     'Every cheque needs an amount, a cheque number and a bank before the contract can be activated.',
   apiError_totalMismatch: 'The cheque total differs from the annual rent. Confirm with a reason.',
@@ -860,7 +860,7 @@ const ar: Record<MessageKey, string> = {
   datePicker_year: 'اختر السنة',
   datePicker_today: 'اليوم، {date}',
   datePicker_selected: '{date}، محدد',
-  adminOnly: 'المدير وحده يستطيع تغيير هذا.',
+  adminOnly_page: 'هذه الصفحة متاحة للمديرين فقط.',
   apiError_gridIncomplete: 'يجب إدخال المبلغ ورقم الشيك والبنك لكل شيك قبل تفعيل العقد.',
   apiError_totalMismatch: 'إجمالي الشيكات يختلف عن الإيجار السنوي. يرجى التأكيد مع ذكر السبب.',
   apiError_sharesInvalid: 'يجب أن يكون مجموع حصص الملكية 100%.',
