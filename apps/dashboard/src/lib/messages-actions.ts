@@ -32,8 +32,8 @@ export const actionMessagesEn = {
     '2-step login can be switched off only for the demo accounts during the trial.',
   staff_deactivate_body:
     '{name} will be signed out on every device at once and cannot sign in until the account is activated again.',
-  staff_inviteExists: 'A staff account with this e-mail already exists.',
-  staff_inviteInvalid: 'Check the name and the e-mail address, then try again.',
+  staff_inviteExists: 'A staff account with this email already exists.',
+  staff_inviteInvalid: 'Check the name and the email address, then try again.',
   bank_delete_mapping_confirm: 'Delete the saved column mapping for {bank}?',
   search_failed: 'The search could not be run.',
   tenant_search: 'Search tenants by name',

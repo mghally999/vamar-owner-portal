@@ -160,15 +160,15 @@ describe('StaffPage', () => {
     const invite = within(dialog).getByRole('button', { name: 'Invite staff' });
     await user.click(invite);
     expect(
-      await within(dialog).findByText('A staff account with this e-mail already exists.'),
+      await within(dialog).findByText('A staff account with this email already exists.'),
     ).toBeTruthy();
     answer = apiError(422, 'validation', 'Invalid email');
     await user.click(invite);
     expect(
-      await within(dialog).findByText('Check the name and the e-mail address, then try again.'),
+      await within(dialog).findByText('Check the name and the email address, then try again.'),
     ).toBeTruthy();
     expect(
-      within(dialog).queryByText('A staff account with this e-mail already exists.'),
+      within(dialog).queryByText('A staff account with this email already exists.'),
     ).toBeNull();
   });
 
