@@ -165,6 +165,7 @@ export const print = {
   printToFileAsync: stub((_options: { html: string; base64: boolean }) =>
     Promise.resolve({ uri: 'file:///tmp/print-1.pdf' }),
   ),
+  printAsync: stub((_options: { uri: string }) => Promise.resolve()),
 };
 export const sharing = {
   __esModule: true,

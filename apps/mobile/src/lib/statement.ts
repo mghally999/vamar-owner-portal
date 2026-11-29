@@ -61,6 +61,18 @@ export async function sharePeriodStatementHtml(
   } catch {
     // keep the original uri
   }
-  if (await Sharing.isAvailableAsync())
+  if (!(await Sharing.isAvailableAsync())) return;
+  try {
     await Sharing.shareAsync(file, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+  } catch (e) {
+    // Android keeps an earlier share sheet "open" when the app was rebuilt behind it (after the
+    // print preview, for instance) and refuses every later one until a restart. The system print
+    // dialog shows the same PDF, with "Save as PDF", so the owner is never stuck on an error.
+    if (!isShareBusy(e)) throw e;
+    await Print.printAsync({ uri: file });
+  }
+}
+
+function isShareBusy(e: unknown): boolean {
+  return e instanceof Error && /another share request/i.test(e.message);
 }

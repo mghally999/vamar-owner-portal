@@ -116,4 +116,18 @@ describe('shareStatement', () => {
     expect(print.printToFileAsync).toHaveBeenCalled();
     expect(sharing.shareAsync).not.toHaveBeenCalled();
   });
+
+  it('shows the PDF in the print dialog when Android still holds an earlier share sheet', async () => {
+    sharing.shareAsync.mockRejectedValue(
+      new Error('Another share request is being processed now.'),
+    );
+    await expect(shareStatement(input())).resolves.toBeUndefined();
+    expect(print.printAsync).toHaveBeenCalledWith({ uri: expect.stringMatching(/\.pdf$/) });
+  });
+
+  it('still reports any other share failure', async () => {
+    sharing.shareAsync.mockRejectedValue(new Error('no activity'));
+    await expect(shareStatement(input())).rejects.toThrow('no activity');
+    expect(print.printAsync).not.toHaveBeenCalled();
+  });
 });
