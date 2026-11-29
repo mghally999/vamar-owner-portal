@@ -346,7 +346,7 @@ describe('WorkOrderDetailPage', () => {
     // Link dialog: an empty search, then a refused link.
     await user.click(screen.getByRole('button', { name: 'Link an invoice' }));
     let dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText('— · 2026-10-12')).toBeTruthy();
+    expect(await within(dialog).findByText('— · 12 Oct 2026')).toBeTruthy();
     await user.type(within(dialog).getByRole('textbox', { name: 'Search' }), 'nothing');
     expect(await within(dialog).findByText('No expenses in this period.')).toBeTruthy();
     await user.keyboard('{Escape}');
@@ -358,6 +358,24 @@ describe('WorkOrderDetailPage', () => {
     dialog = await screen.findByRole('dialog');
     await user.click(await within(dialog).findByRole('button', { name: /Lift 2 repair/ }));
     expect(await screen.findByText('Expense not found')).toBeTruthy();
+  });
+
+  it('lists the invoices to link with the app date format in Arabic', async () => {
+    const { user } = await renderApp('/work-orders/wo-2', {
+      role: 'editor',
+      lang: 'ar',
+      routes: routes({
+        'GET /api/staff/work-orders/:id': workOrderDetail({ id: 'wo-2', expenseId: null }),
+        'GET /api/staff/expenses': {
+          ...page([expenseRow({ invoiceNo: 'INV-7', invoiceDate: '2026-11-29' })]),
+          totals: expenseTotals(),
+        },
+      }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'ربط فاتورة' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('INV-7 · 29 نوفمبر 2026')).toBeTruthy();
+    expect(within(dialog).queryByText(/2026-11-29/)).toBeNull();
   });
 
   it('a done order shows when it was completed; record the invoice and cancel leave the page', async () => {

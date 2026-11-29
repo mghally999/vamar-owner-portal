@@ -496,7 +496,7 @@ function LinkExpenseDialog({
   onClose: () => void;
   onPick: (expenseId: string) => void;
 }) {
-  const { t, pick, money } = useI18n();
+  const { t, pick, money, date } = useI18n();
   const [text, setText] = useState('');
   const search = useDebounced(text.trim(), 300);
   const q = useExpenses({ buildingId, search: search || undefined });
@@ -533,7 +533,7 @@ function LinkExpenseDialog({
                   {pick(e.reasonAr, e.reasonEn)}
                 </span>
                 <span className="block text-[13px] text-ink-soft tnum">
-                  {e.invoiceNo ?? '—'} · {e.invoiceDate}
+                  {e.invoiceNo ?? '—'} · {date(e.invoiceDate)}
                 </span>
               </span>
               <span className="tnum">{money(e.totalFils)}</span>
