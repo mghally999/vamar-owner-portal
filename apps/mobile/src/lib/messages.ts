@@ -1,5 +1,7 @@
 const en = {
   tab_home: 'Home',
+  web_title: 'Vamar Owners',
+  web_description: 'Vamar Owners: your cheques, units and cases',
   tab_cheques: 'Cheques',
   tab_properties: 'Properties',
   tab_disputes: 'Disputes',
@@ -395,6 +397,8 @@ export type MessageKey = keyof typeof en;
 
 const ar: Record<MessageKey, string> = {
   tab_home: 'الرئيسية',
+  web_title: 'فامار للملاك',
+  web_description: 'فامار للملاك: شيكاتك ووحداتك ومنازعاتك',
   tab_cheques: 'الشيكات',
   tab_properties: 'العقارات',
   tab_disputes: 'المنازعات',

@@ -75,14 +75,29 @@ describe('LangProvider start-up', () => {
   it('on the web sets the page direction instead of reloading', async () => {
     jest.replaceProperty(Platform, 'OS', 'web');
     const documentElement = { dir: '', lang: '' };
-    Object.assign(globalThis, { document: { documentElement } });
+    const description = { setAttribute: jest.fn() };
+    const doc = {
+      documentElement,
+      title: 'فامار للملاك',
+      querySelector: jest.fn((selector: string) =>
+        selector === 'meta[name="description"]' ? description : null,
+      ),
+    };
+    Object.assign(globalThis, { document: doc });
     try {
       await setItem('lang', 'ar');
       await start();
       expect(await screen.findByText('ar ready:true rtl:true')).toBeTruthy();
       expect(documentElement).toEqual({ dir: 'rtl', lang: 'ar' });
+      expect(doc.title).toBe('فامار للملاك');
       await act(() => current().switchLang('en'));
       expect(documentElement).toEqual({ dir: 'ltr', lang: 'en' });
+      // The browser tab and the page description follow the language.
+      expect(doc.title).toBe('Vamar Owners');
+      expect(description.setAttribute).toHaveBeenLastCalledWith(
+        'content',
+        'Vamar Owners: your cheques, units and cases',
+      );
       expect(screen.getByText('en ready:true rtl:false')).toBeTruthy();
       expect(updates.reloadAsync).not.toHaveBeenCalled();
     } finally {

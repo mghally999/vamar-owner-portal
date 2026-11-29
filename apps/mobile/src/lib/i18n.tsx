@@ -46,16 +46,29 @@ function deviceDefault(): Lang {
   return first?.languageCode === 'en' ? 'en' : 'ar';
 }
 
+interface WebDocument {
+  documentElement: { dir: string; lang: string };
+  title?: string;
+  querySelector?: (
+    selector: string,
+  ) => { setAttribute: (name: string, value: string) => void } | null;
+}
+
 /**
  * On the web the layout direction is the page's `dir` attribute (CSS), not React Native's RTL
- * flag, which never changes there; reloading to flip it would loop.
+ * flag, which never changes there; reloading to flip it would loop. The tab title and the page
+ * description follow the language too (public/index.html starts them in Arabic).
  */
 function applyWebDirection(l: Lang): void {
-  const el = (globalThis as { document?: { documentElement: { dir: string; lang: string } } })
-    .document?.documentElement;
-  if (!el) return;
+  const doc = (globalThis as { document?: WebDocument }).document;
+  const el = doc?.documentElement;
+  if (!doc || !el) return;
   el.dir = l === 'ar' ? 'rtl' : 'ltr';
   el.lang = l;
+  doc.title = messages[l].web_title;
+  doc
+    .querySelector?.('meta[name="description"]')
+    ?.setAttribute('content', messages[l].web_description);
 }
 
 export function LangProvider({ children }: { children: ReactNode }) {
