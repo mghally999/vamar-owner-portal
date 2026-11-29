@@ -737,7 +737,7 @@ const ar: Record<MessageKey, string> = {
   signIn: 'تسجيل الدخول',
   signingIn: 'جارٍ الدخول…',
   login_emailRequired: 'أدخل بريدك الإلكتروني.',
-  login_emailInvalid: 'أدخل بريداً إلكترونياً صحيحاً، مثل ⁦name@example.com⁩.',
+  login_emailInvalid: 'أدخل بريداً إلكترونياً صحيحاً، مثل \u2066name@example.com\u2069.',
   login_passwordRequired: 'أدخل كلمة المرور.',
   login_failed: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
   login_not_staff: 'هذا البريد ليس حساب موظف في فامار.',

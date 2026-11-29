@@ -243,7 +243,9 @@ describe('LoginPage', () => {
     expect(described(screen.getByLabelText(/^كلمة المرور/))).toBe('أدخل كلمة المرور.');
     await user.type(email, 'omar');
     await user.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
-    expect(described(email)).toBe('أدخل بريداً إلكترونياً صحيحاً، مثل ⁦name@example.com⁩.');
+    expect(described(email)).toBe(
+      'أدخل بريداً إلكترونياً صحيحاً، مثل \u2066name@example.com\u2069.',
+    );
     expect(firebaseEmailLogin).not.toHaveBeenCalled();
   });
 
