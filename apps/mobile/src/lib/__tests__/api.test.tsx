@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/react-native';
 import {
   ApiRequestError,
   API_BASE,
@@ -112,6 +113,44 @@ describe('request', () => {
       message: 'Unauthorized',
     });
     expect(sent('POST /api/auth/owner/refresh')).toHaveLength(0);
+  });
+
+  it('waits for a refresh still running at start-up instead of asking without a token', async () => {
+    await setItem('refreshToken', 'refresh-1');
+    let answer: (reply: { body: unknown }) => void = () => undefined;
+    mockApi({
+      'POST /api/auth/owner/refresh': () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      'GET /api/owner/summary': (req) =>
+        req.headers.get('authorization') === 'Bearer access-2'
+          ? { body: { ok: true } }
+          : { status: 401, body: {} },
+    });
+    const starting = refreshSession();
+    const asked = request('/api/owner/summary');
+    await waitFor(() => {
+      expect(sent('POST /api/auth/owner/refresh')).toHaveLength(1);
+    });
+    expect(sent('GET /api/owner/summary')).toHaveLength(0);
+    answer({ body: tokens });
+    await starting;
+    await expect(asked).resolves.toEqual({ ok: true });
+    expect(sent('GET /api/owner/summary')).toHaveLength(1);
+  });
+
+  it('refreshes a 401 sent without a token when a refresh token is stored', async () => {
+    await setItem('refreshToken', 'refresh-1');
+    mockApi({
+      'POST /api/auth/owner/refresh': { body: tokens },
+      'GET /api/owner/summary': (req) =>
+        req.headers.get('authorization') === 'Bearer access-2'
+          ? { body: { ok: true } }
+          : { status: 401, body: {} },
+    });
+    await expect(request('/api/owner/summary')).resolves.toEqual({ ok: true });
+    expect(sessionLost).not.toHaveBeenCalled();
   });
 
   it('turns an error body into an ApiRequestError with its code and details', async () => {

@@ -80,6 +80,19 @@ export async function refreshSession(): Promise<RefreshOutcome> {
   return refreshing;
 }
 
+/** The longest a request waits for a refresh already running before it goes without it. */
+export const REFRESH_WAIT_MS = 10_000;
+
+function waitAtMost(p: Promise<unknown>, ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    void p.finally(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const run = async (token: string | null) => {
     const headers = new Headers(init.headers);
@@ -88,11 +101,19 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     headers.set('accept-language', 'ar');
     return fetch(`${API_BASE}${path}`, { ...init, headers });
   };
-  let res = await run(accessToken);
-  if (res.status === 401 && accessToken) {
+  // A refresh still running (the start-up one on a slow network, which the splash does not wait
+  // for) brings the token this request needs: asking without it would only get a 401. A refresh
+  // that hangs holds a request for REFRESH_WAIT_MS at most.
+  if (refreshing) await waitAtMost(refreshing, REFRESH_WAIT_MS);
+  const sentToken = accessToken;
+  let res = await run(sentToken);
+  if (res.status === 401) {
+    // Without a token too: the app may be signed in with only the stored refresh token (the
+    // start-up refresh timed out). With no stored token this asks nothing of the API.
     const next = await refreshSession();
     if (next.ok) res = await run(next.token);
-    else if (next.reason !== 'transient') onSessionLost?.();
+    else if (sentToken ? next.reason !== 'transient' : next.reason === 'unauthenticated')
+      onSessionLost?.();
   }
   if (res.ok) return (await res.json()) as T;
   let code = 'http_error';
