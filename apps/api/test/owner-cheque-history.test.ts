@@ -241,3 +241,45 @@ describe('everyone else stays out', () => {
     expect(list.body.items.map((c) => c.id)).toEqual(dues.slice(4).map((d) => d.id));
   });
 });
+
+describe('a sold unit: links between cheques and to the unit', () => {
+  interface Links {
+    replacesChequeId: string | null;
+    replacedByChequeId: string | null;
+    unitOpen: boolean;
+  }
+  const links = (who: OwnerKey, chequeId: string) =>
+    w.json<Links>(`/api/owner/cheques/${chequeId}`, { token: tok[who] });
+
+  it('links a replaced cheque and its replacement only for an owner who may open both', async () => {
+    // Khalid's cheque (due while he held the unit) replaced by one due in Mariam's time.
+    await w.db
+      .update(schema.cheques)
+      .set({ replacesChequeId: dues[1]!.id })
+      .where(eq(schema.cheques.id, dues[3]!.id));
+    try {
+      const seller = await links('khalid', dues[1]!.id);
+      expect(seller.status).toBe(200);
+      expect(seller.body.replacedByChequeId).toBeNull();
+      const between = await links('mariam', dues[3]!.id);
+      expect(between.status).toBe(200);
+      expect(between.body.replacesChequeId).toBeNull();
+      // The owner now holds the unit and opens both.
+      const holder = await links('rashid', dues[1]!.id);
+      expect(holder.body.replacedByChequeId).toBe(dues[3]!.id);
+      const holderNew = await links('rashid', dues[3]!.id);
+      expect(holderNew.body.replacesChequeId).toBe(dues[1]!.id);
+    } finally {
+      await w.db
+        .update(schema.cheques)
+        .set({ replacesChequeId: null })
+        .where(eq(schema.cheques.id, dues[3]!.id));
+    }
+  });
+
+  it('offers the unit only to the owner who holds it now', async () => {
+    expect((await links('khalid', dues[0]!.id)).body.unitOpen).toBe(false);
+    expect((await links('mariam', dues[3]!.id)).body.unitOpen).toBe(false);
+    expect((await links('rashid', dues[4]!.id)).body.unitOpen).toBe(true);
+  });
+});

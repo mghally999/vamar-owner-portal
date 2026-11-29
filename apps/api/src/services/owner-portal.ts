@@ -315,18 +315,37 @@ export async function ownerChequeDetail(db: Dbx, ownerId: string, chequeId: stri
     .from(chequeEvents)
     .where(eq(chequeEvents.chequeId, chequeId))
     .orderBy(asc(chequeEvents.at), asc(chequeEvents.id));
-  // A replaced cheque and its replacement link to each other (same contract, so same owners).
-  const [replacement] = await db
-    .select({ id: cheques.id })
-    .from(cheques)
-    .where(eq(cheques.replacesChequeId, chequeId))
-    .limit(1);
+  // A replaced cheque and its replacement link to each other, each only when this owner may open
+  // it: the two have their own due dates, so a seller (or a buyer in between) may hold one and
+  // not the other.
+  const linked = (where: SQL) =>
+    db
+      .select({ id: cheques.id })
+      .from(cheques)
+      .innerJoin(contracts, eq(contracts.id, cheques.contractId))
+      .where(and(where, chequeInOwnerScope(db, ownerId), sql`${contracts.status} <> 'draft'`))
+      .limit(1);
   const { imageKey, replacesChequeId, ...rest } = row;
+  const [replacement] = await linked(eq(cheques.replacesChequeId, chequeId));
+  const [replaced] = replacesChequeId ? await linked(eq(cheques.id, replacesChequeId)) : [];
+  // The unit screen opens only for a unit the owner holds now; a seller's past cheque has no link.
+  const [holding] = await db
+    .select({ id: unitOwnerships.id })
+    .from(unitOwnerships)
+    .where(
+      and(
+        eq(unitOwnerships.unitId, rest.unitId),
+        eq(unitOwnerships.ownerId, ownerId),
+        isNull(unitOwnerships.toDate),
+      ),
+    )
+    .limit(1);
   return {
     ...withShare(rest),
     hasImage: imageKey !== null,
-    replacesChequeId,
+    replacesChequeId: replaced?.id ?? null,
     replacedByChequeId: replacement?.id ?? null,
+    unitOpen: holding !== undefined,
     timeline,
   };
 }
