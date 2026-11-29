@@ -22,6 +22,7 @@ import {
 import { PeriodSwitcher } from '@/ui/period-switcher';
 import { FilterChip, FilterChipRow } from '@/ui/filter-chip';
 import { Segmented } from '@/ui/segmented';
+import { LoadMoreError } from '@/ui/load-more-error';
 
 interface Category {
   id: string;
@@ -223,6 +224,11 @@ export default function ExpensesScreen() {
           onEndReached={() => {
             if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
           }}
+          ListFooterComponent={
+            <View style={{ paddingHorizontal: 16 }}>
+              <LoadMoreError query={q} />
+            </View>
+          }
           onRefresh={() => void Promise.all([q.refetch(), summary.refetch()])}
           refreshing={q.isRefetching}
           renderItem={({ item: e }) => (

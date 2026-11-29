@@ -57,6 +57,38 @@ describe('Disputes', () => {
     });
   });
 
+  it('says when the next page could not be loaded, keeps the rows and loads it on retry', async () => {
+    let failNext = true;
+    mockApi({
+      'GET /api/owner/disputes': (req) =>
+        req.query.get('cursor') === 'p2'
+          ? failNext
+            ? { status: 500, body: {} }
+            : { body: { items: [dispute({ id: 'dsp-3', type: 'damages' })], nextCursor: null } }
+          : { body: { items, nextCursor: 'p2' } },
+    });
+    await renderApp(<DisputesScreen />);
+    await fireEvent(await screen.findByText('Eviction'), 'endReached');
+    expect(await screen.findByText('Could not load more.')).toBeTruthy();
+    expect(screen.getByText('Eviction')).toBeTruthy();
+    failNext = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Damages')).toBeTruthy();
+    expect(screen.queryByText('Could not load more.')).toBeNull();
+  });
+
+  it('says so in Arabic when the next page could not be loaded', async () => {
+    mockApi({
+      'GET /api/owner/disputes': (req) =>
+        req.query.get('cursor') === 'p2'
+          ? { status: 500, body: {} }
+          : { body: { items, nextCursor: 'p2' } },
+    });
+    await renderApp(<DisputesScreen />, { lang: 'ar' });
+    await fireEvent(await screen.findByText('إخلاء'), 'endReached');
+    expect(await screen.findByText('تعذّر تحميل المزيد.')).toBeTruthy();
+  });
+
   it('loads more as the owner scrolls and reloads when pulled', async () => {
     mockApi({
       'GET /api/owner/disputes': (req) =>

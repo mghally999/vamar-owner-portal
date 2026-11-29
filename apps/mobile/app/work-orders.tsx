@@ -8,6 +8,7 @@ import { useWorkOrders } from '@/lib/queries';
 import type { WorkOrderItem } from '@/lib/types';
 import { Card, Chip, DateText, EmptyState, ErrorState, Row, Skeleton, Text } from '@/ui';
 import { PendingApprovalsBanner } from '@/ui/approval-link';
+import { LoadMoreError } from '@/ui/load-more-error';
 
 /** Maintenance jobs on the owner's units, newest first: what is broken, what was done, what it cost. */
 export default function WorkOrdersScreen() {
@@ -48,6 +49,7 @@ export default function WorkOrdersScreen() {
       onEndReached={() => {
         if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
       }}
+      ListFooterComponent={<LoadMoreError query={q} />}
       onRefresh={() => void q.refetch()}
       refreshing={q.isRefetching}
       renderItem={({ item: w }) => (

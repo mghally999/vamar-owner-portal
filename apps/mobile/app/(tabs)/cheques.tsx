@@ -21,6 +21,7 @@ import { Agenda, Legend, MonthGrid } from '@/ui/calendar';
 import { PeriodSwitcher } from '@/ui/period-switcher';
 import { FilterChip, FilterChipRow } from '@/ui/filter-chip';
 import { Segmented } from '@/ui/segmented';
+import { LoadMoreError } from '@/ui/load-more-error';
 
 type Section = { kind: 'header'; date: string } | { kind: 'cheque'; cheque: ChequeItem };
 
@@ -221,6 +222,7 @@ export default function ChequesScreen() {
           onEndReached={() => {
             if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
           }}
+          ListFooterComponent={<LoadMoreError query={q} />}
           onRefresh={() => void q.refetch()}
           refreshing={q.isRefetching}
           renderItem={({ item }) =>

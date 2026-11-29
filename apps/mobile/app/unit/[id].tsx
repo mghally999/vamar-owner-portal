@@ -32,6 +32,7 @@ import {
 } from '@/ui';
 import { AskVamar } from '@/ui/ask-vamar';
 import { QueryErrorState } from '@/ui/query-error';
+import { LoadMoreError } from '@/ui/load-more-error';
 
 /** The case type an opened case carries in its detail; an unknown one is left out. */
 const disputeTypeLabels = DISPUTE_TYPE_LABEL as Partial<
@@ -273,6 +274,7 @@ export default function UnitDetailScreen() {
                 onPress={() => void timeline.fetchNextPage()}
               />
             ) : null}
+            <LoadMoreError query={timeline} />
           </Card>
         )}
       </View>

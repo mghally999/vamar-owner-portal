@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { useDisputes } from '@/lib/queries';
 import type { DisputeItem } from '@/lib/types';
 import { Card, DateText, EmptyState, ErrorState, Money, Row, Skeleton, Text } from '@/ui';
+import { LoadMoreError } from '@/ui/load-more-error';
 
 /** Disputes tab: newest first, loaded page by page as the owner scrolls. */
 export default function DisputesScreen() {
@@ -44,6 +45,7 @@ export default function DisputesScreen() {
       onEndReached={() => {
         if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
       }}
+      ListFooterComponent={<LoadMoreError query={q} />}
       onRefresh={() => void q.refetch()}
       refreshing={q.isRefetching}
       renderItem={({ item: d }) => (
