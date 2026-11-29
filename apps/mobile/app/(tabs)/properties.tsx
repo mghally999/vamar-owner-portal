@@ -20,6 +20,7 @@ import {
   Text,
 } from '@/ui';
 import { BuildingBudget } from '@/ui/budget-card';
+import { ltrIn, percentText } from '@/lib/bidi';
 
 type RowItem =
   | { kind: 'building'; building: BuildingItem }
@@ -33,7 +34,7 @@ type RowItem =
  */
 export default function PropertiesScreen() {
   const t = useTheme();
-  const { t: tr, tn, pick } = useI18n();
+  const { t: tr, tn, pick, lang } = useI18n();
   const buildings = useBuildings();
   const units = useUnits();
   // Optional: a building without a budget, or a failed request, shows the card without it.
@@ -169,11 +170,11 @@ export default function PropertiesScreen() {
               >
                 <Row style={{ justifyContent: 'space-between', gap: 8 }}>
                   <Text weight="medium" tnum style={{ flexShrink: 1 }}>
-                    {u.unitNo}
+                    {ltrIn(lang, u.unitNo)}
                     {u.shareBp < 10_000 ? (
                       <Text variant="caption" color="faint" tnum>
                         {'  '}
-                        {tr('unit_share', { pct: sharePct(u.shareBp) })}
+                        {tr('unit_share', { pct: percentText(sharePct(u.shareBp), lang) })}
                       </Text>
                     ) : null}
                   </Text>

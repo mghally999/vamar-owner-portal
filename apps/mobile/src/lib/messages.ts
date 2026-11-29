@@ -88,7 +88,7 @@ const en = {
   cheque_replaces: 'Replaces an earlier cheque',
   cheque_openLinked: 'Open',
   cheque_timeline_empty: 'No changes to this cheque yet.',
-  cheque_yourShare: 'Your share ({pct}%)',
+  cheque_yourShare: 'Your share ({pct})',
   cheque_image: 'Cheque image',
   cheque_bounceReason: 'Reason',
 
@@ -110,7 +110,7 @@ const en = {
   unit_contracts_empty: 'No contracts on this unit yet.',
   unit_cheques_empty: 'No cheques for this unit yet.',
   unit_cheques: 'Cheques',
-  unit_share: 'Your share {pct}%',
+  unit_share: 'Your share {pct}',
 
   disputes_empty: 'No disputes on your units.',
   dispute_case: 'Case',
@@ -481,7 +481,7 @@ const ar: Record<MessageKey, string> = {
   cheque_replaces: 'يحل محل شيك سابق',
   cheque_openLinked: 'فتح',
   cheque_timeline_empty: 'لا توجد تغييرات على هذا الشيك بعد.',
-  cheque_yourShare: 'حصتك ({pct}%)',
+  cheque_yourShare: 'حصتك ({pct})',
   cheque_image: 'صورة الشيك',
   cheque_bounceReason: 'السبب',
 
@@ -503,7 +503,7 @@ const ar: Record<MessageKey, string> = {
   unit_contracts_empty: 'لا توجد عقود على هذه الوحدة بعد.',
   unit_cheques_empty: 'لا توجد شيكات لهذه الوحدة بعد.',
   unit_cheques: 'الشيكات',
-  unit_share: 'حصتك {pct}%',
+  unit_share: 'حصتك {pct}',
 
   disputes_empty: 'لا توجد منازعات على وحداتك.',
   dispute_case: 'القضية',

@@ -9,6 +9,7 @@ import type { WorkOrderItem } from '@/lib/types';
 import { Card, Chip, DateText, EmptyState, ErrorState, Row, Skeleton, Text } from '@/ui';
 import { PendingApprovalsBanner } from '@/ui/approval-link';
 import { LoadMoreError } from '@/ui/load-more-error';
+import { ltrIn } from '@/lib/bidi';
 
 /** Maintenance jobs on the owner's units, newest first: what is broken, what was done, what it cost. */
 export default function WorkOrdersScreen() {
@@ -64,7 +65,7 @@ export default function WorkOrdersScreen() {
               </Row>
               <Text variant="secondary" color="soft">
                 {pick(w.buildingNameAr, w.buildingNameEn)}
-                {w.unitNo ? ` ${w.unitNo}` : ''}
+                {w.unitNo ? ` ${ltrIn(lang, w.unitNo)}` : ''}
                 {w.priority === 'urgent' ? ` · ${tr('workOrder_priority_urgent')}` : ''}
               </Text>
               <Row style={{ justifyContent: 'space-between' }}>

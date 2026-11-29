@@ -9,14 +9,14 @@ import { useI18n } from './i18n';
 const ar = {
   budget_title: 'ميزانية {year}',
   budget_spent: 'صُرف {actual} من {budget}',
-  budget_forecast: 'المتوقع مع التكاليف الثابتة المتبقية: {forecast} ({pct}%)',
+  budget_forecast: 'المتوقع مع التكاليف الثابتة المتبقية: {forecast} ({pct})',
   budget_note: 'أرقام المبنى كاملة كما تديرها فامار، لا حصتك.',
 };
 
 const en: Record<keyof typeof ar, string> = {
   budget_title: '{year} budget',
   budget_spent: '{actual} spent of {budget}',
-  budget_forecast: 'Expected with the fixed costs still due: {forecast} ({pct}%)',
+  budget_forecast: 'Expected with the fixed costs still due: {forecast} ({pct})',
   budget_note: "The building's full figures as Vamar manages them, not your share.",
 };
 

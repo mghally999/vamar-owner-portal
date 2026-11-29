@@ -13,6 +13,7 @@ import { AskVamar } from '@/ui/ask-vamar';
 import { AttachmentButton, AttachmentImage } from '@/ui/attachment';
 import { QueryErrorState } from '@/ui/query-error';
 import { FreeText } from '@/ui/free-text';
+import { ltrIn } from '@/lib/bidi';
 
 /** One maintenance job: status, dates, contractor, the before and after photos and the invoice. */
 export default function WorkOrderDetailScreen() {
@@ -45,7 +46,7 @@ export default function WorkOrderDetailScreen() {
             </Text>
             <Text variant="secondary" color="soft">
               {pick(w.buildingNameAr, w.buildingNameEn)}
-              {w.unitNo ? ` ${w.unitNo}` : ''}
+              {w.unitNo ? ` ${ltrIn(lang, w.unitNo)}` : ''}
             </Text>
             {w.description ? <FreeText variant="secondary">{w.description}</FreeText> : null}
           </>

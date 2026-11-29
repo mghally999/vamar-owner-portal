@@ -22,6 +22,7 @@ import { PeriodSwitcher } from '@/ui/period-switcher';
 import { FilterChip, FilterChipRow } from '@/ui/filter-chip';
 import { Segmented } from '@/ui/segmented';
 import { LoadMoreError } from '@/ui/load-more-error';
+import { ltrIn, percentText } from '@/lib/bidi';
 
 type Section = { kind: 'header'; date: string } | { kind: 'cheque'; cheque: ChequeItem };
 
@@ -30,7 +31,7 @@ type Section = { kind: 'header'; date: string } | { kind: 'cheque'; cheque: Cheq
  * Home's figures open it with a status (`?status=cleared`, or `all`), which sets the status filter.
  */
 export default function ChequesScreen() {
-  const { t: tr, pick, date } = useI18n();
+  const { t: tr, pick, date, lang } = useI18n();
   const params = useLocalSearchParams<{ status?: string }>();
   const { selection, setSelection, period } = usePeriod();
   const settings = useMe().data?.settings;
@@ -246,15 +247,17 @@ export default function ChequesScreen() {
                     </Row>
                     <Text variant="secondary" color="soft">
                       {pick(item.cheque.buildingNameAr, item.cheque.buildingNameEn)}{' '}
-                      {item.cheque.unitNo} · {item.cheque.tenantName}
+                      {ltrIn(lang, item.cheque.unitNo)} · {item.cheque.tenantName}
                     </Text>
                     <Row style={{ gap: 10 }}>
                       <Text variant="caption" color="faint" tnum>
-                        {tr('cheque_no')} {item.cheque.chequeNo ?? '—'}
+                        {tr('cheque_no')} {ltrIn(lang, item.cheque.chequeNo ?? '—')}
                       </Text>
                       {item.cheque.shared ? (
                         <Text variant="caption" color="faint" tnum>
-                          {tr('cheque_yourShare', { pct: sharePct(item.cheque.shareBp) })}
+                          {tr('cheque_yourShare', {
+                            pct: percentText(sharePct(item.cheque.shareBp), lang),
+                          })}
                         </Text>
                       ) : null}
                     </Row>

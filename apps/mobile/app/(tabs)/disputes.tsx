@@ -7,6 +7,7 @@ import { useDisputes } from '@/lib/queries';
 import type { DisputeItem } from '@/lib/types';
 import { Card, DateText, EmptyState, ErrorState, Money, Row, Skeleton, Text } from '@/ui';
 import { LoadMoreError } from '@/ui/load-more-error';
+import { ltrIn } from '@/lib/bidi';
 
 /** Disputes tab: newest first, loaded page by page as the owner scrolls. */
 export default function DisputesScreen() {
@@ -59,14 +60,14 @@ export default function DisputesScreen() {
                 </Text>
               </Row>
               <Text variant="secondary" color="soft">
-                {pick(d.buildingNameAr, d.buildingNameEn)} {d.unitNo}
+                {pick(d.buildingNameAr, d.buildingNameEn)} {ltrIn(lang, d.unitNo)}
                 {d.tenantName ? ` · ${d.tenantName}` : ''}
               </Text>
               {/* One line each: side by side, both halves wrapped mid-number on a phone. */}
               <Text variant="caption" color="faint" tnum>
-                {tr('dispute_case')} {d.caseNo}
+                {tr('dispute_case')} {ltrIn(lang, d.caseNo)}
                 {d.chequeNos.length
-                  ? ` · ${tr('dispute_chequeNos', { nos: d.chequeNos.join(lang === 'ar' ? '، ' : ', ') })}`
+                  ? ` · ${tr('dispute_chequeNos', { nos: d.chequeNos.map((no) => ltrIn(lang, no)).join(lang === 'ar' ? '، ' : ', ') })}`
                   : ''}
               </Text>
               {d.nextHearingDate ? (

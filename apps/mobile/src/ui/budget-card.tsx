@@ -10,6 +10,7 @@ import type { OwnerBuildingBudget, OwnerBudgetLine } from '@/lib/budget-queries'
 import { useI18n } from '@/lib/i18n';
 import { useTheme, type Theme } from '@/lib/theme';
 import { Row, Separator, Text } from './index';
+import { percentText } from '@/lib/bidi';
 
 function levelColor(t: Theme, level: BudgetLevel): string {
   return level === 'over'
@@ -21,7 +22,7 @@ function levelColor(t: Theme, level: BudgetLevel): string {
 
 function BudgetLineRow({ line }: { line: OwnerBudgetLine }) {
   const t = useTheme();
-  const { money, pick } = useI18n();
+  const { money, pick, lang } = useI18n();
   const { t: tb, levelLabel, totalLabel } = useBudgetText();
   const name =
     line.nameAr !== null && line.nameEn !== null ? pick(line.nameAr, line.nameEn) : totalLabel;
@@ -44,7 +45,7 @@ function BudgetLineRow({ line }: { line: OwnerBudgetLine }) {
           tnum
           style={{ color: line.level === 'ok' ? t.colors.ink : color }}
         >
-          {`${String(line.percent)}%`}
+          {percentText(line.percent, lang)}
         </Text>
       </Row>
       <View
@@ -80,7 +81,10 @@ function BudgetLineRow({ line }: { line: OwnerBudgetLine }) {
       </Text>
       {line.projectedFils > 0 ? (
         <Text variant="caption" color={line.forecastLevel === 'over' ? 'danger' : 'faint'} tnum>
-          {tb('budget_forecast', { forecast: money(line.forecastFils), pct: line.forecastPercent })}
+          {tb('budget_forecast', {
+            forecast: money(line.forecastFils),
+            pct: percentText(line.forecastPercent, lang),
+          })}
         </Text>
       ) : null}
     </View>

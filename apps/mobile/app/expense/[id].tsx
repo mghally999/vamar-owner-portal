@@ -24,6 +24,7 @@ import {
   textAlignEnd,
 } from '@/ui';
 import { QueryErrorState } from '@/ui/query-error';
+import { ltrIn } from '@/lib/bidi';
 
 /**
  * One expense: the owner's share large, the invoice (image zoomable, PDF opened outside),
@@ -48,10 +49,10 @@ export default function ExpenseDetailScreen() {
         ],
         [
           tr('expense_property'),
-          `${pick(e.buildingNameAr, e.buildingNameEn)}${e.unitNo ? ` ${e.unitNo}` : ` · ${tr('expense_building')}`}`,
+          `${pick(e.buildingNameAr, e.buildingNameEn)}${e.unitNo ? ` ${ltrIn(lang, e.unitNo)}` : ` · ${tr('expense_building')}`}`,
         ],
         [tr('expense_vendor'), e.vendorName ?? '—'],
-        [tr('expense_invoiceNo'), e.invoiceNo ?? '—'],
+        [tr('expense_invoiceNo'), ltrIn(lang, e.invoiceNo ?? '—')],
         [tr('expense_invoiceDate'), date(e.invoiceDate)],
         ...(e.coversFrom && e.coversTo
           ? ([[tr('expense_covers'), `${date(e.coversFrom)} – ${date(e.coversTo)}`]] as [

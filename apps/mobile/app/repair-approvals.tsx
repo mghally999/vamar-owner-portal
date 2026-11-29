@@ -6,6 +6,7 @@ import { useApprovalText } from '@/lib/approval-messages';
 import { useApprovals } from '@/lib/approval-queries';
 import { useI18n } from '@/lib/i18n';
 import { Card, Chip, EmptyState, ErrorState, Money, Row, Skeleton, Text, layout } from '@/ui';
+import { ltrIn } from '@/lib/bidi';
 
 /** The owner's approval requests; the API lists those still waiting for an answer first. */
 export default function ApprovalsScreen() {
@@ -52,7 +53,7 @@ export default function ApprovalsScreen() {
               </Row>
               <Text variant="secondary" color="soft">
                 {pick(a.buildingNameAr, a.buildingNameEn)}
-                {a.unitNo ? ` ${a.unitNo}` : ''}
+                {a.unitNo ? ` ${ltrIn(lang, a.unitNo)}` : ''}
               </Text>
               <Row style={{ justifyContent: 'space-between', gap: 8 }}>
                 <Text variant="caption" color="faint" tnum style={{ flexShrink: 1 }}>

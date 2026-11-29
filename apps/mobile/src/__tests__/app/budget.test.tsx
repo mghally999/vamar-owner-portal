@@ -4,6 +4,7 @@ import type { OwnerBudgetLine, OwnerBudgets } from '@/lib/budget-queries';
 import { mockApi } from '@/test/api';
 import { building, unit } from '@/test/fixtures';
 import { renderApp } from '@/test/render';
+import { ltr } from '@/lib/bidi';
 
 const line = (over: Partial<OwnerBudgetLine> = {}): OwnerBudgetLine => ({
   budgetId: 'bud-lift',
@@ -121,7 +122,8 @@ describe('Building budget card', () => {
     const card = await screen.findByTestId('budget-bld-1');
     expect(within(card).getByText('ميزانية 2026')).toBeTruthy();
     expect(within(card).getByText('إصلاح المصاعد')).toBeTruthy();
-    expect(within(card).getByText('104%')).toBeTruthy();
+    // The app's one way for a percentage in Arabic: the number then %, kept together.
+    expect(within(card).getByText(ltr('104%'))).toBeTruthy();
     expect(within(card).getByText('صُرف 15,600 درهم من 15,000 درهم · نفدت الميزانية')).toBeTruthy();
     expect(within(card).getByText('أرقام المبنى كاملة كما تديرها فامار، لا حصتك.')).toBeTruthy();
   });

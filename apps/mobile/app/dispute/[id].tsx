@@ -24,6 +24,7 @@ import { FreeText } from '@/ui/free-text';
 import { isolateIfForeign } from '@/lib/bidi';
 import { useTheme } from '@/lib/theme';
 import { Icon } from '@/ui/icon';
+import { ltrIn } from '@/lib/bidi';
 
 /** One case: case number and the cheque number(s), bank, amount, due and bounce dates and reason, then the updates. */
 export default function DisputeDetailScreen() {
@@ -41,21 +42,23 @@ export default function DisputeDetailScreen() {
         {d ? (
           <>
             <Text variant="caption" weight="medium" color="soft" tnum>
-              {tr('dispute_case')} {d.caseNo} · {DISPUTE_STATUS_LABEL[d.status][lang]}
+              {tr('dispute_case')} {ltrIn(lang, d.caseNo)} · {DISPUTE_STATUS_LABEL[d.status][lang]}
             </Text>
             <Text variant="title" weight="semibold">
               {DISPUTE_TYPE_LABEL[d.type][lang]}
             </Text>
             {d.chequeNos.length ? (
               <Text variant="secondary" weight="medium" tnum>
-                {tr('dispute_chequeNos', { nos: d.chequeNos.join(lang === 'ar' ? '، ' : ', ') })}
+                {tr('dispute_chequeNos', {
+                  nos: d.chequeNos.map((no) => ltrIn(lang, no)).join(lang === 'ar' ? '، ' : ', '),
+                })}
               </Text>
             ) : null}
             <Link href={{ pathname: '/unit/[id]', params: { id: d.unitId } }} asChild>
               <Pressable accessibilityRole="button">
                 <Row style={{ gap: 4 }}>
                   <Text variant="secondary" color="primary" style={{ flexShrink: 1 }}>
-                    {pick(d.buildingNameAr, d.buildingNameEn)} {d.unitNo}
+                    {pick(d.buildingNameAr, d.buildingNameEn)} {ltrIn(lang, d.unitNo)}
                     {d.tenantName ? ` · ${d.tenantName}` : ''}
                   </Text>
                   <View testID="link-chevron">
@@ -124,7 +127,7 @@ export default function DisputeDetailScreen() {
                   <Pressable accessibilityRole="button" style={{ paddingVertical: 12, gap: 4 }}>
                     <Row style={{ justifyContent: 'space-between' }}>
                       <Text weight="medium" tnum>
-                        {tr('dispute_chequeNo')} {c.chequeNo ?? '—'}
+                        {tr('dispute_chequeNo')} {ltrIn(lang, c.chequeNo ?? '—')}
                       </Text>
                       <StatusChip status={c.status} />
                     </Row>

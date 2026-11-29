@@ -35,6 +35,7 @@ import { Icon } from '@/ui/icon';
 import { PeriodSwitcher } from '@/ui/period-switcher';
 import { UpdateBanner } from '@/screens/update';
 import { useUpdateState } from '@/lib/version';
+import { ltrIn } from '@/lib/bidi';
 
 interface Href {
   pathname: string;
@@ -307,7 +308,7 @@ export default function HomeScreen() {
                         <Text variant="caption" style={{ color: t.colors.border }}>
                           {'  |  '}
                         </Text>
-                        {tr('unit')} {d.nextCheque.unitNo}
+                        {tr('unit')} {ltrIn(lang, d.nextCheque.unitNo)}
                       </Text>
                       <DateText date={d.nextCheque.dueDate} variant="caption" color="soft" />
                     </Row>
@@ -346,7 +347,7 @@ export default function HomeScreen() {
                     >
                       <View style={{ flex: 1, gap: 2 }}>
                         <Text variant="secondary" weight="medium" numberOfLines={1}>
-                          {pick(c.buildingNameAr, c.buildingNameEn)} {c.unitNo}
+                          {pick(c.buildingNameAr, c.buildingNameEn)} {ltrIn(lang, c.unitNo)}
                         </Text>
                         <Text variant="caption" color="soft" numberOfLines={1}>
                           {c.tenantName}

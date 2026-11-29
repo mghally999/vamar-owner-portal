@@ -8,6 +8,7 @@ import { mockApi, sent } from '@/test/api';
 import { chequeDetail, disputeDetail, timelineEntry, unitDetail } from '@/test/fixtures';
 import { renderApp } from '@/test/render';
 import { routeState, router } from '@/test/router';
+import { ltr } from '@/lib/bidi';
 
 beforeEach(() => {
   setAccessToken(null);
@@ -138,7 +139,8 @@ describe('a detail screen in the web app', () => {
     routeState.params = { id: 'chq-1' };
     mockApi({ 'GET /api/owner/cheques/chq-1': { body: chequeDetail() } });
     await renderApp(<ChequeDetailScreen />, { lang: 'ar', signedIn: false });
-    const value = await screen.findByText('000123');
+    // In Arabic the cheque number is kept in a left-to-right isolate.
+    const value = await screen.findByText(ltr('000123'));
     expect(StyleSheet.flatten(value.props.style)).toMatchObject({ textAlign: 'end' });
   });
 });

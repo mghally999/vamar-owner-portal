@@ -4,6 +4,7 @@ import { mockApi, sent } from '@/test/api';
 import { building, unit } from '@/test/fixtures';
 import { pullToRefresh, renderApp } from '@/test/render';
 import { router } from '@/test/router';
+import { ltr } from '@/lib/bidi';
 
 const units = [
   unit(),
@@ -49,6 +50,17 @@ beforeEach(() => {
 });
 
 describe('Properties', () => {
+  it('keeps a villa number and its share in place in an Arabic row', async () => {
+    mockApi({
+      'GET /api/owner/units': {
+        body: { items: [unit({ id: 'unit-v1', unitNo: 'V1', shareBp: 3_000 })] },
+      },
+    });
+    await renderApp(<PropertiesScreen />, { lang: 'ar' });
+    // "V1  حصتك 30%" read "%حصتك 30  V1": a Latin start turned the line left to right.
+    expect(await screen.findByText(`${ltr('V1')}  حصتك ${ltr('30%')}`)).toBeTruthy();
+  });
+
   it('lists each building with its occupancy and its units', async () => {
     await renderApp(<PropertiesScreen />);
     expect(await screen.findByText('Oasis Tower')).toBeTruthy();

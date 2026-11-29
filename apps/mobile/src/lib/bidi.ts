@@ -38,7 +38,8 @@ export function isolateIfForeign(text: string, appRtl: boolean): string {
  * ("V1  حصتك 30%" read as "%حصتك 30  V1"). English text needs none and is left as it is.
  */
 export function ltrIn(lang: 'ar' | 'en', text: string): string {
-  return lang === 'ar' && text !== '' ? ltr(text) : text;
+  // Arabic text (a tenant's Arabic name) reads right to left as it is.
+  return lang === 'ar' && text !== '' && textDirection(text) !== 'rtl' ? ltr(text) : text;
 }
 
 /** A percentage, the app's one way: the number then %, kept together in Arabic ("72%"). */

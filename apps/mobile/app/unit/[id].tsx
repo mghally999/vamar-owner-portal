@@ -34,6 +34,7 @@ import { AskVamar } from '@/ui/ask-vamar';
 import { QueryErrorState } from '@/ui/query-error';
 import { LoadMoreError } from '@/ui/load-more-error';
 import { FreeText } from '@/ui/free-text';
+import { ltrIn, percentText } from '@/lib/bidi';
 
 /** The case type an opened case carries in its detail; an unknown one is left out. */
 const disputeTypeLabels = DISPUTE_TYPE_LABEL as Partial<
@@ -81,8 +82,8 @@ export default function UnitDetailScreen() {
   const identifiers: [string, string | null | undefined][] = u
     ? [
         [tr('unit_titleDeed'), u.titleDeedNo],
-        [tr('unit_plot'), u.plotNo],
-        [tr('unit_makani'), u.makaniNo],
+        [tr('unit_plot'), u.plotNo ? ltrIn(lang, u.plotNo) : u.plotNo],
+        [tr('unit_makani'), u.makaniNo ? ltrIn(lang, u.makaniNo) : u.makaniNo],
         [tr('unit_dewa'), u.dewaPremiseNo],
         [tr('unit_municipality'), u.municipalityNo],
         [tr('unit_handover'), u.handoverDate ? date(u.handoverDate) : null],
@@ -97,7 +98,7 @@ export default function UnitDetailScreen() {
           <>
             <Row style={{ justifyContent: 'space-between', gap: 8 }}>
               <Text variant="title" weight="semibold" tnum style={{ flexShrink: 1 }}>
-                {pick(u.buildingNameAr, u.buildingNameEn)} {u.unitNo}
+                {pick(u.buildingNameAr, u.buildingNameEn)} {ltrIn(lang, u.unitNo)}
               </Text>
               {status ? <Chip label={UNIT_STATUS_LABEL[status][lang]} /> : null}
             </Row>
@@ -107,7 +108,9 @@ export default function UnitDetailScreen() {
                 : u.vacantSince
                   ? tr('unit_vacantSince', { date: date(u.vacantSince) })
                   : tr('unit_neverRented')}
-              {u.shareBp < 10_000 ? ` · ${tr('unit_share', { pct: sharePct(u.shareBp) })}` : ''}
+              {u.shareBp < 10_000
+                ? ` · ${tr('unit_share', { pct: percentText(sharePct(u.shareBp), lang) })}`
+                : ''}
             </Text>
             {u.occupied ? (
               <Row style={{ gap: 12, marginTop: 8 }}>
@@ -179,7 +182,7 @@ export default function UnitDetailScreen() {
                     </Row>
                     <Row style={{ justifyContent: 'space-between' }}>
                       <Text variant="caption" color="faint" tnum>
-                        {c.chequeNo ?? '—'} · {c.bankName ?? ''}
+                        {ltrIn(lang, c.chequeNo ?? '—')} · {c.bankName ?? ''}
                       </Text>
                       <StatusChip status={c.status} />
                     </Row>
@@ -348,7 +351,8 @@ export function timelineTitle(
   if (e.kind === 'expense') return `${tr(k)} · ${lang === 'ar' ? e.detailAr : e.titleEn}`;
   if (e.kind === 'work_order') return `${tr(k)} · ${lang === 'ar' ? e.detailAr : e.titleEn}`;
   if (e.kind === 'ownership') return tr(k, { name: lang === 'ar' ? e.detailAr : name });
-  return tr(k, { name });
+  // A cheque or case number, or a Latin tenant name, keeps its place in an Arabic sentence.
+  return tr(k, { name: ltrIn(lang, name) });
 }
 
 function TimelineRow({ entry, last }: { entry: TimelineEntry; last: boolean }) {

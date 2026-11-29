@@ -30,6 +30,9 @@ describe('numbers inside Arabic text', () => {
     expect(ltrIn('ar', 'V1')).toBe(ltr('V1'));
     expect(ltrIn('en', 'V1')).toBe('V1');
     expect(ltrIn('ar', '')).toBe('');
+    expect(ltrIn('ar', '000123')).toBe(ltr('000123'));
+    // An Arabic name stays as it is.
+    expect(ltrIn('ar', 'سارة خليل')).toBe('سارة خليل');
   });
 
   it('writes a percentage one way, number then %, kept together in Arabic', () => {

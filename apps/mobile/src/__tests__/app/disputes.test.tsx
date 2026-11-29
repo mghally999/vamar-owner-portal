@@ -4,6 +4,7 @@ import { mockApi, sent } from '@/test/api';
 import { dispute } from '@/test/fixtures';
 import { pullToRefresh, renderApp } from '@/test/render';
 import { router } from '@/test/router';
+import { ltr } from '@/lib/bidi';
 
 const items = [
   dispute({ chequeNos: ['000123', '000124'] }),
@@ -44,8 +45,11 @@ describe('Disputes', () => {
   it('uses Arabic labels in Arabic', async () => {
     await renderApp(<DisputesScreen />, { lang: 'ar' });
     expect(await screen.findByText('متأخرات إيجار')).toBeTruthy();
-    expect(screen.getByText('برج الواحة 1204 · Ahmed Rahman')).toBeTruthy();
-    expect(screen.getByText('القضية RDC-2026-0042 · شيك 000123، 000124')).toBeTruthy();
+    // Unit, case and cheque numbers keep their place inside the Arabic line.
+    expect(screen.getByText(`برج الواحة ${ltr('1204')} · Ahmed Rahman`)).toBeTruthy();
+    expect(
+      screen.getByText(`القضية ${ltr('RDC-2026-0042')} · شيك ${ltr('000123')}، ${ltr('000124')}`),
+    ).toBeTruthy();
   });
 
   it('opens a dispute', async () => {

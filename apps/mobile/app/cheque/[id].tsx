@@ -24,11 +24,12 @@ import {
 } from '@/ui';
 import { QueryErrorState } from '@/ui/query-error';
 import { isolateIfForeign } from '@/lib/bidi';
+import { ltrIn, percentText } from '@/lib/bidi';
 
 export default function ChequeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
-  const { t: tr, pick, date, isRTL } = useI18n();
+  const { t: tr, pick, date, isRTL, lang } = useI18n();
   const q = useCheque(id);
   const c = q.data;
 
@@ -39,7 +40,9 @@ export default function ChequeDetailScreen() {
     <ScrollView contentContainerStyle={layout.screen}>
       <View style={{ gap: 6, paddingVertical: 8 }}>
         <Text variant="caption" weight="medium" color="soft">
-          {c?.shared ? tr('cheque_yourShare', { pct: sharePct(c.shareBp) }) : tr('cheque_detail')}
+          {c?.shared
+            ? tr('cheque_yourShare', { pct: percentText(sharePct(c.shareBp), lang) })
+            : tr('cheque_detail')}
         </Text>
         {c ? (
           <Money fils={c.amountFils} variant="hero" weight="semibold" color="primary" />
@@ -61,11 +64,11 @@ export default function ChequeDetailScreen() {
           {(
             [
               [tr('cheque_due'), date(c.dueDate)],
-              [tr('cheque_no'), c.chequeNo ?? '—'],
+              [tr('cheque_no'), ltrIn(lang, c.chequeNo ?? '—')],
               [tr('cheque_bank'), c.bankName ?? '—'],
               [
                 tr('cheque_unit'),
-                `${pick(c.buildingNameAr, c.buildingNameEn)} ${c.unitNo}`,
+                `${pick(c.buildingNameAr, c.buildingNameEn)} ${ltrIn(lang, c.unitNo)}`,
                 // A seller's past cheque: the unit screen is for its current owners only.
                 c.unitOpen !== false
                   ? { pathname: '/unit/[id]', params: { id: c.unitId } }

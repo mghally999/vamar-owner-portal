@@ -26,6 +26,7 @@ import { AttachmentButton, AttachmentImage } from '@/ui/attachment';
 import { QueryErrorState } from '@/ui/query-error';
 import { useAndroidKeyboardInset } from '@/lib/keyboard';
 import { FreeText } from '@/ui/free-text';
+import { ltrIn } from '@/lib/bidi';
 
 const NOTE_MAX = 500;
 
@@ -36,7 +37,7 @@ const NOTE_MAX = 500;
 export default function ApprovalScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const ta = useApprovalText();
-  const { pick, date, money } = useI18n();
+  const { pick, date, money, lang } = useI18n();
   const q = useApproval(id);
   const a = q.data;
   // Held here, not in the form: after a 409 the refreshed request hides the form, and the
@@ -66,7 +67,7 @@ export default function ApprovalScreen() {
               {ta(a.kind === 'expense' ? 'approval_kind_expense' : 'approval_kind_work_order')}
               {' · '}
               {pick(a.buildingNameAr, a.buildingNameEn)}
-              {a.unitNo ? ` ${a.unitNo}` : ''}
+              {a.unitNo ? ` ${ltrIn(lang, a.unitNo)}` : ''}
             </Text>
           </>
         ) : (

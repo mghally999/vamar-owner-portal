@@ -23,6 +23,7 @@ import { PeriodSwitcher } from '@/ui/period-switcher';
 import { FilterChip, FilterChipRow } from '@/ui/filter-chip';
 import { Segmented } from '@/ui/segmented';
 import { LoadMoreError } from '@/ui/load-more-error';
+import { ltrIn } from '@/lib/bidi';
 
 interface Category {
   id: string;
@@ -251,7 +252,7 @@ export default function ExpensesScreen() {
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text variant="caption" color="soft">
                         {pick(e.buildingNameAr, e.buildingNameEn)}
-                        {e.unitNo ? ` ${e.unitNo}` : ` · ${tr('expense_building')}`}
+                        {e.unitNo ? ` ${ltrIn(lang, e.unitNo)}` : ` · ${tr('expense_building')}`}
                       </Text>
                       <Text variant="caption" color="soft" tnum>
                         {date(e.invoiceDate)}
