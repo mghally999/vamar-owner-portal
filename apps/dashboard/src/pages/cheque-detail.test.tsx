@@ -69,6 +69,31 @@ describe('ChequeDetailPage', () => {
     expect(screen.getByText('No image attached.')).toBeTruthy();
   });
 
+  it('words the bank date and an admin correction of a step in Arabic', async () => {
+    await renderApp('/cheques/chq-1', {
+      lang: 'ar',
+      routes: routesFor(
+        chequeDetail({
+          status: 'deposited',
+          timeline: [
+            {
+              id: 'ev-2',
+              fromStatus: 'cleared',
+              toStatus: 'deposited',
+              note: 'Called the tenant | Admin correction: Wrong cheque | Bank date 2026-11-10',
+              at: '2026-11-11T06:00:00.000Z',
+              actorName: 'Mariam Haddad',
+            },
+          ],
+        }),
+      ),
+    });
+    expect(await screen.findByText('Called the tenant')).toBeTruthy();
+    expect(screen.getByText('تصحيح من المدير: Wrong cheque')).toBeTruthy();
+    expect(screen.getByText('تاريخ البنك: 10 نوفمبر 2026')).toBeTruthy();
+    expect(screen.queryByText(/Bank date|Admin correction|2026-11-10/)).toBeNull();
+  });
+
   it('loads the stored image on request with the access token', async () => {
     const { api, user } = await renderApp('/cheques/chq-1', {
       routes: routesFor(chequeDetail({ hasImage: true }), {

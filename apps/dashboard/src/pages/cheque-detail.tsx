@@ -2,6 +2,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { getAccessToken } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { splitChequeNote } from '@/lib/cheque-note';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
 import { useCheque, useUploadChequeImage } from '@/lib/queries';
@@ -22,7 +23,7 @@ import { Page } from '@/ui/shell';
 
 export function ChequeDetailPage() {
   const chequeId = useParams({ strict: false }).chequeId ?? '';
-  const { t, pick, dateTime } = useI18n();
+  const { t, pick, date, dateTime } = useI18n();
   const auth = useAuth();
   const q = useCheque(chequeId);
   const upload = useUploadChequeImage();
@@ -156,7 +157,7 @@ export function ChequeDetailPage() {
                         <ChequeStatusChip status={e.toStatus} />
                         {e.actorName ? <span className="text-ink-soft">{e.actorName}</span> : null}
                       </p>
-                      {e.note ? <p className="mt-1 text-[13px] text-ink-soft">{e.note}</p> : null}
+                      {e.note ? <ChequeNote note={e.note} t={t} date={date} /> : null}
                       <p className="mt-1 text-[13px] text-ink-faint tnum">{dateTime(e.at)}</p>
                     </div>
                   </li>
@@ -238,5 +239,35 @@ export function ChequeDetailPage() {
         />
       ) : null}
     </Page>
+  );
+}
+
+/**
+ * A step's note: the staff text as written, then the bank date and an admin correction worded in
+ * the page language, the date in the app's format.
+ */
+function ChequeNote({
+  note,
+  t,
+  date,
+}: {
+  note: string;
+  t: ReturnType<typeof useI18n>['t'];
+  date: (d: string | null | undefined) => string;
+}) {
+  const parts = splitChequeNote(note);
+  const lines = [
+    parts.text,
+    parts.correction !== null ? t('cheque_note_correction', { reason: parts.correction }) : '',
+    parts.bankDate !== null ? t('cheque_note_bankDate', { date: date(parts.bankDate) }) : '',
+  ].filter((l) => l !== '');
+  return (
+    <>
+      {lines.map((l) => (
+        <p key={l} className="mt-1 text-[13px] text-ink-soft" dir="auto">
+          {l}
+        </p>
+      ))}
+    </>
   );
 }
