@@ -119,7 +119,7 @@ describe('DisputeDetailPage, more', () => {
     expect(within(fee).getByText(/· draft/)).toBeTruthy();
   });
 
-  it('asks for a cheque on an empty bounced-cheque case and treats a failed fee list as none', async () => {
+  it('asks for a cheque on an empty bounced-cheque case and says when the fee list failed', async () => {
     await renderApp('/disputes/dsp-1', {
       routes: routes({
         'GET /api/staff/disputes/dsp-1': {
@@ -134,7 +134,9 @@ describe('DisputeDetailPage, more', () => {
         'No cheques linked. A bounced-cheque case needs at least one cheque.',
       ),
     ).toBeTruthy();
-    expect(await screen.findByText('No fees recorded for this case.')).toBeTruthy();
+    // A failed fee list is an error with a retry, not "no fees".
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(screen.queryByText('No fees recorded for this case.')).toBeNull();
   });
 
   it('keeps the note and says so when an update is refused', async () => {
