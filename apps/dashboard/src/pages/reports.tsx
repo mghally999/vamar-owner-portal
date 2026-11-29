@@ -333,7 +333,11 @@ export function ReportsPage() {
           ) : null}
           {d.buckets.length > 1 ? (
             <BarChart
-              title={t('overview_chart')}
+              // Occupancy counts units: its own title, and values read as units, not dirhams.
+              title={report === 'occupancy' ? t('report_occupancy') : t('overview_chart')}
+              {...(report === 'occupancy'
+                ? { format: (n: number) => t('report_unitsCount', { n: num(n * 100) }) }
+                : {})}
               months={d.buckets.map((b) => b.key)}
               series={
                 report === 'occupancy'
@@ -341,7 +345,7 @@ export function ReportsPage() {
                       {
                         key: 'occupied',
                         label: t('report_occupied'),
-                        values: d.buckets.map((b) => b.occupiedUnits * 100),
+                        values: d.buckets.map((b) => b.occupiedUnits),
                       },
                     ]
                   : [

@@ -50,6 +50,12 @@ describe('ReportsPage', () => {
     expect((await screen.findAllByText('75%')).length).toBeGreaterThan(1);
     await user.click(screen.getByRole('tab', { name: 'Occupancy over time' }));
     expect(await screen.findByText(/30 \/ 40/)).toBeTruthy();
+    // The chart counts units: its own title, and values read as units, never as dirhams.
+    const chart = screen.getByRole('img', { name: 'Occupancy over time' });
+    const tips = [...chart.querySelectorAll('title')].map((n) => n.textContent ?? '');
+    expect(tips.length).toBeGreaterThan(0);
+    expect(tips.every((x) => /: \d+ units$/.test(x))).toBe(true);
+    expect(tips.some((x) => x.includes('AED'))).toBe(false);
     await user.click(screen.getByRole('tab', { name: 'Outstanding and bounced' }));
     expect(await screen.findByText('Sara Khan')).toBeTruthy();
     expect(api.last('GET', '/api/staff/cheques').query).toMatchObject({
