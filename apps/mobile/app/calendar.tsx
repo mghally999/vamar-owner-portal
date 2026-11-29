@@ -10,6 +10,7 @@ import {
 } from '@/lib/shared';
 import { groupByDay } from '@/lib/calendar';
 import { moveCursor, type CalendarView } from '@/lib/calendar-cursor';
+import { formatDateRange } from '@/lib/date-range';
 import { useI18n } from '@/lib/i18n';
 import { useCalendar, useMe } from '@/lib/queries';
 import { useTheme } from '@/lib/theme';
@@ -69,11 +70,9 @@ export default function CalendarScreen() {
   const title =
     view === 'year'
       ? String(year)
-      : view === 'week'
-        ? `${date(startOfWeek(cursor, weekStart))} – ${date(addDays(startOfWeek(cursor, weekStart), 6))}`
-        : view === 'agenda'
-          ? `${date(range.from)} – ${date(range.to)}`
-          : formatMonth(cursor, lang);
+      : view === 'week' || view === 'agenda'
+        ? formatDateRange(range.from, range.to, lang)
+        : formatMonth(cursor, lang);
 
   return (
     <ScrollView contentContainerStyle={layout.screen}>
@@ -85,7 +84,11 @@ export default function CalendarScreen() {
           { value: 'agenda', label: tr('calendar_agenda') },
         ]}
         value={view}
-        onChange={setView}
+        onChange={(next) => {
+          // A day the owner tapped is where the week (or the agenda) opens.
+          if (selected && (next === 'week' || next === 'agenda')) setCursor(selected);
+          setView(next);
+        }}
       />
       <Row style={{ justifyContent: 'space-between' }}>
         <Pressable
@@ -109,7 +112,15 @@ export default function CalendarScreen() {
           }}
           style={{ flex: 1, alignItems: 'center', gap: 2 }}
         >
-          <Text variant="heading" weight="semibold" tnum numberOfLines={1}>
+          <Text
+            variant="heading"
+            weight="semibold"
+            tnum
+            numberOfLines={1}
+            // A long range in a large text size shrinks a little rather than losing its end.
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+          >
             {title}
           </Text>
           <HijriLine date={selected ?? cursor} show={settings?.hijriDisplay === true} />

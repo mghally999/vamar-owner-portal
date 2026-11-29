@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { addDays, formatDate, formatMonth, todayInDubai, type PlainDate } from '@vamar/shared';
 import CalendarScreen from '../../../app/calendar';
+import { formatDateRange } from '@/lib/date-range';
 import WorkOrderDetailScreen from '../../../app/work-order/[id]';
 import WorkOrdersScreen from '../../../app/work-orders';
 import { mockApi, sent } from '@/test/api';
@@ -159,6 +160,21 @@ describe('Calendar', () => {
       expect(await screen.findByText(formatDate(today, 'en'))).toBeTruthy();
       await fireEvent.press(screen.getByLabelText(new RegExp(`^12 .*2 items`)));
     }
+  });
+
+  it('opens the week on the day the owner tapped, titled with the range said once', async () => {
+    await renderApp(<CalendarScreen />, { lang: 'ar' });
+    await screen.findByText(formatMonth(today, 'ar'));
+    await fireEvent.press(screen.getByLabelText(new RegExp(`^12 .*, عنصران$`)));
+    await fireEvent.press(screen.getByRole('tab', { name: 'أسبوع' }));
+    await waitFor(() => {
+      const r = lastRange();
+      expect(r.from! <= inMonth(12) && r.to! >= inMonth(12)).toBe(true);
+    });
+    const r = lastRange();
+    expect(
+      await screen.findByText(formatDateRange(r.from as PlainDate, r.to as PlainDate, 'ar')),
+    ).toBeTruthy();
   });
 
   it('shows a year of mini months, a week, and an agenda', async () => {
