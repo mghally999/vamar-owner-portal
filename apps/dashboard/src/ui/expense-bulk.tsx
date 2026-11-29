@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MAX_BULK_EXPENSES, type BulkExpenseAction, type ExpenseStatus } from '@vamar/shared';
 import { ApiRequestError, request } from '@/lib/api';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useExpenseBulkI18n, type ExpenseBulkMessageKey } from '@/lib/expense-bulk-messages';
 import type { MessageKey } from '@/lib/messages';
 import { keys } from '@/lib/queries';
@@ -136,6 +137,7 @@ export function ExpenseBulkDialog({
   onDeselect: (ids: string[]) => void;
 }) {
   const { t, tb, pick } = useExpenseBulkI18n();
+  const errorText = useApiErrorText();
   const bulk = useBulkExpenseAction();
   const [note, setNote] = useState('');
   const [rejected, setRejected] = useState<ExpenseBulkRejection[] | null>(null);
@@ -156,7 +158,7 @@ export function ExpenseBulkDialog({
     } catch (e) {
       const list = expenseBulkRejections(e);
       if (list) setRejected(list);
-      else setError(e instanceof ApiRequestError ? e.message : t('error_generic'));
+      else setError(errorText(e));
     }
   }
 

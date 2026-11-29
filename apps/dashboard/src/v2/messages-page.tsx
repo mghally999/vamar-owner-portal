@@ -15,6 +15,7 @@ import {
   type MessageThreadStatus,
 } from '@vamar/shared';
 import { ApiRequestError } from '@/lib/api';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useAuth } from '@/lib/auth';
 import { useBuildings } from '@/lib/queries';
 import { OwnerPicker } from '@/ui/owner-picker';
@@ -366,6 +367,7 @@ function MessageItem({ m, ownerName }: { m: ThreadMessage; ownerName: string }) 
 
 function ReplyForm({ threadId, onSent }: { threadId: string; onSent: () => void }) {
   const { t } = useMessageText();
+  const errorText = useApiErrorText();
   const reply = useReply(threadId);
   const [body, setBody] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -394,7 +396,7 @@ function ReplyForm({ threadId, onSent }: { threadId: string; onSent: () => void 
       setFile(null);
       onSent();
     } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : t('messages_sendError'));
+      setError(errorText(err, t('messages_sendError')));
     }
   }
 

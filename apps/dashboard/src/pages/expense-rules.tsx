@@ -16,8 +16,8 @@ import {
   type PlainDate,
   type RecurringFrequency,
 } from '@vamar/shared';
-import { ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
 import { useBuilding, useBuildings } from '@/lib/queries';
@@ -50,6 +50,7 @@ const aed = filsToInputText;
 
 export function ExpenseRulesPage() {
   const { t, pick, lang } = useI18n();
+  const errorText = useApiErrorText();
   const auth = useAuth();
   const [includeInactive, setIncludeInactive] = useState(false);
   const q = useRules({ includeInactive: includeInactive ? '1' : undefined });
@@ -183,9 +184,7 @@ export function ExpenseRulesPage() {
                               .catch((e: unknown) => {
                                 // A refused pause or resume says why instead of doing nothing.
                                 setNotice(null);
-                                setFailure(
-                                  e instanceof ApiRequestError ? e.message : t('error_generic'),
-                                );
+                                setFailure(errorText(e));
                               });
                           }}
                         >
@@ -227,6 +226,7 @@ function RuleDialog({
   onSaved: () => void;
 }) {
   const { t, pick } = useI18n();
+  const errorText = useApiErrorText();
   const buildings = useBuildings();
   const categories = useCategories();
   const vendors = useVendors();
@@ -305,7 +305,7 @@ function RuleDialog({
       });
       onSaved();
     } catch (e) {
-      setError(e instanceof ApiRequestError ? e.message : t('error_generic'));
+      setError(errorText(e));
     }
   }
 

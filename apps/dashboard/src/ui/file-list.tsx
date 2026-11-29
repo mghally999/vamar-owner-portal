@@ -4,7 +4,7 @@
  */
 import { FileText, Image as ImageIcon, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { ApiRequestError } from '@/lib/api';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useI18n } from '@/lib/i18n';
 import { useDeleteFile, useUploadFile, type FileEntityType } from '@/lib/queries-v2';
 import type { Attachment } from '@/lib/types';
@@ -26,6 +26,7 @@ export function FileList({
   emptyLabel: string;
 }) {
   const { t, dateTime } = useI18n();
+  const errorText = useApiErrorText();
   const upload = useUploadFile();
   const remove = useDeleteFile();
   const input = useRef<HTMLInputElement>(null);
@@ -36,7 +37,7 @@ export function FileList({
     try {
       await upload.mutateAsync({ entityType, entityId, file });
     } catch (e) {
-      setError(e instanceof ApiRequestError ? e.message : t('error_generic'));
+      setError(errorText(e));
     }
   }
 

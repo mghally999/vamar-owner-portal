@@ -6,7 +6,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { addDays, formatNumber, parseAmountInput, RENEWAL_WINDOW_DAYS } from '@vamar/shared';
-import { ApiRequestError } from '@/lib/api';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useRenewalI18n } from '@/lib/renewal-messages';
 import {
   usePrepareRenewal,
@@ -256,6 +256,7 @@ function CapSection({ s, emirateLabel }: { s: RenewalSuggestion; emirateLabel: s
 
 function PrepareRenewalDialog({ s, onClose }: { s: RenewalSuggestion; onClose: () => void }) {
   const { t, lib, money, date } = useRenewalI18n();
+  const errorText = useApiErrorText();
   const navigate = useNavigate();
   const prepare = usePrepareRenewal(s.contractId);
   const inputId = useId();
@@ -274,7 +275,7 @@ function PrepareRenewalDialog({ s, onClose }: { s: RenewalSuggestion; onClose: (
       onClose();
       await navigate({ to: '/contracts/$contractId', params: { contractId: draft.id } });
     } catch (e) {
-      setError(e instanceof ApiRequestError ? e.message : lib('error_generic'));
+      setError(errorText(e));
     }
   }
 

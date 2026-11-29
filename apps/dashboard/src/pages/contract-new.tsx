@@ -9,7 +9,7 @@ import {
   todayInDubai,
   type PlainDate,
 } from '@vamar/shared';
-import { ApiRequestError } from '@/lib/api';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useI18n } from '@/lib/i18n';
 import {
   useBuilding,
@@ -35,6 +35,7 @@ import { Page } from '@/ui/shell';
 
 export function ContractNewPage() {
   const { t, pick } = useI18n();
+  const errorText = useApiErrorText();
   const navigate = useNavigate();
   const buildings = useBuildings();
   const [buildingId, setBuildingId] = useState('');
@@ -100,7 +101,7 @@ export function ContractNewPage() {
       });
       void navigate({ to: '/contracts/$contractId', params: { contractId: r.id } });
     } catch (e) {
-      setError(e instanceof ApiRequestError ? e.message : t('error_generic'));
+      setError(errorText(e));
     }
   }
 

@@ -388,7 +388,7 @@ describe('ExpenseDetailPage', () => {
     expect(await screen.findByText('Expense is posted, not a draft')).toBeTruthy();
     // Delete refused.
     await user.click(screen.getByRole('button', { name: 'Delete draft' }));
-    expect(await screen.findByText('Only a draft can be deleted')).toBeTruthy();
+    expect(await screen.findByText('Only a draft can be deleted.')).toBeTruthy();
     // Save without an answer from the server: the generic message.
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Something went wrong. Please try again.')).toBeTruthy();
@@ -434,7 +434,7 @@ describe('ExpenseDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Void' }));
     dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getAllByRole('button', { name: 'Void' }).at(-1)!);
-    expect(await screen.findByText('Expense is already void')).toBeTruthy();
+    expect(await screen.findByText('This expense is already void.')).toBeTruthy();
     // Cancel closes the dialog.
     await user.click(screen.getByRole('button', { name: 'Void' }));
     dialog = await screen.findByRole('dialog');

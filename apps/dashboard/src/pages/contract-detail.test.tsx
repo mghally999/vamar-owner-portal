@@ -180,6 +180,23 @@ describe('ContractDetailPage', () => {
     });
   });
 
+  it('shows a refused activation in Arabic, not the API English text', async () => {
+    const { user } = await renderApp('/contracts/con-1', {
+      lang: 'ar',
+      routes: {
+        'GET /api/staff/contracts/con-1': draft(),
+        'POST /api/staff/contracts/con-1/activate': apiError(
+          409,
+          'conflict',
+          'The unit already has an active contract overlapping these dates',
+        ),
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: 'تفعيل العقد' }));
+    expect(await screen.findByText('لدى الوحدة عقد ساري يتداخل مع هذه التواريخ.')).toBeTruthy();
+    expect(screen.queryByText(/overlapping/)).toBeNull();
+  });
+
   it('a draft with empty cheque rows keeps blanks, shows why a save failed, and closes the reason dialog', async () => {
     const base = draft();
     const blank: ContractDetail = {
@@ -222,8 +239,18 @@ describe('ContractDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Save as draft' }));
     expect(await screen.findByText('Something went wrong. Please try again.')).toBeTruthy();
 
+    // Activation waits until every row has an amount, a number and a bank.
+    const activateButton = screen.getByRole('button', { name: 'Activate contract' });
+    expect((activateButton as HTMLButtonElement).disabled).toBe(true);
+    expect(activateButton.getAttribute('title')).toBe(
+      'Every cheque needs an amount, a cheque number and a bank before the contract can be activated.',
+    );
+    await user.type(empty, '18750');
+    await user.type(screen.getByLabelText('Cheque no. 4'), '000104');
+    await user.type(screen.getByLabelText('Bank 4'), 'Emirates NBD');
+    expect((activateButton as HTMLButtonElement).disabled).toBe(false);
     // An unsaved grid is saved before activating; here that save fails without an answer.
-    await user.click(screen.getByRole('button', { name: 'Activate contract' }));
+    await user.click(activateButton);
     await vi.waitFor(() => {
       expect(api.to('PATCH', '/api/staff/contracts/con-1')).toHaveLength(3);
     });

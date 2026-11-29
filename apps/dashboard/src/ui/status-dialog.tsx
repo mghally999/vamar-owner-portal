@@ -12,8 +12,8 @@ import {
   type ChequeStatus,
   type PlainDate,
 } from '@vamar/shared';
-import { ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
 import { useChangeChequeStatus, type StatusChangeInput } from '@/lib/queries';
@@ -50,6 +50,7 @@ export function StatusDialog({
   onDone: () => void;
 }) {
   const { t } = useI18n();
+  const errorText = useApiErrorText();
   const auth = useAuth();
   const change = useChangeChequeStatus();
   const holidays = useHolidaySet();
@@ -98,7 +99,7 @@ export function StatusDialog({
       await change.mutateAsync({ id: cheque.id, input });
       onDone();
     } catch (e) {
-      setError(e instanceof ApiRequestError ? e.message : t('error_generic'));
+      setError(errorText(e));
     }
   }
 

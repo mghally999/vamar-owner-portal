@@ -21,7 +21,6 @@ import {
   type ParsedStatement,
   type StatementMatch,
 } from '@vamar/shared';
-import { ApiRequestError } from '@/lib/api';
 import {
   useBankCandidates,
   useBankMappings,
@@ -29,6 +28,7 @@ import {
   useSaveBankMapping,
   type BankCandidate,
 } from '@/lib/bank-queries';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
 import { bulkRejections, useBulkChequeStatus, type BulkRejection } from '@/lib/queries';
@@ -147,6 +147,7 @@ const rowKey = (m: StatementMatch) => String(m.line.row);
 
 export function BankStatementPage() {
   const { t } = useI18n();
+  const errorText = useApiErrorText();
   const mappings = useBankMappings();
   const save = useSaveBankMapping();
   const remove = useDeleteBankMapping();
@@ -221,7 +222,7 @@ export function BankStatementPage() {
     try {
       if (!existing || !sameMapping(existing, mapping)) await save.mutateAsync(mapping);
     } catch (e) {
-      setSaveError(e instanceof ApiRequestError ? e.message : t('error_generic'));
+      setSaveError(errorText(e));
       return;
     }
     setSavedBank(mapping.bank);
@@ -648,6 +649,7 @@ function ApplyDialog({
   onDone: (updated: number) => void;
 }) {
   const { t } = useI18n();
+  const errorText = useApiErrorText();
   const bulk = useBulkChequeStatus();
   const rejectionText = useRejectionText();
   const [reason, setReason] = useState(() => t('bounce_reason_returned'));
@@ -683,7 +685,7 @@ function ApplyDialog({
         setProgress(null);
         const rejected = bulkRejections(e);
         if (rejected) setStopped({ rejected, status: step.status });
-        else setError(e instanceof ApiRequestError ? e.message : t('error_generic'));
+        else setError(errorText(e));
         return;
       }
     }

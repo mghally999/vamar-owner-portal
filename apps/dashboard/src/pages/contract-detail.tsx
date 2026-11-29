@@ -1,8 +1,9 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { formatNumber, type PlainDate } from '@vamar/shared';
+import { formatNumber, validateChequeGrid, type PlainDate } from '@vamar/shared';
 import { ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useI18n } from '@/lib/i18n';
 import {
   useActivateContract,
@@ -35,6 +36,7 @@ import { ResponsiveTable } from '@/ui/responsive-table';
 export function ContractDetailPage() {
   const contractId = useParams({ strict: false }).contractId ?? '';
   const { t, pick, lang } = useI18n();
+  const errorText = useApiErrorText();
   const auth = useAuth();
   const navigate = useNavigate();
   const q = useContract(contractId);
@@ -69,6 +71,7 @@ export function ContractDetailPage() {
 
   if (q.isError) return <ErrorState onRetry={() => void q.refetch()} />;
   const editable = auth.hasRole('editor') && (c?.status === 'draft' || c?.status === 'active');
+  const gridComplete = c ? validateChequeGrid(toGridRows(rows), c.annualRentFils).complete : false;
 
   async function saveGrid() {
     setError(null);
@@ -81,7 +84,7 @@ export function ContractDetailPage() {
       });
       setNotice(t('contract_created'));
     } catch (e) {
-      setError(e instanceof ApiRequestError ? e.message : t('error_generic'));
+      setError(errorText(e));
     }
   }
 
@@ -96,7 +99,7 @@ export function ContractDetailPage() {
       if (e instanceof ApiRequestError && e.code === 'total_mismatch_needs_reason') {
         const d = e.details as { totalFils: number };
         setMismatch({ total: d.totalFils });
-      } else setError(e instanceof ApiRequestError ? e.message : t('error_generic'));
+      } else setError(errorText(e));
     }
   }
 
@@ -136,7 +139,13 @@ export function ContractDetailPage() {
           c && auth.hasRole('editor') ? (
             <>
               {c.status === 'draft' ? (
-                <Button onClick={() => void doActivate()} loading={activate.isPending}>
+                <Button
+                  onClick={() => void doActivate()}
+                  loading={activate.isPending}
+                  // The page already knows the API would refuse: a row lacks an amount, number or bank.
+                  disabled={!gridComplete}
+                  title={gridComplete ? undefined : t('apiError_gridIncomplete')}
+                >
                   {t('contract_activate')}
                 </Button>
               ) : null}

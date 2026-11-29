@@ -8,6 +8,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
 import type { ApprovalState, RepairApprovalStatus } from '@vamar/shared';
 import { ApiRequestError } from '@/lib/api';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useAuth } from '@/lib/auth';
 import { useOverrideApprovals } from '@/lib/queries-v2';
 import type { Approvals } from '@/lib/types-v2';
@@ -51,17 +52,13 @@ export function isApprovalRequired(e: unknown): boolean {
   return e instanceof ApiRequestError && e.code === 'approval_required';
 }
 
-/** The message to show for a refused save: the approval wording, or the API's own message. */
+/** The message to show for a refused save: the approval wording, or the API's refusal in words. */
 export function useApprovalError() {
-  const { t, lib } = useApprovalText();
+  const { t } = useApprovalText();
+  const errorText = useApiErrorText();
   return useCallback(
-    (e: unknown) =>
-      isApprovalRequired(e)
-        ? t('approvals_required')
-        : e instanceof ApiRequestError
-          ? e.message
-          : lib('error_generic'),
-    [t, lib],
+    (e: unknown) => (isApprovalRequired(e) ? t('approvals_required') : errorText(e)),
+    [t, errorText],
   );
 }
 

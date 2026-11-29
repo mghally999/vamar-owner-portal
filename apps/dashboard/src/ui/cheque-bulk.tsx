@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 import { MAX_BULK_CHEQUES, todayInDubai, type PlainDate } from '@vamar/shared';
-import { ApiRequestError } from '@/lib/api';
+import { useApiErrorText } from '@/lib/api-errors';
 import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
 import {
@@ -160,6 +160,7 @@ export function BulkStatusDialog({
   onDeselect: (ids: string[]) => void;
 }) {
   const { t } = useI18n();
+  const errorText = useApiErrorText();
   const bulk = useBulkChequeStatus();
   const holidays = useHolidaySet();
   const today = todayInDubai();
@@ -193,7 +194,7 @@ export function BulkStatusDialog({
     } catch (e) {
       const list = bulkRejections(e);
       if (list) setRejected(list);
-      else setError(e instanceof ApiRequestError ? e.message : t('error_generic'));
+      else setError(errorText(e));
     }
   }
 
