@@ -200,7 +200,10 @@ describe('disputes, staff users, overview, security headers', () => {
     expect(h.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
     const p = await w.request('/privacy');
     expect(p.status).toBe(200);
-    expect(await p.text()).toContain('سياسة الخصوصية');
+    const page = await p.text();
+    expect(page).toContain('سياسة الخصوصية');
+    // The app opens /privacy#en for an owner reading it in English.
+    expect(page).toContain('<section class="en" id="en" lang="en">');
   });
 
   it('validation errors return 422 with details and unknown API paths return JSON 404', async () => {

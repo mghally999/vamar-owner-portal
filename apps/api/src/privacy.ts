@@ -1,4 +1,7 @@
-/** Privacy policy served at /privacy (App Store and Play Store require a public URL). */
+/**
+ * Privacy policy served at /privacy (App Store and Play Store require a public URL). Arabic first;
+ * the English text is at /privacy#en, where the app sends an owner reading it in English.
+ */
 export function privacyPage(): string {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -31,7 +34,7 @@ export function privacyPage(): string {
   <h2>التواصل</h2>
   <p>فامار للعقارات، دبي، الإمارات العربية المتحدة. البريد: vamar.uae@gmail.com</p>
 
-  <section class="en">
+  <section class="en" id="en" lang="en">
     <h1>Privacy Policy</h1>
     <p class="muted">Vamar Owner Portal. Last updated October 2026.</p>
     <h2>What we collect</h2>
