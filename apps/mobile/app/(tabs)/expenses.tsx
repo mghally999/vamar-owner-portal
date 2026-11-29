@@ -2,7 +2,7 @@ import { FlashList } from '@shopify/flash-list';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { EXPENSE_KIND_LABEL, type ExpenseKind } from '@/lib/shared';
+import { EXPENSE_KIND_LABEL, PERIOD_PRESET_LABEL, type ExpenseKind } from '@/lib/shared';
 import { useI18n } from '@/lib/i18n';
 import { usePeriod } from '@/lib/period';
 import { useBuildings, useExpenses, useMe, useSummary } from '@/lib/queries';
@@ -78,10 +78,12 @@ export default function ExpensesScreen() {
   const header = (
     <View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 8 }}>
       <Segmented
+        // Quick looks back at what was spent, named as the period chips name them: "6 months"
+        // alone read as the chip's next six months, though it is the last six.
         options={[
-          { value: 'this_month', label: tr('expenses_month') },
-          { value: 'last_6_months', label: tr('expenses_6months') },
-          { value: 'this_year', label: tr('expenses_year') },
+          { value: 'this_month', label: PERIOD_PRESET_LABEL.this_month[lang] },
+          { value: 'last_6_months', label: PERIOD_PRESET_LABEL.last_6_months[lang] },
+          { value: 'this_year', label: PERIOD_PRESET_LABEL.this_year[lang] },
         ]}
         value={
           quick === 'this_month' || quick === 'last_6_months' || quick === 'this_year'

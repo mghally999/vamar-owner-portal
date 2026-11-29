@@ -87,11 +87,12 @@ describe('Expenses tab', () => {
   it('switches month, 6 months and year, fixed versus variable, property and category', async () => {
     await renderApp(<ExpensesScreen />);
     await screen.findByText('Lift 2 repair');
-    await fireEvent.press(screen.getByRole('tab', { name: '6 months' }));
+    // The last six months, named so: not the period chips' next six.
+    await fireEvent.press(screen.getByRole('tab', { name: 'Last 6 months' }));
     await waitFor(() => {
       expect(lastQuery()).toMatchObject({ preset: 'last_6_months' });
     });
-    await fireEvent.press(screen.getByRole('tab', { name: 'Year' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'This year' }));
     await waitFor(() => {
       expect(lastQuery()).toMatchObject({ preset: 'this_year' });
     });
@@ -172,6 +173,7 @@ describe('Expenses tab', () => {
     expect(await screen.findByText('إصلاح المصعد رقم 2')).toBeTruthy();
     expect(screen.getByText('إجمالي الفترة')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'ثابتة' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'آخر 6 أشهر' })).toBeTruthy();
     // The shared cost reads as one sentence, not a blanked template with numbers after it.
     expect(screen.getByText('حصتك 2,600 من 6,500')).toBeTruthy();
   });
