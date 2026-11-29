@@ -280,7 +280,11 @@ export async function ownerCheques(db: Dbx, ownerId: string, q: OwnerChequeQuery
  */
 export async function ownerChequeDetail(db: Dbx, ownerId: string, chequeId: string) {
   const [row] = await db
-    .select({ ...ownerChequeSelect, imageKey: cheques.imageKey })
+    .select({
+      ...ownerChequeSelect,
+      imageKey: cheques.imageKey,
+      replacesChequeId: cheques.replacesChequeId,
+    })
     .from(cheques)
     .innerJoin(contracts, eq(contracts.id, cheques.contractId))
     .innerJoin(units, eq(units.id, contracts.unitId))
@@ -311,8 +315,20 @@ export async function ownerChequeDetail(db: Dbx, ownerId: string, chequeId: stri
     .from(chequeEvents)
     .where(eq(chequeEvents.chequeId, chequeId))
     .orderBy(asc(chequeEvents.at), asc(chequeEvents.id));
-  const { imageKey, ...rest } = row;
-  return { ...withShare(rest), hasImage: imageKey !== null, timeline };
+  // A replaced cheque and its replacement link to each other (same contract, so same owners).
+  const [replacement] = await db
+    .select({ id: cheques.id })
+    .from(cheques)
+    .where(eq(cheques.replacesChequeId, chequeId))
+    .limit(1);
+  const { imageKey, replacesChequeId, ...rest } = row;
+  return {
+    ...withShare(rest),
+    hasImage: imageKey !== null,
+    replacesChequeId,
+    replacedByChequeId: replacement?.id ?? null,
+    timeline,
+  };
 }
 
 /** Buildings the owner has units in, with occupancy per building. */

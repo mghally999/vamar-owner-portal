@@ -31,6 +31,12 @@ const setStatus = (id: string, body: unknown, token = editor) =>
     error?: { code: string };
   }>(`/api/staff/cheques/${id}/status`, { method: 'POST', token, body: JSON.stringify(body) });
 
+/** The owner cheque detail's links between a replaced cheque and its replacement. */
+interface Linked {
+  replacesChequeId: string | null;
+  replacedByChequeId: string | null;
+}
+
 describe('cheque lifecycle', () => {
   it('upcoming -> deposited -> cleared with timeline and audit rows', async () => {
     const q = await chequeWithStatus('upcoming');
@@ -104,6 +110,24 @@ describe('cheque lifecycle', () => {
       { token: editor },
     );
     expect(detail.body.replacedBy?.id).toBe(rep.body.replacement!.id);
+
+    // The owner sees both cheques linked to each other.
+    const [holder] = await w.db
+      .select({ phone: schema.owners.phoneE164 })
+      .from(schema.contracts)
+      .innerJoin(schema.unitOwnerships, eq(schema.unitOwnerships.unitId, schema.contracts.unitId))
+      .innerJoin(schema.owners, eq(schema.owners.id, schema.unitOwnerships.ownerId))
+      .where(eq(schema.contracts.id, q.contractId))
+      .limit(1);
+    const ownerTok = await w.ownerToken(holder!.phone);
+    const old = await w.json<Linked>(`/api/owner/cheques/${q.id}`, { token: ownerTok });
+    expect(old.status).toBe(200);
+    expect(old.body.replacedByChequeId).toBe(rep.body.replacement!.id);
+    const fresh = await w.json<Linked>(`/api/owner/cheques/${rep.body.replacement!.id}`, {
+      token: ownerTok,
+    });
+    expect(fresh.body.replacesChequeId).toBe(q.id);
+    expect(fresh.body.replacedByChequeId).toBeNull();
   });
 
   it('terminal status correction is admin only and needs a reason', async () => {
