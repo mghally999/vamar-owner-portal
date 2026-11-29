@@ -187,7 +187,7 @@ export function periodStatementHtml(input: PeriodStatementInput, fontSrc: string
       </tr></tfoot></table>`;
   }
   const net = summary.isFuture ? summary.projectedNetFils : summary.netFils;
-  return `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @font-face{font-family:'Almarai';src:${fontSrc}}
 body{font-family:'Almarai',sans-serif;color:#25323a;margin:28px;font-size:12px}
@@ -198,6 +198,7 @@ h2{font-size:14px;margin:22px 0 6px;font-weight:600}
 .tile{flex:1;min-width:120px;border:1px solid #b8b9b2;border-radius:10px;padding:10px}
 .tile .v{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 table{width:100%;border-collapse:collapse;margin-top:6px}
+@media screen and (max-width:600px){body{margin:16px}table{display:block;overflow-x:auto}}
 th,td{padding:6px 5px;border-bottom:1px solid #b8b9b2;text-align:start;vertical-align:top}
 th{font-size:11px;color:#5e676c;font-weight:500}
 tfoot th{color:#25323a;font-weight:600;border-bottom:none;border-top:1.5px solid #25323a}

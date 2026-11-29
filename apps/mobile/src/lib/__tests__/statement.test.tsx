@@ -54,6 +54,12 @@ describe('statement HTML', () => {
     expect(html).toContain('A &amp; B ·');
   });
 
+  it('lays out at the phone width in a browser', () => {
+    const html = statementHtml(input(), 'x');
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
+    expect(html).toContain('@media screen and (max-width:600px)');
+  });
+
   it('is right to left with Arabic labels in Arabic', () => {
     const html = statementHtml(input({ lang: 'ar', cheques: [cheques[0]!] }), 'x');
     expect(html).toContain('<html lang="ar" dir="rtl">');

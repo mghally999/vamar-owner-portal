@@ -48,7 +48,7 @@ export function statementHtml(input: StatementInput, fontSrc: string): string {
       </tr>`,
     )
     .join('');
-  return `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @font-face{font-family:'Almarai';src:${fontSrc}}
 body{font-family:'Almarai',sans-serif;color:#25323a;margin:28px;font-size:12px}
@@ -56,6 +56,7 @@ h1{font-size:20px;margin:0 0 4px;font-weight:600}
 .muted{color:#5e676c}
 .hero{font-size:26px;font-weight:600;margin:18px 0 2px;font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse;margin-top:18px}
+@media screen and (max-width:600px){body{margin:16px}table{display:block;overflow-x:auto}}
 th,td{padding:7px 6px;border-bottom:1px solid #b8b9b2;text-align:start;vertical-align:top}
 th{font-size:11px;color:#5e676c;font-weight:500}
 .n{font-variant-numeric:tabular-nums}

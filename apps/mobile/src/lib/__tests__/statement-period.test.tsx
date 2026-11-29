@@ -46,6 +46,13 @@ const base = {
 };
 
 describe('period statement', () => {
+  it('lays out at the phone width in a browser, and leaves the printed page as it was', () => {
+    const html = periodStatementHtml({ ...base, lang: 'en' }, 'x');
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
+    // A wide table scrolls on a narrow screen; the rule is for screens only, not the PDF.
+    expect(html).toContain('@media screen and (max-width:600px)');
+  });
+
   it('keeps the minus of a negative net in front in Arabic', () => {
     const html = periodStatementHtml(
       { ...base, lang: 'ar', summary: summary({ netFils: -507_500 }) },
