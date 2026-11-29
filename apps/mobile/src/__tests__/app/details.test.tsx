@@ -279,6 +279,32 @@ describe('Unit detail', () => {
     expect(await screen.findByText('متأخرات إيجار')).toBeTruthy();
   });
 
+  it("words a cheque step's bank date and correction in the app language", async () => {
+    mockApi({
+      'GET /api/owner/units/unit-1': { body: unitDetail() },
+      'GET /api/owner/units/unit-1/timeline': {
+        body: {
+          items: [
+            timelineEntry({
+              titleAr: 'cheque_deposited',
+              detailAr: 'Called the tenant',
+              bankDate: '2026-11-10',
+              correction: 'entered twice',
+            }),
+          ],
+          nextCursor: null,
+        },
+      },
+    });
+    const first = await renderApp(<UnitDetailScreen />, { signedIn: false });
+    expect(await screen.findByText('Bank date: 10 Nov 2026')).toBeTruthy();
+    expect(screen.getByText('Corrected by Vamar: entered twice')).toBeTruthy();
+    expect(screen.queryByText(/2026-11-10/)).toBeNull();
+    await first.unmount();
+    await renderApp(<UnitDetailScreen />, { lang: 'ar', signedIn: false });
+    expect(await screen.findByText('تاريخ البنك: 10 نوفمبر 2026')).toBeTruthy();
+  });
+
   it('drops a line break left at the end of a staff note in the history', async () => {
     mockApi({
       'GET /api/owner/units/unit-1': { body: unitDetail() },

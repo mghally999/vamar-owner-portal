@@ -398,6 +398,17 @@ function TimelineRow({ entry, last }: { entry: TimelineEntry; last: boolean }) {
             {detail}
           </FreeText>
         ) : null}
+        {/* A cheque step's facts, worded here in the app's language with its date format. */}
+        {entry.bankDate ? (
+          <Text variant="caption" color="soft" tnum>
+            {tr('tl_bankDate', { date: date(entry.bankDate) })}
+          </Text>
+        ) : null}
+        {entry.correction ? (
+          <Text variant="caption" color="soft">
+            {tr('tl_correction', { reason: entry.correction })}
+          </Text>
+        ) : null}
         <Text variant="caption" color="faint" tnum>
           {date(entry.date)}
         </Text>

@@ -336,6 +336,10 @@ export interface TimelineEntry {
   entityId: string;
   amountFils: number | null;
   status: string | null;
+  /** A cheque step's bank date (YYYY-MM-DD), apart from the staff text (absent from an older API). */
+  bankDate?: string | null;
+  /** The reason of an admin correction of a cheque's final status. */
+  correction?: string | null;
 }
 
 export interface CalendarResponse {
