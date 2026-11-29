@@ -12,6 +12,7 @@ import { messageText } from '@/lib/message-text';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { LangProvider, useI18n } from '@/lib/i18n';
 import { PeriodProvider } from '@/lib/period';
+import { useDubaiToday } from '@/lib/use-dubai-today';
 import {
   connectFocusManager,
   connectOnlineManager,
@@ -68,6 +69,7 @@ const queryClient = createQueryClient();
 const WEB_MAX_WIDTH = 560;
 
 export default function RootLayout() {
+  const today = useDubaiToday();
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
@@ -75,7 +77,7 @@ export default function RootLayout() {
           <ThemeProvider>
             <QueryClientProvider client={queryClient}>
               <AuthProvider>
-                <PeriodProvider>
+                <PeriodProvider today={today}>
                   <Root />
                 </PeriodProvider>
               </AuthProvider>

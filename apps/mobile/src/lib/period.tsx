@@ -152,16 +152,20 @@ interface PeriodState {
 
 const Ctx = createContext<PeriodState | null>(null);
 
-export function PeriodProvider({ children }: { children: ReactNode }) {
+/**
+ * `today` is the Dubai day the presets resolve against (the root layout passes one that follows
+ * the calendar, see use-dubai-today.ts); without it, the day the selection was made.
+ */
+export function PeriodProvider({ children, today }: { children: ReactNode; today?: PlainDate }) {
   const [selection, setSelection] = useState<PeriodSelection>(() => initialSelection());
   const value = useMemo<PeriodState>(
     () => ({
       selection,
       setSelection,
-      period: resolveSelection(selection),
-      query: toQuery(selection),
+      period: resolveSelection(selection, today),
+      query: toQuery(selection, today),
     }),
-    [selection],
+    [selection, today],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
