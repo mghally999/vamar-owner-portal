@@ -321,6 +321,39 @@ describe('expenses, work orders, timeline, calendar', () => {
     });
     expect(tooLong.status).toBe(422);
   });
+
+  it('gives an owner the system facts of a cheque note apart from the staff text', async () => {
+    const [unitId] = await unitsOf(FATIMA);
+    const [cheque] = await w.db
+      .select({ id: schema.cheques.id })
+      .from(schema.cheques)
+      .innerJoin(schema.contracts, eq(schema.contracts.id, schema.cheques.contractId))
+      .where(eq(schema.contracts.unitId, unitId!))
+      .limit(1);
+    // As services/cheques.ts writes it: staff text, then the facts, joined by " | ".
+    await w.db.insert(schema.chequeEvents).values({
+      chequeId: cheque!.id,
+      fromStatus: 'bounced',
+      toStatus: 'deposited',
+      note: 'Called the tenant | Admin correction: entered twice | Bank date 2026-11-10',
+      at: new Date('2030-01-01T08:00:00Z'),
+    });
+    const res = await w.json<{
+      items: {
+        kind: string;
+        detailAr: string;
+        bankDate?: string | null;
+        correction?: string | null;
+      }[];
+    }>(`/api/owner/units/${unitId}/timeline?kinds=cheque&limit=1`, { token: fatima });
+    expect(res.status).toBe(200);
+    expect(res.body.items[0]).toMatchObject({
+      kind: 'cheque',
+      detailAr: 'Called the tenant',
+      bankDate: '2026-11-10',
+      correction: 'entered twice',
+    });
+  });
 });
 
 describe('isolation', () => {

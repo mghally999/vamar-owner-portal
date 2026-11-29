@@ -407,7 +407,40 @@ export async function ownerUnitTimeline(
     .where(and(eq(units.id, unitId), inArray(units.id, ownerUnitsSubquery(db, ownerId))))
     .limit(1);
   if (!row) throw notFound('Unit');
-  return unitTimeline(db, unitId, { ...q, ownerId });
+  const page = await unitTimeline(db, unitId, { ...q, ownerId });
+  return { ...page, items: page.items.map(ownerChequeNote) };
+}
+
+/** What a cheque event's note carries for an owner: staff text, and the system facts apart. */
+export interface OwnerTimelineEntry extends TimelineEntry {
+  /** The bank's date of the step (YYYY-MM-DD), when staff gave one. */
+  bankDate?: string | null;
+  /** The reason of an admin correction of a final status. */
+  correction?: string | null;
+}
+
+const BANK_DATE = /^Bank date (\d{4}-\d{2}-\d{2})$/;
+const CORRECTION = /^Admin correction: ([\s\S]*)$/;
+
+/**
+ * A cheque event's note is staff text plus system facts written in English ("Bank date
+ * 2026-11-10", "Admin correction: ..."), joined by " | " (services/cheques.ts). For an owner the
+ * facts come apart, so the app words them in its language and formats the date; the staff text
+ * stays as it was written.
+ */
+export function ownerChequeNote(entry: TimelineEntry): OwnerTimelineEntry {
+  if (entry.kind !== 'cheque' || !entry.detailAr) return entry;
+  let bankDate: string | null = null;
+  let correction: string | null = null;
+  const rest: string[] = [];
+  for (const part of entry.detailAr.split(' | ')) {
+    const date = BANK_DATE.exec(part);
+    const fix = CORRECTION.exec(part);
+    if (date) bankDate = date[1] ?? null;
+    else if (fix) correction = fix[1] ?? null;
+    else rest.push(part);
+  }
+  return { ...entry, detailAr: rest.join(' | '), bankDate, correction };
 }
 
 /**
