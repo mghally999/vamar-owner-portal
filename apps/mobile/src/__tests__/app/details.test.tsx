@@ -300,6 +300,21 @@ describe('Unit detail', () => {
     expect(await screen.findByText('رصيد غير كافٍ', { normalizer: (s: string) => s })).toBeTruthy();
   });
 
+  it('lays the property numbers left to right in Arabic with nothing extra to copy', async () => {
+    mockApi({
+      'GET /api/owner/units/unit-1': {
+        body: unitDetail({ plotNo: '345-0172', makaniNo: '2735894120' }),
+      },
+      'GET /api/owner/units/unit-1/timeline': { body: { items: [], nextCursor: null } },
+    });
+    await renderApp(<UnitDetailScreen />, { lang: 'ar', signedIn: false });
+    // The plain number, no isolates around it: pasted into a form, it is the number alone.
+    const plot = await screen.findByText('345-0172');
+    expect(plot.props.children).toBe('345-0172');
+    expect(StyleSheet.flatten(plot.props.style)).toMatchObject({ writingDirection: 'ltr' });
+    expect(screen.getByText('2735894120')).toBeTruthy();
+  });
+
   it('shows a vacant unit with its manual status, in Arabic too', async () => {
     mockApi({
       'GET /api/owner/units/unit-1': {

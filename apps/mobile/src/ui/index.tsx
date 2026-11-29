@@ -93,7 +93,8 @@ export function Text({
         style,
       ]}
     >
-      {android ? withSlack(children) : children}
+      {/* A selectable text is copied as it is: no hair space for a pasted value to carry. */}
+      {android && props.selectable !== true ? withSlack(children) : children}
     </RNText>
   );
 }

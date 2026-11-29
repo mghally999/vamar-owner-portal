@@ -79,14 +79,16 @@ export default function UnitDetailScreen() {
       ? 'occupied'
       : (u.status ?? 'vacant_ready')
     : null;
-  const identifiers: [string, string | null | undefined][] = u
+  // [label, value, a number read left to right]. The numbers are copied into government forms,
+  // so they are laid out left to right by style, with no isolate characters to be copied along.
+  const identifiers: [string, string | null | undefined, boolean][] = u
     ? [
-        [tr('unit_titleDeed'), u.titleDeedNo],
-        [tr('unit_plot'), u.plotNo ? ltrIn(lang, u.plotNo) : u.plotNo],
-        [tr('unit_makani'), u.makaniNo ? ltrIn(lang, u.makaniNo) : u.makaniNo],
-        [tr('unit_dewa'), u.dewaPremiseNo],
-        [tr('unit_municipality'), u.municipalityNo],
-        [tr('unit_handover'), u.handoverDate ? date(u.handoverDate) : null],
+        [tr('unit_titleDeed'), u.titleDeedNo, true],
+        [tr('unit_plot'), u.plotNo, true],
+        [tr('unit_makani'), u.makaniNo, true],
+        [tr('unit_dewa'), u.dewaPremiseNo, true],
+        [tr('unit_municipality'), u.municipalityNo, true],
+        [tr('unit_handover'), u.handoverDate ? date(u.handoverDate) : null, false],
       ]
     : [];
   const hasIdentifiers = identifiers.some(([, v]) => v);
@@ -144,14 +146,20 @@ export default function UnitDetailScreen() {
           <Card style={{ paddingHorizontal: 16 }}>
             {identifiers
               .filter(([, v]) => v)
-              .map(([label, value], i) => (
+              .map(([label, value, number], i) => (
                 <View key={label}>
                   {i > 0 ? <Separator /> : null}
                   <Row style={{ justifyContent: 'space-between', minHeight: 44, gap: 12 }}>
                     <Text variant="secondary" color="soft">
                       {label}
                     </Text>
-                    <Text variant="secondary" weight="medium" tnum selectable>
+                    <Text
+                      variant="secondary"
+                      weight="medium"
+                      tnum
+                      selectable
+                      style={number ? { writingDirection: 'ltr' } : undefined}
+                    >
                       {value}
                     </Text>
                   </Row>
