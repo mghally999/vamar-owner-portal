@@ -2,7 +2,7 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import * as XLSX from 'xlsx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { apiError, type ApiCall } from '@/test/api';
+import { apiError, type ApiCall, type Routes } from '@/test/api';
 import { renderApp } from '@/test/render';
 
 vi.mock('@/lib/firebase', () => ({
@@ -45,7 +45,7 @@ const TENANTS = () =>
     { name: 'Gulf Foods', phone: '0552223333' },
   ]);
 
-async function start(routes: Record<string, unknown>, file = TENANTS(), lang: 'ar' | 'en' = 'en') {
+async function start(routes: Routes, file = TENANTS(), lang: 'ar' | 'en' = 'en') {
   const app = await renderApp('/import', { routes, lang });
   const input = await fileInput(app.container.ownerDocument);
   await app.user.upload(input, file);
