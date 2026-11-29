@@ -176,6 +176,18 @@ describe('Verification code', () => {
     expect(confirmation.confirm).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['auth/code-expired', 'auth/session-expired'])(
+    'says an expired code (%s) needs a new one and clears it',
+    async (code) => {
+      confirmation.confirm.mockRejectedValueOnce(Object.assign(new Error(code), { code }));
+      const input = await open();
+      await fireEvent.changeText(input, '123456');
+      expect(await screen.findByText('This code has expired. Send a new code.')).toBeTruthy();
+      expect(screen.getByLabelText('Enter the code').props.value).toBe('');
+      expect(screen.queryByText('Something went wrong. Pull to refresh or try again.')).toBeNull();
+    },
+  );
+
   it('does not verify a short code', async () => {
     const input = await open();
     await fireEvent.changeText(input, '12345');

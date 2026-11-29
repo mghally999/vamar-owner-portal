@@ -2,7 +2,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AccountDisabledError, NotRegisteredError, useAuth, WrongCodeError } from '@/lib/auth';
+import {
+  AccountDisabledError,
+  CodeExpiredError,
+  NotRegisteredError,
+  useAuth,
+  WrongCodeError,
+} from '@/lib/auth';
 import { ltr } from '@/lib/bidi';
 import { useI18n } from '@/lib/i18n';
 import { goBackOr } from '@/lib/navigation';
@@ -74,6 +80,10 @@ export default function OtpScreen() {
         router.replace({ pathname: '/(auth)/not-registered', params: { disabled: '1' } });
       else if (e instanceof WrongCodeError) {
         setError(tr('otp_wrong'));
+        setCode('');
+      } else if (e instanceof CodeExpiredError) {
+        // Trying again cannot work: only a new code does.
+        setError(tr('otp_expired'));
         setCode('');
       } else {
         // The code was right (or never checked): the server or the connection failed, and the

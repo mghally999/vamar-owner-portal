@@ -4,6 +4,7 @@ import { setAccessToken, request } from '@/lib/api';
 import {
   AccountDisabledError,
   AuthProvider,
+  CodeExpiredError,
   NotRegisteredError,
   useAuth,
   WrongCodeError,
@@ -304,6 +305,10 @@ describe('signing in', () => {
     await start();
     await act(() => current().sendCode('+971501234567'));
     await expect(current().verifyCode('000000')).rejects.toBeInstanceOf(WrongCodeError);
+    confirmation.confirm.mockRejectedValueOnce(
+      Object.assign(new Error('expired'), { code: 'auth/session-expired' }),
+    );
+    await expect(current().verifyCode('123456')).rejects.toBeInstanceOf(CodeExpiredError);
     mockApi({ 'POST /api/auth/owner/exchange': offline() });
     const failed = current().verifyCode('123456');
     await expect(failed).rejects.toBeInstanceOf(TypeError);

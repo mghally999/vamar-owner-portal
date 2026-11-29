@@ -56,12 +56,17 @@ export class AccountDisabledError extends Error {}
 /** Firebase refused the code itself; any other failure (the API, the network) is not the code. */
 export class WrongCodeError extends Error {}
 
-const WRONG_CODE = ['auth/invalid-verification-code', 'auth/missing-verification-code'];
+/** The code (or its verification) has run out: only a new code helps, not another try. */
+export class CodeExpiredError extends Error {}
 
-function isWrongCode(e: unknown): boolean {
+const WRONG_CODE = ['auth/invalid-verification-code', 'auth/missing-verification-code'];
+// auth/code-expired from the web SDK, auth/session-expired from the Android one.
+const EXPIRED_CODE = ['auth/code-expired', 'auth/session-expired'];
+
+function firebaseCodeIn(e: unknown, codes: string[]): boolean {
   const code = (e as { code?: unknown } | null)?.code;
   const message = e instanceof Error ? e.message : '';
-  return WRONG_CODE.some((c) => code === c || message.includes(c));
+  return codes.some((c) => code === c || message.includes(c));
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -173,7 +178,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         idToken.current = await confirmCode(confirmation.current, code);
       } catch (e) {
-        if (isWrongCode(e)) throw new WrongCodeError(e instanceof Error ? e.message : String(e));
+        const message = e instanceof Error ? e.message : String(e);
+        if (firebaseCodeIn(e, WRONG_CODE)) throw new WrongCodeError(message);
+        if (firebaseCodeIn(e, EXPIRED_CODE)) throw new CodeExpiredError(message);
         throw e;
       }
     }
