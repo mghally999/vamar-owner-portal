@@ -562,7 +562,8 @@ test('budget: an admin sets a building budget line and the owner sees it on Prop
       'aria-valuenow',
       String(pct),
     );
-    await expect(card).toContainText(`${name}${pct}%`);
+    // In Arabic the percentage sits in a left-to-right isolate so its "%" stays with the number.
+    await expect(card).toContainText(`${name}${L(lang, `${pct}%`, `\u2066${pct}%\u2069`)}`);
     await expect(card).toContainText(
       L(
         lang,
