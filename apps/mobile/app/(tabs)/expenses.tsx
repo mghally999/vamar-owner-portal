@@ -246,11 +246,17 @@ export default function ExpensesScreen() {
                   </Row>
                   <Text numberOfLines={2}>{pick(e.reasonAr, e.reasonEn)}</Text>
                   <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-                    <Text variant="caption" color="soft" numberOfLines={1} style={{ flex: 1 }}>
-                      {pick(e.buildingNameAr, e.buildingNameEn)}
-                      {e.unitNo ? ` ${e.unitNo}` : ` · ${tr('expense_building')}`} ·{' '}
-                      {date(e.invoiceDate)}
-                    </Text>
+                    {/* The date on a line of its own: cut to one line with the property, a long
+                        property name left it as "15 Jan 20…". */}
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text variant="caption" color="soft">
+                        {pick(e.buildingNameAr, e.buildingNameEn)}
+                        {e.unitNo ? ` ${e.unitNo}` : ` · ${tr('expense_building')}`}
+                      </Text>
+                      <Text variant="caption" color="soft" tnum>
+                        {date(e.invoiceDate)}
+                      </Text>
+                    </View>
                     <Money fils={e.amountFils} variant="heading" weight="semibold" />
                   </Row>
                   {e.grossVatFils > 0 || e.shared ? (

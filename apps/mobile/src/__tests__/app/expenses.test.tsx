@@ -71,14 +71,16 @@ describe('Expenses tab', () => {
     expect(screen.getByText('Total for the period')).toBeTruthy();
     expect(screen.getByText('7,500')).toBeTruthy();
     expect(screen.getAllByText('Lifts (repairs)')).toHaveLength(2); // the row and the filter chip
-    expect(screen.getByText('Oasis Tower · Whole building · 12 Oct 2026')).toBeTruthy();
+    expect(screen.getAllByText('Oasis Tower · Whole building')).toHaveLength(2);
+    // The date has a line of its own, so a long property name cannot cut it.
+    expect(screen.getAllByText('12 Oct 2026').length).toBeGreaterThan(0);
     expect(screen.getByText('AED 13,020')).toBeTruthy();
     expect(screen.getByText('VAT 620')).toBeTruthy();
     // A shared fixed cost shows the owner's share of the total.
     expect(screen.getByText('October salaries')).toBeTruthy();
     expect(screen.getByText('AED 2,600')).toBeTruthy();
     expect(screen.getByText('Your share 2,600 of 6,500')).toBeTruthy();
-    expect(screen.getByText('Oasis Tower 1204 · 12 Oct 2026')).toBeTruthy();
+    expect(screen.getByText('Oasis Tower 1204')).toBeTruthy();
     expect(screen.getAllByText('Variable').length).toBeGreaterThan(1);
   });
 
