@@ -24,6 +24,7 @@ import {
 import { CHEQUE_STATUS_LABEL, DISPUTE_STATUS_LABEL } from './shared';
 import { qs, request } from './api';
 import { esc } from './statement-html';
+import { signedIn } from './bidi';
 import { messages, type MessageKey } from './messages';
 import type { PeriodQuery } from './period';
 import {
@@ -121,8 +122,9 @@ export function periodStatementHtml(input: PeriodStatementInput, fontSrc: string
   const t = (key: MessageKey, vars: Record<string, string> = {}) =>
     Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), dict[key]);
   const listSep = lang === 'ar' ? '، ' : ', ';
+  // A negative net keeps its minus in front in Arabic ("-5,075 درهم").
   const amt = (fils: number | null | undefined) =>
-    fils === null || fils === undefined ? '—' : formatAmount(fils, lang);
+    fils === null || fils === undefined ? '—' : signedIn(lang, formatAmount(fils, lang));
   const chequeRows = input.cheques
     .filter((c) => c.status !== 'cancelled' && c.status !== 'replaced')
     .map(

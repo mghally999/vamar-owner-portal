@@ -19,6 +19,7 @@ import {
   type PlainDate,
 } from './shared';
 import { messages, type MessageKey } from './messages';
+import { signedIn } from './bidi';
 import { pluralForm } from './plural';
 import { getItem, setItem } from './storage';
 
@@ -118,8 +119,10 @@ export function LangProvider({ children }: { children: ReactNode }) {
         const form = dict[`${key}_${pluralForm(n, lang)}` as MessageKey] as string | undefined;
         return (form ?? dict[key]).replaceAll('{n}', String(n));
       },
-      money: (fils) => (fils === null || fils === undefined ? '—' : formatAmount(fils, lang)),
-      num: (fils) => formatNumber(fils, lang),
+      // A negative amount keeps its minus in front in Arabic; others are unchanged.
+      money: (fils) =>
+        fils === null || fils === undefined ? '—' : signedIn(lang, formatAmount(fils, lang)),
+      num: (fils) => signedIn(lang, formatNumber(fils, lang)),
       date: (d) => (d ? formatDate(d as PlainDate, lang) : '—'),
       month: (d) => formatMonth(d as PlainDate, lang),
       pick: (ar, en) => (lang === 'ar' ? ar : en),

@@ -13,6 +13,7 @@ import {
   StatusChip,
   Text,
 } from '..';
+import { ltr } from '@/lib/bidi';
 import { BarChart } from '../bar-chart';
 import { FilterChip } from '../filter-chip';
 import { MonthSwitcher } from '../month-switcher';
@@ -213,6 +214,14 @@ describe('owner app UI', () => {
       />,
     );
     expect(screen.getByText('7,500')).toBeTruthy();
+  });
+
+  it('keeps the minus of a negative amount in front in Arabic, and positives as they were', async () => {
+    await renderIn('ar', <Amount fils={-507_500} />);
+    expect(screen.getByText(ltr('-5,075'))).toBeTruthy();
+    expect(screen.queryByText('-5,075')).toBeNull();
+    await renderIn('ar', <Amount fils={507_500} />);
+    expect(screen.getByText('5,075')).toBeTruthy();
   });
 
   it('offers a retry on the error state', async () => {

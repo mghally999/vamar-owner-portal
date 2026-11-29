@@ -9,6 +9,7 @@ import {
   STATEMENT_MAX_PAGES,
 } from '@/lib/statement-period';
 import type { Summary } from '@/lib/types';
+import { ltr } from '@/lib/bidi';
 import { mockApi, sent, type SentRequest } from '@/test/api';
 import { cheque, dispute, expense, summary } from '@/test/fixtures';
 import { print, sharing } from '@/test/native';
@@ -45,6 +46,14 @@ const base = {
 };
 
 describe('period statement', () => {
+  it('keeps the minus of a negative net in front in Arabic', () => {
+    const html = periodStatementHtml(
+      { ...base, lang: 'ar', summary: summary({ netFils: -507_500 }) },
+      'x',
+    );
+    expect(html).toContain(`${ltr('-5,075')} درهم`);
+  });
+
   it('writes names, reasons and numbers from the records as text, never as markup', () => {
     const html = periodStatementHtml(
       {

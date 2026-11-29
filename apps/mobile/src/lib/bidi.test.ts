@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isolateIfForeign, ltr, textDirection } from './bidi';
+import { isolateIfForeign, ltr, ltrIn, percentText, signedIn, textDirection } from './bidi';
 
 describe('ltr', () => {
   it('wraps the run in a left-to-right isolate and keeps it intact', () => {
@@ -22,5 +22,24 @@ describe('the direction of staff text', () => {
     expect(isolateIfForeign('رصيد غير كافٍ', true)).toBe('رصيد غير كافٍ');
     expect(isolateIfForeign('Insufficient funds', false)).toBe('Insufficient funds');
     expect(isolateIfForeign('Insufficient funds', true)).toBe('⁨Insufficient funds⁩');
+  });
+});
+
+describe('numbers inside Arabic text', () => {
+  it('isolates a unit or document number in Arabic only', () => {
+    expect(ltrIn('ar', 'V1')).toBe(ltr('V1'));
+    expect(ltrIn('en', 'V1')).toBe('V1');
+    expect(ltrIn('ar', '')).toBe('');
+  });
+
+  it('writes a percentage one way, number then %, kept together in Arabic', () => {
+    expect(percentText(72, 'ar')).toBe(ltr('72%'));
+    expect(percentText(72, 'en')).toBe('72%');
+  });
+
+  it('keeps the minus of a negative Arabic amount in front, and leaves the rest as it is', () => {
+    expect(signedIn('ar', '-5,075 درهم')).toBe(`${ltr('-5,075')} درهم`);
+    expect(signedIn('ar', '5,075 درهم')).toBe('5,075 درهم');
+    expect(signedIn('en', 'AED -5,075')).toBe('AED -5,075');
   });
 });

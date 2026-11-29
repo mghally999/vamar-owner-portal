@@ -31,3 +31,23 @@ export function isolateIfForeign(text: string, appRtl: boolean): string {
   const dir = textDirection(text);
   return dir === null || (dir === 'rtl') === appRtl ? text : `⁨${text}⁩`;
 }
+
+/**
+ * A number, a unit (V1, 1204), a cheque, case or invoice number inside Arabic text: kept in a
+ * left-to-right isolate, so it stays where it is written and does not turn the line left to right
+ * ("V1  حصتك 30%" read as "%حصتك 30  V1"). English text needs none and is left as it is.
+ */
+export function ltrIn(lang: 'ar' | 'en', text: string): string {
+  return lang === 'ar' && text !== '' ? ltr(text) : text;
+}
+
+/** A percentage, the app's one way: the number then %, kept together in Arabic ("72%"). */
+export function percentText(pct: number | string, lang: 'ar' | 'en'): string {
+  return ltrIn(lang, `${String(pct)}%`);
+}
+
+/** A negative amount in Arabic keeps its minus in front ("-5,075 درهم", not "5,075-"). */
+export function signedIn(lang: 'ar' | 'en', text: string): string {
+  if (lang !== 'ar') return text;
+  return text.replace(/^[-−][\d.,]+/, (n) => ltr(n));
+}
