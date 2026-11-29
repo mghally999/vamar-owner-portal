@@ -56,6 +56,17 @@ describe('calendar grids', () => {
   });
 });
 
+describe('a day whose fill changes', () => {
+  it('is drawn as a new rounded view, so Android keeps its corners', async () => {
+    await renderApp(<Year />, { signedIn: false });
+    const before = await screen.findByTestId('day-2026-03-18');
+    await fireEvent.press(screen.getByLabelText('18 Mar 2026'));
+    const after = screen.getByTestId('day-2026-03-18');
+    expect(after).not.toBe(before);
+    expect(StyleSheet.flatten(after.props.style)).toMatchObject({ borderRadius: 12 });
+  });
+});
+
 describe('the calendar legend', () => {
   it('draws contract dates as a ring, so they never look like an event', async () => {
     await renderApp(<Legend />, { signedIn: false });

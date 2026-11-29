@@ -84,18 +84,26 @@ const DayCell = memo(function DayCell({
   const { date: fmt, tn } = useI18n();
   const kinds = items.map((it) => it.kind);
   const day = Number(date.slice(8, 10));
+  const fill = selected ? 'selected' : nonWorking && inMonth && !compact ? 'off' : 'none';
   const inner = (
+    // A new view whenever the fill changes. Android (new architecture) keeps the square
+    // background of a view whose colour changes after it was first drawn from transparent: a day
+    // tapped later, or a holiday known once the calendar has loaded, lost its rounded corners while
+    // the days drawn filled from the start (weekends, today) kept them.
     <View
+      key={fill}
+      testID={`day-${date}`}
       style={{
         height: compact ? 18 : 46,
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: compact ? 9 : 12,
-        backgroundColor: selected
-          ? t.colors.primary
-          : nonWorking && inMonth && !compact
-            ? t.colors.bgSunken
-            : 'transparent',
+        backgroundColor:
+          fill === 'selected'
+            ? t.colors.primary
+            : fill === 'off'
+              ? t.colors.bgSunken
+              : 'transparent',
         opacity: inMonth ? 1 : 0.35,
         gap: 2,
       }}
