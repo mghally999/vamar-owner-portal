@@ -62,13 +62,14 @@ export function Text({
     onHeader: t.colors.onHeader,
   }[color ?? 'ink'];
   const android = Platform.OS === 'android';
+  const { children, ...props } = rest;
   return (
     <RNText
       // Android: greedy line breaking. The default ("highQuality") can lay a line out narrower
       // than it draws it, so the last word (an amount, "30%", "answer") wraps onto a line the
       // measured height hides.
       textBreakStrategy="simple"
-      {...rest}
+      {...props}
       allowFontScaling
       maxFontSizeMultiplier={1.3}
       style={[
@@ -91,7 +92,40 @@ export function Text({
         tnum && !android ? { fontVariant: ['tabular-nums'] } : null,
         style,
       ]}
-    />
+    >
+      {android ? withSlack(children) : children}
+    </RNText>
+  );
+}
+
+/**
+ * Android sizes a one-line text to its width rounded up to a pixel, then Yoga snaps the box edges
+ * to the pixel grid, which can take that pixel back. Laid out again in the snapped box, the line
+ * no longer fits and its last word (the number of "AED 5,083", the "T" of "VAT") wraps onto a
+ * second line the measured height hides. A trailing hair space is counted when the text is
+ * measured but hangs past the line end when it is broken, so it leaves the line a few pixels of
+ * room that the rounding cannot take. It draws nothing.
+ */
+export const HANGING_SLACK = ' ';
+
+function withSlack(children: TextProps['children']): TextProps['children'] {
+  if (
+    children === null ||
+    children === undefined ||
+    children === false ||
+    children === '' ||
+    (Array.isArray(children) && children.length === 0)
+  ) {
+    return children;
+  }
+  if (typeof children === 'string' || typeof children === 'number') {
+    return `${children}${HANGING_SLACK}`;
+  }
+  return (
+    <>
+      {children}
+      {HANGING_SLACK}
+    </>
   );
 }
 

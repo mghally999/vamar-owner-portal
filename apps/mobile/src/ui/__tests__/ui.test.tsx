@@ -3,7 +3,16 @@ import { Platform, StyleSheet } from 'react-native';
 import type { ReactNode } from 'react';
 import { LangProvider } from '@/lib/i18n';
 import { ThemeProvider } from '@/lib/theme';
-import { Amount, EmptyState, ErrorState, Money, ProgressBar, StatusChip, Text } from '..';
+import {
+  Amount,
+  EmptyState,
+  ErrorState,
+  HANGING_SLACK,
+  Money,
+  ProgressBar,
+  StatusChip,
+  Text,
+} from '..';
 import { BarChart } from '../bar-chart';
 import { FilterChip } from '../filter-chip';
 import { MonthSwitcher } from '../month-switcher';
@@ -148,6 +157,22 @@ describe('owner app UI', () => {
     const amount = screen.getByText('AED 5,083');
     expect(StyleSheet.flatten(amount.props.style)).toMatchObject({ flexShrink: 0 });
     expect(amount.props.textBreakStrategy).toBe('simple');
+  });
+
+  it.each([
+    ['android', true],
+    ['ios', false],
+    ['web', false],
+  ] as const)('leaves a line room to stay whole on %s: %s', async (os, slack) => {
+    jest.replaceProperty(Platform, 'OS', os);
+    await renderIn('en', <Text>VAT</Text>);
+    expect(screen.getByText('VAT').props.children).toBe(slack ? `VAT${HANGING_SLACK}` : 'VAT');
+  });
+
+  it('adds no room to an empty text on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await renderIn('en', <Text testID="empty">{''}</Text>);
+    expect(screen.getByTestId('empty').props.children).toBe('');
   });
 
   it('draws a new amount in a new text view, as a reused list row does', async () => {
