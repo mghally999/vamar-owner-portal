@@ -48,6 +48,7 @@ describe('form errors', () => {
     const keys = Object.keys(messages.en).filter((k) => k.startsWith('form_')) as MessageKey[];
     expect(keys.length).toBeGreaterThan(5);
     for (const k of keys)
-      for (const lang of ['ar', 'en'] as const) expect(messages[lang][k]).not.toMatch(/[-\u2013\u2014]/);
+      for (const lang of ['ar', 'en'] as const)
+        expect(messages[lang][k]).not.toMatch(/[-\u2013\u2014]/);
   });
 });
