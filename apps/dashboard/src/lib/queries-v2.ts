@@ -5,11 +5,11 @@
  */
 import {
   useInfiniteQuery,
-  useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
+import { useMutation } from '@/lib/mutation';
 import { qs, request } from './api';
 import { keys } from './queries';
 import type { Attachment, Page } from './types';
@@ -187,6 +187,8 @@ export function useVoidExpense() {
 
 export function usePreviewAllocation() {
   return useMutation({
+    // A live preview while typing; a failure just leaves the preview empty.
+    meta: { silent: true },
     mutationFn: (input: Record<string, unknown>) =>
       request<{ method: string; items: AllocationPreviewRow[] }>(
         '/api/staff/expenses/preview-allocation',

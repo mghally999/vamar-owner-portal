@@ -4,7 +4,8 @@
  * only), and the confirm dialog. The server applies it all or nothing; when it refuses, the
  * dialog lists each refused expense and why.
  */
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@/lib/mutation';
 import { useState } from 'react';
 import { MAX_BULK_EXPENSES, type BulkExpenseAction, type ExpenseStatus } from '@vamar/shared';
 import { ApiRequestError, request } from '@/lib/api';

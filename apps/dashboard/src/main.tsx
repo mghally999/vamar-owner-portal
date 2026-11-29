@@ -1,5 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { ApiRequestError } from '@/lib/api';
+import { createQueryClient } from '@/lib/mutation';
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -9,7 +10,8 @@ import { router } from '@/router';
 import { applyTheme } from '@/lib/theme';
 import './styles.css';
 
-const queryClient = new QueryClient({
+// Failed actions without their own message show a notice (see lib/mutation).
+const queryClient = createQueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,

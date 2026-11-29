@@ -483,7 +483,7 @@ function ThreadActions({ thread }: { thread: ThreadRow }) {
           className="w-52"
           disabled={assign.isPending}
           onChange={(e) => {
-            assign.mutate(e.target.value || null);
+            assign.mutate(e.target.value || null, { onError: () => undefined });
           }}
         >
           <option value="">{t('messages_assignNone')}</option>
@@ -503,7 +503,10 @@ function ThreadActions({ thread }: { thread: ThreadRow }) {
         size="sm"
         loading={setStatus.isPending}
         onClick={() => {
-          setStatus.mutate(thread.status === 'open' ? 'closed' : 'open');
+          // The failure is shown beside the buttons (messages_actionError).
+          setStatus.mutate(thread.status === 'open' ? 'closed' : 'open', {
+            onError: () => undefined,
+          });
         }}
       >
         {thread.status === 'open' ? t('messages_close') : t('messages_reopen')}

@@ -2,7 +2,8 @@
  * TanStack Query hooks over the v2 staff endpoints (calendar, records, dispute cheques, settings,
  * holidays, categories, vendors). Keys: ['v2', <area>, ...].
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@/lib/mutation';
 import type { CalendarItemKind, TimelineKind } from '@vamar/shared';
 import { qs, request } from '@/lib/api';
 import type { DisputeStatus } from '@vamar/shared';

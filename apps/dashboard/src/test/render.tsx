@@ -5,13 +5,14 @@
  *
  *   vi.mock('@/lib/firebase', () => ({ firebaseEmailLogin: vi.fn(), firebaseSendVerificationEmail: vi.fn() }));
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { configure, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import type { StaffUser } from '@/lib/api';
 import { AuthProvider, useAuth, type AuthState } from '@/lib/auth';
+import { clearActionNotices, createQueryClient } from '@/lib/mutation';
 import { LangProvider } from '@/lib/i18n';
 import { router as appRouter } from '@/router';
 import { mockApi, reply, type Routes } from './api';
@@ -31,7 +32,8 @@ export function at<T>(items: readonly T[], index: number): T {
 }
 
 export function testQueryClient() {
-  return new QueryClient({
+  // The app's client, so a failed action shows its notice in tests too.
+  return createQueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
   });
 }
@@ -46,6 +48,7 @@ export interface RenderAppOptions {
 export async function renderApp(path: string, opts: RenderAppOptions = {}) {
   const { role = 'admin', lang = 'en', routes = {} } = opts;
   localStorage.clear();
+  clearActionNotices();
   localStorage.setItem('vamar.lang', lang);
   const me = role ? staffUser(role) : null;
   if (me) localStorage.setItem('vamar_staff_session', '1');

@@ -1,5 +1,6 @@
 /** Renewal suggestion for one contract and the "Prepare renewal" action. */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@/lib/mutation';
 import type { Emirate, MarketReference, PlainDate, RenewalCap } from '@vamar/shared';
 import { request } from './api';
 import { invalidateContract } from './queries';

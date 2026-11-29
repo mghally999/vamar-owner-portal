@@ -3,7 +3,7 @@
  * router.tsx; here they mount under a bare layout) with the same providers and API fake as
  * src/test/render.tsx. Usage: `renderV2('/settings', { role: 'admin', routes })`.
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRouteWithContext,
@@ -18,6 +18,8 @@ import { vi } from 'vitest';
 import type { StaffUser } from '@/lib/api';
 import { AuthProvider, useAuth, type AuthState } from '@/lib/auth';
 import { LangProvider } from '@/lib/i18n';
+import { clearActionNotices, createQueryClient } from '@/lib/mutation';
+import { ActionNotices } from '@/ui/action-notices';
 import { mockApi, reply, type Routes } from '@/test/api';
 import { staffUser } from '@/test/fixtures';
 import { v2Routes } from './index';
@@ -49,7 +51,8 @@ export async function renderV2(path: string, opts: RenderV2Options = {}) {
       : reply(401, { error: { code: 'unauthenticated', message: 'No session' } }),
     ...routes,
   });
-  const queryClient = new QueryClient({
+  clearActionNotices();
+  const queryClient = createQueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
   });
   const rootRoute = createRootRouteWithContext<{ auth: AuthState; queryClient: QueryClient }>()({
@@ -57,6 +60,7 @@ export async function renderV2(path: string, opts: RenderV2Options = {}) {
       <div>
         <Whoami />
         <Outlet />
+        <ActionNotices />
       </div>
     ),
   });

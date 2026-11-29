@@ -23,6 +23,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import type { MessageKey } from '@/lib/messages';
+import { ActionNotices } from './action-notices';
 import { Logo } from './logo';
 import { cx } from './primitives';
 import { useSearchShortcut } from './search-shortcut';
@@ -238,6 +239,7 @@ export function AppShell() {
           <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
         </Suspense>
       ) : null}
+      <ActionNotices />
     </div>
   );
 }

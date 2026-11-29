@@ -5,11 +5,11 @@
  */
 import {
   useInfiniteQuery,
-  useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
+import { useMutation } from '@/lib/mutation';
 import type {
   ChangeOwnerPhoneInput,
   ChequeStatus,
