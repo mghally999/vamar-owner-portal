@@ -7,6 +7,7 @@ import { API_BASE } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { dubaiDay } from '@/lib/dubai-day';
 import { useI18n } from '@/lib/i18n';
+import { approvalText } from '@/lib/approval-messages';
 import { useThreads } from '@/lib/message-queries';
 import { useMessageText } from '@/lib/message-text';
 import { lastPushState, notificationsEnabled, setNotifications, type PushState } from '@/lib/push';
@@ -218,6 +219,15 @@ export default function SettingsScreen() {
                   </Text>
                 </View>
               ) : null}
+            </Row>
+          </Pressable>
+        </Link>
+        <Separator />
+        {/* Every approval request, answered ones too: the banners show only those waiting. */}
+        <Link href="/repair-approvals" asChild>
+          <Pressable accessibilityRole="button">
+            <Row style={{ minHeight: 56 }}>
+              <Text>{approvalText(lang, 'approvals_title')}</Text>
             </Row>
           </Pressable>
         </Link>

@@ -303,4 +303,30 @@ describe('Ways in', () => {
     await fireEvent.press(await screen.findByText('Awaiting your approval (1)'));
     expect(router.push).toHaveBeenLastCalledWith('/repair-approvals');
   });
+
+  it('the job still links to its request once it is answered', async () => {
+    routeState.params = { id: 'wo-1' };
+    mockApi({
+      'GET /api/owner/work-orders/wo-1': { body: workOrderDetail({ status: 'scheduled' }) },
+      'GET /api/owner/approvals': {
+        body: {
+          items: [
+            approval({
+              status: 'approved_by_silence',
+              canAnswer: false,
+              answeredAt: '2026-10-09T04:00:00Z',
+            }),
+          ],
+        },
+      },
+    });
+    await renderApp(<WorkOrderDetailScreen />);
+    expect(await screen.findByText('Approved by silence')).toBeTruthy();
+    expect(screen.queryByText('Your approval is needed')).toBeNull();
+    await fireEvent.press(screen.getByText('Approval request'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/repair-approval/[id]',
+      params: { id: 'ap-1' },
+    });
+  });
 });

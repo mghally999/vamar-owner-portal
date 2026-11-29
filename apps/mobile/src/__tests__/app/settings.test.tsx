@@ -9,6 +9,7 @@ import { mockApi, sent } from '@/test/api';
 import { cheque, deviceItem, summary } from '@/test/fixtures';
 import { application, localAuth, notifications, print, sharing, updates } from '@/test/native';
 import { renderApp } from '@/test/render';
+import { router } from '@/test/router';
 
 const today = todayInDubai();
 const year = today.slice(0, 4);
@@ -282,6 +283,12 @@ describe('Settings', () => {
     await open('ar');
     await fireEvent.press(screen.getByRole('button', { name: 'سياسة الخصوصية' }));
     expect(Linking.openURL).toHaveBeenLastCalledWith(`${API_BASE}/privacy`);
+  });
+
+  it('lists every approval request, answered ones too', async () => {
+    await open();
+    await fireEvent.press(screen.getByRole('button', { name: 'Approval requests' }));
+    expect(router.push).toHaveBeenCalledWith('/repair-approvals');
   });
 
   it('signs out', async () => {
