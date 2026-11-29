@@ -4,6 +4,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import * as Application from 'expo-application';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { API_BASE } from './api';
 import { updateStateFor, type UpdateState, type VersionInfo } from './semver';
@@ -12,6 +13,14 @@ export type { UpdateState, VersionInfo };
 
 export function installedVersion(): string {
   return Application.nativeApplicationVersion ?? '0.0.0';
+}
+
+/**
+ * The version Settings shows: the installed build's on a phone; in the web app, which has no
+ * native build, the version of the app config it was built from.
+ */
+export function shownVersion(): string {
+  return Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '0.1.0';
 }
 
 /** Checks once per launch and then hourly; a failed check never blocks the app. */

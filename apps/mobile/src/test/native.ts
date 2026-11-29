@@ -132,6 +132,7 @@ export const notifications = {
 
 export const constants = {
   expoConfig: { extra: { eas: { projectId: 'eas-project-1' } } } as {
+    version?: string;
     extra?: { eas?: { projectId?: string } };
   } | null,
 };

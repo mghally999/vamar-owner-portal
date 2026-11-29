@@ -1,5 +1,5 @@
-import * as Application from 'expo-application';
 import { Link } from 'expo-router';
+import { shownVersion } from '@/lib/version';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Switch, View } from 'react-native';
 import { todayInDubai } from '@/lib/shared';
@@ -400,8 +400,7 @@ export default function SettingsScreen() {
       </Card>
 
       <Text variant="caption" color="faint" style={{ textAlign: 'center' }}>
-        {tr('settings_about')} ·{' '}
-        {tr('settings_version', { v: Application.nativeApplicationVersion ?? '0.1.0' })}
+        {tr('settings_about')} · {tr('settings_version', { v: shownVersion() })}
       </Text>
     </ScrollView>
   );

@@ -7,7 +7,15 @@ import { useAuth } from '@/lib/auth';
 import { getItem, setItem } from '@/lib/storage';
 import { mockApi, sent } from '@/test/api';
 import { cheque, deviceItem, summary } from '@/test/fixtures';
-import { application, localAuth, notifications, print, sharing, updates } from '@/test/native';
+import {
+  application,
+  constants,
+  localAuth,
+  notifications,
+  print,
+  sharing,
+  updates,
+} from '@/test/native';
 import { renderApp } from '@/test/render';
 import { router } from '@/test/router';
 
@@ -58,6 +66,13 @@ describe('Settings', () => {
     expect(screen.queryByText('Old phone')).toBeNull();
     expect(screen.getAllByText('20 Oct 2026')).toHaveLength(2);
     expect(screen.getByText('Vamar Owner Portal · Version 1.4.0')).toBeTruthy();
+  });
+
+  it('shows the version of the app config in the web app, which has no native build', async () => {
+    application.nativeApplicationVersion = null;
+    constants.expoConfig = { version: '1.2.0', extra: { eas: { projectId: 'eas-project-1' } } };
+    await open();
+    expect(await screen.findByText('Vamar Owner Portal · Version 1.2.0')).toBeTruthy();
   });
 
   it('shows the Arabic name in Arabic and a fallback version', async () => {
