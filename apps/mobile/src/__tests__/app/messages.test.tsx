@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Keyboard, Platform, ScrollView, StyleSheet } from 'react-native';
+import { Keyboard, Platform, ScrollView, StyleSheet, type TextStyle } from 'react-native';
 import ChequeDetailScreen from '../../../app/cheque/[id]';
 import ThreadScreen from '../../../app/message/[id]';
 import NewThreadScreen from '../../../app/message/new';
@@ -208,7 +208,7 @@ describe('Thread', () => {
     expect(screen.getByLabelText('ردك')).toBeTruthy();
     expect(screen.getByText('7 أكتوبر 2026 · 13:00')).toBeTruthy();
     // Empty, the box and its placeholder read right to left; typed in, it follows the text.
-    const box = () => StyleSheet.flatten(screen.getByLabelText('ردك').props.style);
+    const box = () => StyleSheet.flatten(screen.getByLabelText('ردك').props.style as TextStyle);
     expect(box()).toMatchObject({ writingDirection: 'rtl' });
     await fireEvent.changeText(screen.getByLabelText('ردك'), 'Hello');
     expect(box()).toMatchObject({ writingDirection: 'auto' });
