@@ -36,6 +36,7 @@ export const actionMessagesEn = {
   staff_inviteInvalid: 'Check the name and the e-mail address, then try again.',
   bank_delete_mapping_confirm: 'Delete the saved column mapping for {bank}?',
   search_failed: 'The search could not be run.',
+  tenant_search: 'Search tenants by name',
 } as const;
 
 export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
@@ -74,4 +75,5 @@ export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
   staff_inviteInvalid: 'يرجى التحقق من الاسم والبريد الإلكتروني ثم المحاولة مرة أخرى.',
   bank_delete_mapping_confirm: 'هل تريد حذف مطابقة الأعمدة المحفوظة لبنك {bank}؟',
   search_failed: 'تعذّر تنفيذ البحث.',
+  tenant_search: 'البحث عن مستأجر بالاسم',
 };

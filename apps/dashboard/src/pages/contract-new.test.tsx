@@ -145,6 +145,35 @@ describe('ContractNewPage', () => {
     );
   });
 
+  it('finds a tenant beyond the first 200 by searching on the server, and keeps the choice', async () => {
+    const { api, user } = await renderApp('/contracts/new', {
+      role: 'editor',
+      routes: routes({
+        'GET /api/staff/tenants': (c: ApiCall) => ({
+          items: c.query['search']
+            ? [tenant({ id: 'ten-900', name: 'Zayed Trading' })]
+            : [tenant()],
+        }),
+      }),
+    });
+    const select = await screen.findByLabelText(/^Tenant/);
+    const search = screen.getByRole('searchbox', { name: /^Search tenants by name/ });
+    await user.type(search, 'Zayed');
+    await vi.waitFor(() => {
+      expect(api.last('GET', '/api/staff/tenants').query).toEqual({ search: 'Zayed' });
+    });
+    await within(select).findByRole('option', { name: 'Zayed Trading' });
+    await user.selectOptions(select, 'ten-900');
+    expect(select).toHaveProperty('value', 'ten-900');
+    // A later list that does not include the chosen tenant keeps it chosen.
+    await user.clear(search);
+    await vi.waitFor(() => {
+      expect(api.last('GET', '/api/staff/tenants').query).toEqual({});
+    });
+    expect(select).toHaveProperty('value', 'ten-900');
+    expect(within(select).getByRole('option', { name: 'Zayed Trading' })).toBeTruthy();
+  });
+
   it('creates a tenant on the spot and selects it', async () => {
     const { api, user } = await renderApp('/contracts/new', { routes: routes() });
     const tenantSelect = await screen.findByLabelText(/^Tenant/);

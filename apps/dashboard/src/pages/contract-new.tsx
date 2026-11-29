@@ -10,6 +10,8 @@ import {
   type PlainDate,
 } from '@vamar/shared';
 import { ApiRequestError } from '@/lib/api';
+import { useDebounced } from '@/lib/hooks';
+import type { Tenant } from '@/lib/types';
 import { useI18n } from '@/lib/i18n';
 import {
   useBuilding,
@@ -41,8 +43,21 @@ export function ContractNewPage() {
   const building = useBuilding(buildingId);
   const [showAll, setShowAll] = useState(false);
   const [unitId, setUnitId] = useState('');
-  const tenants = useTenants();
+  // Without a search the API sends the first 200 tenants by name; typing searches all of them.
+  const [tenantSearch, setTenantSearch] = useState('');
+  const tenantQuery = useDebounced(tenantSearch.trim(), 300);
+  const tenants = useTenants(tenantQuery || undefined);
   const [tenantId, setTenantId] = useState('');
+  /** The chosen tenant, kept as an option while a later search does not list it. */
+  const [chosenTenant, setChosenTenant] = useState<Pick<Tenant, 'id' | 'name' | 'company'> | null>(
+    null,
+  );
+  const tenantOptions = useMemo(() => {
+    const list = tenants.data ?? [];
+    return chosenTenant && !list.some((x) => x.id === chosenTenant.id)
+      ? [chosenTenant, ...list]
+      : list;
+  }, [tenants.data, chosenTenant]);
   const [newTenant, setNewTenant] = useState(false);
   const today = todayInDubai();
   const [startDate, setStartDate] = useState<PlainDate>(today);
@@ -149,32 +164,46 @@ export function ContractNewPage() {
             }}
           />
         </div>
+        {/* Its own field: inside the tenant field's label it would take the label's name. */}
+        <Field label={t('tenant_search')}>
+          <Input
+            type="search"
+            value={tenantSearch}
+            onChange={(e) => {
+              setTenantSearch(e.target.value);
+            }}
+          />
+        </Field>
         <Field label={t('tenant')} required>
-          <div className="flex gap-2">
-            <Select
-              value={tenantId}
-              onChange={(e) => {
-                setTenantId(e.target.value);
-              }}
-            >
-              <option value="">{t('tenant_pick')}</option>
-              {tenants.data?.map((tn) => (
-                <option key={tn.id} value={tn.id}>
-                  {tn.name}
-                  {tn.company ? ` · ${tn.company}` : ''}
-                </option>
-              ))}
-            </Select>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setNewTenant(true);
-              }}
-              aria-label={t('tenant_new')}
-              className="shrink-0 px-3"
-            >
-              <Plus className="size-4" />
-            </Button>
+          <div className="flex flex-col gap-2">
+            <div className="flex gap-2">
+              <Select
+                value={tenantId}
+                onChange={(e) => {
+                  setTenantId(e.target.value);
+                  const tn = tenantOptions.find((x) => x.id === e.target.value);
+                  setChosenTenant(tn ? { id: tn.id, name: tn.name, company: tn.company } : null);
+                }}
+              >
+                <option value="">{t('tenant_pick')}</option>
+                {tenantOptions.map((tn) => (
+                  <option key={tn.id} value={tn.id}>
+                    {tn.name}
+                    {tn.company ? ` · ${tn.company}` : ''}
+                  </option>
+                ))}
+              </Select>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setNewTenant(true);
+                }}
+                aria-label={t('tenant_new')}
+                className="shrink-0 px-3"
+              >
+                <Plus className="size-4" />
+              </Button>
+            </div>
           </div>
         </Field>
         <Field label={t('contract_start')} required>
@@ -269,8 +298,9 @@ export function ContractNewPage() {
       <TenantDialog
         open={newTenant}
         onOpenChange={setNewTenant}
-        onCreated={(id) => {
-          setTenantId(id);
+        onCreated={(tn) => {
+          setTenantId(tn.id);
+          setChosenTenant({ id: tn.id, name: tn.name, company: tn.company });
         }}
       />
     </Page>
@@ -284,7 +314,7 @@ export function TenantDialog({
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  onCreated: (id: string) => void;
+  onCreated: (tenant: Tenant) => void;
 }) {
   const { t } = useI18n();
   const create = useCreateTenant();
@@ -297,7 +327,7 @@ export function TenantDialog({
       phone: phone.trim() || null,
       company: company.trim() || null,
     });
-    onCreated(r.id);
+    onCreated(r);
     setName('');
     setPhone('');
     setCompany('');
