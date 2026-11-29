@@ -39,6 +39,7 @@ export const actionMessagesEn = {
   tenant_search: 'Search tenants by name',
   unit_bedroomsShort: '{n} BR',
   report_unitsCount: '{n} units',
+  report_exportFailed: 'The full list could not be loaded for the export. Please try again.',
 } as const;
 
 export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
@@ -80,4 +81,5 @@ export const actionMessagesAr: Record<keyof typeof actionMessagesEn, string> = {
   tenant_search: 'البحث عن مستأجر بالاسم',
   unit_bedroomsShort: '{n} غرف نوم',
   report_unitsCount: '{n} وحدة',
+  report_exportFailed: 'تعذّر تحميل القائمة كاملة للتصدير. يرجى المحاولة مرة أخرى.',
 };

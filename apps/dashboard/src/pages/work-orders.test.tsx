@@ -112,6 +112,20 @@ describe('WorkOrdersPage', () => {
       expect(api.last('GET', '/api/staff/work-orders').query['cursor']).toBe('next');
     });
     cleanup();
+    // The board loads more past the first 50 too.
+    const board = await renderApp('/work-orders', {
+      routes: routes({
+        'GET /api/staff/work-orders': (c: ApiCall) =>
+          c.query['cursor'] ? page([]) : page(ROWS, 'next'),
+      }),
+    });
+    await screen.findByText('AC not cooling');
+    await board.user.click(screen.getByRole('tab', { name: 'Board' }));
+    await board.user.click(screen.getByRole('button', { name: 'Load more' }));
+    await vi.waitFor(() => {
+      expect(board.api.last('GET', '/api/staff/work-orders').query['cursor']).toBe('next');
+    });
+    cleanup();
     await renderApp('/work-orders', { routes: routes({ 'GET /api/staff/work-orders': page([]) }) });
     expect(await screen.findByText('No work orders match.')).toBeTruthy();
     cleanup();

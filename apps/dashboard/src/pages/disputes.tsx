@@ -33,6 +33,7 @@ import {
   SkeletonRows,
   Textarea,
 } from '@/ui/primitives';
+import { LoadMore } from '@/ui/load-more';
 import { Page } from '@/ui/shell';
 import { ResponsiveTable } from '@/ui/responsive-table';
 import { useV2 } from '@/v2/messages';
@@ -74,6 +75,7 @@ export function DisputesPage() {
     hearingFrom,
     hearingTo,
   });
+  const rows = useMemo(() => q.data?.pages.flatMap((p) => p.items) ?? [], [q.data]);
 
   return (
     <Page>
@@ -130,7 +132,7 @@ export function DisputesPage() {
         <SkeletonRows cols={5} />
       ) : q.isError ? (
         <ErrorState onRetry={() => void q.refetch()} />
-      ) : q.data.length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState
           title={t('disputes_empty')}
           action={
@@ -165,7 +167,7 @@ export function DisputesPage() {
               </tr>
             </thead>
             <tbody>
-              {q.data.map((d) => (
+              {rows.map((d) => (
                 <tr
                   key={d.id}
                   className="row-line hover:bg-sunken last:border-b-0"
@@ -206,6 +208,7 @@ export function DisputesPage() {
               ))}
             </tbody>
           </ResponsiveTable>
+          <LoadMore query={q} />
         </Card>
       )}
       <DisputeDialog open={creating} onOpenChange={setCreating} />

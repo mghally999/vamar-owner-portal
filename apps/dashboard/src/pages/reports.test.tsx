@@ -238,4 +238,40 @@ describe('ReportsPage', () => {
     expect(blank?.[5]).toBeNull();
     vi.doUnmock('xlsx');
   });
+
+  it('exports every outstanding cheque, also the pages not loaded on screen', async () => {
+    const writeFile = vi.fn();
+    const sheets: unknown[][][] = [];
+    vi.doMock('xlsx', () => ({
+      utils: {
+        book_new: () => ({}),
+        aoa_to_sheet: (rows: unknown[][]) => {
+          sheets.push(rows);
+          return rows;
+        },
+        book_append_sheet: vi.fn(),
+      },
+      writeFile,
+    }));
+    const { user } = await renderApp('/reports?preset=this_month', {
+      routes: routes({
+        'GET /api/staff/cheques': (c: ApiCall) =>
+          c.query['cursor'] === 'cur-3'
+            ? page([chequeRow({ id: 'chq-p3', tenantName: 'Third Page' })])
+            : c.query['cursor'] === 'cur-2'
+              ? page([chequeRow({ id: 'chq-p2', tenantName: 'Second Page' })], 'cur-3')
+              : page([chequeRow({ id: 'chq-p1', tenantName: 'First Page' })], 'cur-2'),
+      }),
+    });
+    await user.click(await screen.findByRole('tab', { name: 'Outstanding and bounced' }));
+    expect(await screen.findByText('First Page')).toBeTruthy();
+    expect(screen.queryByText('Second Page')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Export to Excel' }));
+    await vi.waitFor(() => {
+      expect(writeFile).toHaveBeenCalledTimes(1);
+    });
+    const tenants = (sheets[0] ?? []).map((r) => r[3]);
+    expect(tenants).toEqual(expect.arrayContaining(['First Page', 'Second Page', 'Third Page']));
+    vi.doUnmock('xlsx');
+  });
 });

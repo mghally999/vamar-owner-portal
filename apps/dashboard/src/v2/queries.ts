@@ -2,7 +2,7 @@
  * TanStack Query hooks over the v2 staff endpoints (calendar, records, dispute cheques, settings,
  * holidays, categories, vendors). Keys: ['v2', <area>, ...].
  */
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/lib/mutation';
 import type { CalendarItemKind, TimelineKind } from '@vamar/shared';
 import { qs, request } from '@/lib/api';
@@ -382,12 +382,15 @@ export function useDisputesV2(filters: {
   hearingFrom?: string | undefined;
   hearingTo?: string | undefined;
 }) {
-  return useQuery({
+  // Paged with "Load more": a single page of 100 hid every case after the hundredth.
+  return useInfiniteQuery({
     queryKey: v2keys.disputes(filters),
-    queryFn: () =>
-      request<Page<DisputeRowV2>>(`/api/staff/disputes${qs({ ...filters, limit: 100 })}`).then(
-        (r) => r.items,
+    queryFn: ({ pageParam }) =>
+      request<Page<DisputeRowV2>>(
+        `/api/staff/disputes${qs({ ...filters, cursor: pageParam, limit: 100 })}`,
       ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 }
 
