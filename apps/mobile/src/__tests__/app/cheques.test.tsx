@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { resolvePreset, todayInDubai } from '@vamar/shared';
 import ChequesScreen from '../../../app/(tabs)/cheques';
 import { mockApi, sent } from '@/test/api';
@@ -149,6 +149,12 @@ describe('Cheques', () => {
     // The calendar is fetched once the view is shown: wait for its day to carry the item.
     await fireEvent.press(await screen.findByLabelText(new RegExp(`^1 .*, 1 item$`)));
     expect(await screen.findByText('Cheque 000123 · Oasis Tower 1204')).toBeTruthy();
+    // The day's cheques show right under the tapped day's month, not below every month.
+    expect(
+      within(screen.getByTestId(`calendar-month-${thisMonth.from.slice(0, 7)}`)).getByTestId(
+        'calendar-day-list',
+      ),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByText('Cheque 000123 · Oasis Tower 1204'));
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/cheque/[id]',

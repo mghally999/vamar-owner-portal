@@ -165,32 +165,41 @@ export default function ChequesScreen() {
         <View style={{ paddingHorizontal: 16, gap: 12 }}>
           {cal.isError ? <ErrorState onRetry={() => void cal.refetch()} /> : null}
           {cal.isPending ? <Skeleton height={260} radius={24} /> : null}
-          {months.map(([y, m]) => (
-            <Card key={`${y}-${m}`} style={{ padding: 12, gap: 6 }}>
-              <Text variant="secondary" weight="medium" tnum>
-                {date(`${y}-${String(m).padStart(2, '0')}-01`).replace(/^1 /, '')}
-              </Text>
-              <MonthGrid
-                year={y}
-                month={m}
-                weekStart={settings?.weekStart ?? 'monday'}
-                today={today}
-                selected={selectedDay}
-                byDay={byDay}
-                holidays={holidays}
-                onSelect={setSelectedDay}
-              />
-            </Card>
-          ))}
+          {months.map(([y, m]) => {
+            const key = `${y}-${String(m).padStart(2, '0')}`;
+            return (
+              <View key={key} testID={`calendar-month-${key}`} style={{ gap: 12 }}>
+                <Card style={{ padding: 12, gap: 6 }}>
+                  <Text variant="secondary" weight="medium" tnum>
+                    {date(`${key}-01`).replace(/^1 /, '')}
+                  </Text>
+                  <MonthGrid
+                    year={y}
+                    month={m}
+                    weekStart={settings?.weekStart ?? 'monday'}
+                    today={today}
+                    selected={selectedDay}
+                    byDay={byDay}
+                    holidays={holidays}
+                    onSelect={setSelectedDay}
+                  />
+                </Card>
+                {/* The tapped day's cheques right under its month: under twelve months they
+                    were out of sight, and the tap seemed to do nothing. */}
+                {selectedDay?.startsWith(key) ? (
+                  <View testID="calendar-day-list">
+                    <Agenda
+                      items={items}
+                      from={selectedDay}
+                      to={selectedDay}
+                      emptyText={tr('calendar_dayEmpty')}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
           <Legend kinds={['cheque_due', 'holiday']} />
-          {selectedDay ? (
-            <Agenda
-              items={items}
-              from={selectedDay}
-              to={selectedDay}
-              emptyText={tr('calendar_dayEmpty')}
-            />
-          ) : null}
         </View>
       </ScrollView>
     );
