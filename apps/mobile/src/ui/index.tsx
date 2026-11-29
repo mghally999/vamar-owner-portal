@@ -117,10 +117,20 @@ export function Money({
   style?: TextProps['style'] | undefined;
 }) {
   const { money } = useI18n();
+  const text = money(fils);
   return (
-    // An amount never gives up width in a row: the text beside it wraps instead.
-    <Text variant={variant} weight={weight} color={color} tnum style={[{ flexShrink: 0 }, style]}>
-      {money(fils)}
+    // An amount never gives up width in a row: the text beside it wraps instead. A new text view
+    // for a new amount: a list row reused for another cheque kept the old amount's laid-out size
+    // on Android and hid the new number past it ("AED" alone).
+    <Text
+      key={text}
+      variant={variant}
+      weight={weight}
+      color={color}
+      tnum
+      style={[{ flexShrink: 0 }, style]}
+    >
+      {text}
     </Text>
   );
 }

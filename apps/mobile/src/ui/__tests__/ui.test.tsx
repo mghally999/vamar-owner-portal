@@ -149,6 +149,19 @@ describe('owner app UI', () => {
     expect(amount.props.textBreakStrategy).toBe('simple');
   });
 
+  it('draws a new amount in a new text view, as a reused list row does', async () => {
+    const view = await renderIn('en', <Money fils={2_050_000} />);
+    const before = screen.getByText('AED 20,500');
+    await view.rerender(
+      <ThemeProvider>
+        <LangProvider>
+          <Money fils={508_300} />
+        </LangProvider>
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('AED 5,083')).not.toBe(before);
+  });
+
   it('offers a retry on the error state', async () => {
     const onRetry = jest.fn();
     await renderIn('en', <ErrorState onRetry={onRetry} />);
