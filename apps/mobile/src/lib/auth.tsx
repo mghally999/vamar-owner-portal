@@ -60,6 +60,15 @@ export class WrongCodeError extends Error {}
 
 /** The code (or its verification) has run out: only a new code helps, not another try. */
 export class CodeExpiredError extends Error {}
+/**
+ * The phone lost the verification the code belongs to (Android: "Cannot create
+ * PhoneAuthCredential without either sessionInfo + smsCode", after a second code was asked for):
+ * the code cannot be checked any more, only a new one helps.
+ */
+export class VerificationLostError extends Error {}
+
+/** The sign-in error texts that mean the verification itself is gone. */
+const VERIFICATION_LOST = /PhoneAuthCredential|sessionInfo|verification-id/i;
 
 const WRONG_CODE = ['auth/invalid-verification-code', 'auth/missing-verification-code'];
 // auth/code-expired from the web SDK, auth/session-expired from the Android one.
@@ -186,6 +195,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const message = e instanceof Error ? e.message : String(e);
           if (firebaseCodeIn(e, WRONG_CODE)) throw new WrongCodeError(message);
           if (firebaseCodeIn(e, EXPIRED_CODE)) throw new CodeExpiredError(message);
+          const raw = (e as { code?: unknown } | null)?.code;
+          const code = typeof raw === 'string' ? raw : '';
+          if (VERIFICATION_LOST.test(message) || VERIFICATION_LOST.test(code))
+            throw new VerificationLostError(message);
           throw e;
         }
       }

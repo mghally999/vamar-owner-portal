@@ -156,7 +156,7 @@ describe('Verification code', () => {
     const input = await open();
     await fireEvent.changeText(input, '123456');
     expect(
-      await screen.findByText('Something went wrong. Pull to refresh or try again.'),
+      await screen.findByText('Something went wrong. Check your connection and try again.'),
     ).toBeTruthy();
     expect(screen.queryByText('The code is not correct. Try again.')).toBeNull();
     expect(screen.getByLabelText('Enter the code').props.value).toBe('123456');
@@ -165,7 +165,9 @@ describe('Verification code', () => {
     await waitFor(() => {
       expect(sent('POST /api/auth/owner/exchange')).toHaveLength(2);
     });
-    expect(screen.getByText('Something went wrong. Pull to refresh or try again.')).toBeTruthy();
+    expect(
+      screen.getByText('Something went wrong. Check your connection and try again.'),
+    ).toBeTruthy();
     mockApi({
       'POST /api/auth/owner/exchange': { body: { accessToken: 'a', refreshToken: 'r', owner } },
       'POST /api/owner/push-token': { body: { ok: true } },
@@ -184,7 +186,9 @@ describe('Verification code', () => {
       await fireEvent.changeText(input, '123456');
       expect(await screen.findByText('This code has expired. Send a new code.')).toBeTruthy();
       expect(screen.getByLabelText('Enter the code').props.value).toBe('');
-      expect(screen.queryByText('Something went wrong. Pull to refresh or try again.')).toBeNull();
+      expect(
+        screen.queryByText('Something went wrong. Check your connection and try again.'),
+      ).toBeNull();
     },
   );
 
@@ -289,6 +293,47 @@ describe('Verification code', () => {
       ).toBeTruthy();
       expect(screen.queryByText('We sent a new code.')).toBeNull();
     });
+
+    it('gives up on a new code after 20 seconds and keeps the one already sent usable', async () => {
+      mockApi({
+        'POST /api/auth/owner/exchange': { body: { accessToken: 'a', refreshToken: 'r', owner } },
+        'POST /api/owner/push-token': { body: { ok: true } },
+      });
+      await open();
+      await act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+      // Firebase never answers the second request.
+      firebaseAuth.signInWithPhoneNumber.mockReturnValueOnce(new Promise(() => undefined));
+      await fireEvent.press(resend());
+      await act(() => {
+        jest.advanceTimersByTime(20_000);
+      });
+      expect(
+        await screen.findByText(
+          'We could not send the code to this number. Check the number and try again.',
+        ),
+      ).toBeTruthy();
+      expect(resend().props.accessibilityState).toMatchObject({ disabled: false });
+      // The first code still signs in.
+      await fireEvent.changeText(screen.getByLabelText('Enter the code'), '123456');
+      expect(await screen.findByText('stage:authenticated')).toBeTruthy();
+    });
+  });
+
+  it('asks for a new code when the phone lost the verification the code belongs to', async () => {
+    confirmation.confirm.mockRejectedValueOnce(
+      new Error(
+        'Cannot create PhoneAuthCredential without either sessionInfo + smsCode from confirmationResultConfirm',
+      ),
+    );
+    const input = await open();
+    await fireEvent.changeText(input, '123456');
+    expect(
+      await screen.findByText('This code can no longer be checked. Send a new code.'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Enter the code').props.value).toBe('');
+    expect(screen.queryByText(/Pull to refresh/)).toBeNull();
   });
 
   it('does not resend without a number', async () => {

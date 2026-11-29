@@ -7,6 +7,7 @@ import {
   CodeExpiredError,
   NotRegisteredError,
   useAuth,
+  VerificationLostError,
   WrongCodeError,
 } from '@/lib/auth';
 import { ltr } from '@/lib/bidi';
@@ -17,6 +18,8 @@ import { Button, Text } from '@/ui';
 
 /** How long "Send a new code" rests after a code was sent, so a double tap sends one SMS. */
 const RESEND_COOLDOWN_MS = 30_000;
+/** How long "Send a new code" waits for Firebase before it says the code could not be sent. */
+const RESEND_TIMEOUT_MS = 20_000;
 
 export default function OtpScreen() {
   const t = useTheme();
@@ -51,8 +54,19 @@ export default function OtpScreen() {
     setResending(true);
     setError(null);
     setResent(false);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await auth.sendCode(phone);
+      // Firebase can leave a second request unanswered for minutes. The code already sent stays
+      // usable meanwhile (a new verification replaces it only once it arrives), so the owner is
+      // told and can type it, or ask again.
+      await Promise.race([
+        auth.sendCode(phone),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error('resend timed out'));
+          }, RESEND_TIMEOUT_MS);
+        }),
+      ]);
       setCode('');
       setResent(true);
       setCoolingDown(true);
@@ -63,6 +77,7 @@ export default function OtpScreen() {
       if (__DEV__) console.warn('[otp] resend failed', e);
       setError(tr('phone_sendFailed'));
     } finally {
+      clearTimeout(timer);
       setResending(false);
     }
   }
@@ -85,11 +100,14 @@ export default function OtpScreen() {
         // Trying again cannot work: only a new code does.
         setError(tr('otp_expired'));
         setCode('');
+      } else if (e instanceof VerificationLostError) {
+        setError(tr('otp_sendNew'));
+        setCode('');
       } else {
         // The code was right (or never checked): the server or the connection failed, and the
         // same code can be sent again.
         if (__DEV__) console.warn('[otp] verify failed', e);
-        setError(tr('error_generic'));
+        setError(tr('otp_failed'));
       }
     } finally {
       setBusy(false);
