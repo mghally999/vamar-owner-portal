@@ -307,6 +307,29 @@ describe('Thread, scrolling and text size', () => {
     expect(scrollToEnd).toHaveBeenCalledTimes(1);
   });
 
+  it('sets Arabic messages and subject at the right in the English app, on both sides', async () => {
+    routeState.params = { id: 'th-1' };
+    mockApi({
+      'GET /api/owner/messages/th-1': {
+        body: detail({
+          subject: 'الشيك 376906',
+          messages: [
+            { ...detail().messages[0]!, body: 'هل هذا الشيك مسجّل؟' },
+            { ...detail().messages[1]!, body: 'نعم، سيُودع في موعده.', files: [] },
+          ],
+        }),
+      },
+      'POST /api/owner/messages/th-1/read': { body: { ok: true } },
+    });
+    await renderApp(<ThreadScreen />);
+    for (const text of ['الشيك 376906', 'هل هذا الشيك مسجّل؟', 'نعم، سيُودع في موعده.']) {
+      expect(StyleSheet.flatten((await screen.findByText(text)).props.style)).toMatchObject({
+        writingDirection: 'rtl',
+        textAlign: 'right',
+      });
+    }
+  });
+
   it('keeps the reply box above the Android keyboard, which no longer shrinks the window', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     const listeners = new Map<string, (e: { endCoordinates: { height: number } }) => void>();

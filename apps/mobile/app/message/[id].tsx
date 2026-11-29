@@ -7,6 +7,7 @@ import { useMessageText } from '@/lib/message-text';
 import { Card, Skeleton, Text, layout } from '@/ui';
 import { linkHref, MessageBubble, MessageComposer, useLinkLabel } from '@/ui/message-parts';
 import { QueryErrorState } from '@/ui/query-error';
+import { FreeText } from '@/ui/free-text';
 
 /**
  * One conversation with Vamar: the subject and the item it is about, the messages oldest first,
@@ -67,9 +68,9 @@ export default function ThreadScreen() {
       <View style={{ gap: 6, paddingVertical: 8 }}>
         {th ? (
           <>
-            <Text variant="title" weight="semibold">
+            <FreeText variant="title" weight="semibold">
               {th.subject}
-            </Text>
+            </FreeText>
             {th.link ? (
               <Link href={linkHref(th.link)} asChild>
                 <Pressable

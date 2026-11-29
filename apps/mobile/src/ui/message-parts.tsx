@@ -26,6 +26,7 @@ import { fonts, useTheme } from '@/lib/theme';
 import { AttachmentButton, AttachmentImage } from './attachment';
 import { FilePickButton } from './file-pick';
 import { Button, Row, Text } from './index';
+import { FreeText } from './free-text';
 
 const LINK_PATH: Record<MessageLinkType, string> = {
   unit: '/unit/[id]',
@@ -70,9 +71,10 @@ export function MessageBubble({ message }: { message: ThreadMessage }) {
         {tm(mine ? 'message_you' : 'message_vamar')}
       </Text>
       {message.body ? (
-        <Text color={mine ? 'onPrimary' : 'ink'} selectable style={{ writingDirection: 'auto' }}>
+        // In its own direction on both sides: an Arabic message sits at the right in the English app.
+        <FreeText color={mine ? 'onPrimary' : 'ink'} selectable>
           {message.body}
-        </Text>
+        </FreeText>
       ) : null}
       {message.files.map((f) =>
         // Photos show in the bubble with the session's token (expo-image sends the headers);
