@@ -260,7 +260,8 @@ describe('VendorsPage', () => {
     expect(save).toHaveProperty('disabled', true);
     await user.clear(within(dialog).getByLabelText(/TRN/));
     await user.type(within(dialog).getByLabelText(/TRN/), '100456789000003');
-    await user.type(within(dialog).getByLabelText(/Phone/), '+97142221133');
+    // Typed in local format; sent in E.164, which is all the API accepts.
+    await user.type(within(dialog).getByLabelText(/Phone/), '04 222 1133');
     await user.click(save);
     await vi.waitFor(() => {
       expect(api.last('POST', '/api/staff/vendors').body).toEqual({

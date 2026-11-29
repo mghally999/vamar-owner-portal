@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { normalisePhoneInput } from '@vamar/shared';
 import { useAuth } from '@/lib/auth';
 import { useUrlFilters, useUrlSearchText } from '@/lib/url-filters';
 import { Dialog } from '@/ui/dialog';
@@ -186,7 +187,8 @@ function VendorDialog({
                 .mutateAsync({
                   ...(vendor ? { id: vendor.id } : {}),
                   name: name.trim(),
-                  phone: phone.trim() || null,
+                  // Typed as 04 222 1133 or 050 123 4567: the API takes E.164 only.
+                  phone: normalisePhoneInput(phone) || null,
                   email: email.trim() || null,
                   trn: trn.trim() || null,
                   notes: notes.trim(),
