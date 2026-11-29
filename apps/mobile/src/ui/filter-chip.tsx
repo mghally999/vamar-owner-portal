@@ -1,9 +1,19 @@
 /**
  * A row of filter chips that scrolls sideways (properties, statuses, categories): the chosen one
- * filled, every chip a button that says whether it is selected.
+ * filled, every chip a button that says whether it is selected. The row scrolls a chosen chip into
+ * view, so a filter set from a link (Home's Bounced) is not hidden past the edge.
  */
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView } from 'react-native';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { Platform, Pressable, ScrollView, type LayoutRectangle } from 'react-native';
+import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { Text } from './index';
 
@@ -17,11 +27,19 @@ export function FilterChip({
   onPress: () => void;
 }) {
   const t = useTheme();
+  const reveal = useContext(RevealCtx);
+  const [frame, setFrame] = useState<LayoutRectangle | null>(null);
+  useEffect(() => {
+    if (active && frame) reveal(frame.x, frame.width);
+  }, [active, frame, reveal]);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={onPress}
+      onLayout={(e) => {
+        setFrame(e.nativeEvent.layout);
+      }}
       style={{
         height: 36,
         paddingHorizontal: 14,
@@ -46,14 +64,68 @@ export function FilterChip({
   );
 }
 
+/** Asks the row to bring a chip (its x and width in the row) into view. */
+const RevealCtx = createContext<(x: number, width: number) => void>(() => undefined);
+
+/**
+ * The scroll offset that centres a chip, kept within the row. Chip positions and offsets are
+ * measured from the row's left edge in either reading direction, as on the phone; a right to left
+ * page in a browser counts its offset from the right edge instead (0 there, negative leftwards).
+ */
+export function revealOffset(
+  chip: { x: number; width: number },
+  row: { width: number; contentWidth: number },
+  rtlWeb = false,
+): number {
+  const max = Math.max(0, row.contentWidth - row.width);
+  const centred = Math.min(max, Math.max(0, chip.x - (row.width - chip.width) / 2));
+  return rtlWeb ? centred - max : centred;
+}
+
 export function FilterChipRow({ children }: { children: ReactNode }) {
+  const { isRTL } = useI18n();
+  const scroll = useRef<ScrollView>(null);
+  const row = useRef({ width: 0, contentWidth: 0 });
+  // A chip can be laid out before the row knows its sizes: kept until it does.
+  const pending = useRef<{ x: number; width: number } | null>(null);
+  const rtlWeb = Platform.OS === 'web' && isRTL;
+  const reveal = useCallback(
+    (x: number, width: number) => {
+      if (row.current.width === 0 || row.current.contentWidth === 0) {
+        pending.current = { x, width };
+        return;
+      }
+      pending.current = null;
+      scroll.current?.scrollTo({
+        x: revealOffset({ x, width }, row.current, rtlWeb),
+        animated: true,
+      });
+    },
+    [rtlWeb],
+  );
+  const flush = () => {
+    const waiting = pending.current;
+    if (waiting) reveal(waiting.x, waiting.width);
+  };
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
-    >
-      {children}
-    </ScrollView>
+    <RevealCtx.Provider value={reveal}>
+      <ScrollView
+        ref={scroll}
+        testID="filter-chip-row"
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
+        onLayout={(e) => {
+          row.current.width = e.nativeEvent.layout.width;
+          flush();
+        }}
+        onContentSizeChange={(w) => {
+          row.current.contentWidth = w;
+          flush();
+        }}
+      >
+        {children}
+      </ScrollView>
+    </RevealCtx.Provider>
   );
 }
