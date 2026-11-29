@@ -265,7 +265,18 @@ describe('Settings', () => {
     mockApi({ 'POST /api/auth/owner/devices/revoke-others': { body: { ok: true } } });
     await open();
     await screen.findByText('Pixel 8');
+    // Asked first; Cancel does nothing.
     await fireEvent.press(screen.getByRole('button', { name: 'Sign out other devices' }));
+    expect(
+      screen.getByText(
+        'Every other phone and browser signed in to your account will be signed out.',
+      ),
+    ).toBeTruthy();
+    expect(sent('POST /api/auth/owner/devices/revoke-others')).toHaveLength(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(sent('POST /api/auth/owner/devices/revoke-others')).toHaveLength(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign out other devices' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign them out' }));
     await waitFor(() => {
       expect(sent('POST /api/auth/owner/devices/revoke-others')).toHaveLength(1);
     });

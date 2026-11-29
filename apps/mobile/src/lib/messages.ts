@@ -138,6 +138,9 @@ const en = {
   device_web: 'Web browser',
   settings_devices_body: 'Sign out of every other device.',
   settings_signOutOthers: 'Sign out other devices',
+  settings_signOutOthers_confirm_body:
+    'Every other phone and browser signed in to your account will be signed out.',
+  settings_signOutOthers_confirm: 'Sign them out',
   settings_signOutOthers_failed:
     'Could not sign out the other devices. Check your connection and try again.',
   settings_statement: 'Statements',
@@ -527,6 +530,8 @@ const ar: Record<MessageKey, string> = {
   device_web: 'متصفح الويب',
   settings_devices_body: 'تسجيل الخروج من كل الأجهزة الأخرى.',
   settings_signOutOthers: 'تسجيل الخروج من الأجهزة الأخرى',
+  settings_signOutOthers_confirm_body: 'سيُسجَّل خروج كل هاتف ومتصفح آخر مسجّل في حسابك.',
+  settings_signOutOthers_confirm: 'تسجيل خروجها',
   settings_signOutOthers_failed:
     'تعذّر تسجيل الخروج من الأجهزة الأخرى. تحقّق من الاتصال وحاول مرة أخرى.',
   settings_statement: 'كشوف الحساب',

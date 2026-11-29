@@ -61,6 +61,7 @@ export default function SettingsScreen() {
   const del = useRequestDeletion();
   const setLang = useSetLang();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [notify, setNotify] = useState(true);
   const [pushState, setPushState] = useState<PushState | null>(null);
   const [busyStatement, setBusyStatement] = useState(false);
@@ -288,15 +289,45 @@ export default function SettingsScreen() {
                 </View>
               ))}
             <Separator />
-            <View style={{ paddingVertical: 12 }}>
-              <Button
-                title={tr('settings_signOutOthers')}
-                variant="secondary"
-                onPress={() => {
-                  revoke.mutate();
-                }}
-                loading={revoke.isPending}
-              />
+            <View style={{ paddingVertical: 12, gap: 8 }}>
+              {/* Asked first, as the deletion request is: a mis-tap signed out another phone. */}
+              {confirmRevoke ? (
+                <>
+                  <Text variant="secondary" color="soft">
+                    {tr('settings_signOutOthers_confirm_body')}
+                  </Text>
+                  <Row style={{ gap: 8 }}>
+                    <Button
+                      title={tr('settings_signOutOthers_confirm')}
+                      variant="danger"
+                      loading={revoke.isPending}
+                      onPress={() => {
+                        revoke.mutate(undefined, {
+                          onSuccess: () => {
+                            setConfirmRevoke(false);
+                          },
+                        });
+                      }}
+                      style={{ flex: 1 }}
+                    />
+                    <Button
+                      title={tr('cancel')}
+                      variant="ghost"
+                      onPress={() => {
+                        setConfirmRevoke(false);
+                      }}
+                    />
+                  </Row>
+                </>
+              ) : (
+                <Button
+                  title={tr('settings_signOutOthers')}
+                  variant="secondary"
+                  onPress={() => {
+                    setConfirmRevoke(true);
+                  }}
+                />
+              )}
               {revoke.isError ? (
                 <Text
                   variant="caption"
