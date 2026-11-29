@@ -19,7 +19,18 @@ if (emulatorHost) {
 
 export type Confirmation = Awaited<ReturnType<typeof signInWithPhoneNumber>>;
 
-export async function startPhoneSignIn(phoneE164: string): Promise<Confirmation> {
+/** The auth module's own call, which takes the resend flag the modular wrapper drops. */
+interface ResendingAuth {
+  signInWithPhoneNumber: (phoneE164: string, forceResend?: boolean) => Promise<Confirmation>;
+}
+
+/**
+ * A second request for the same number within Firebase's window is treated as the same
+ * verification: without `resend` no new code is sent and the request is never answered. With it
+ * the native SDK uses the resend token of the first request and sends a new code.
+ */
+export async function startPhoneSignIn(phoneE164: string, resend = false): Promise<Confirmation> {
+  if (resend) return (auth as unknown as ResendingAuth).signInWithPhoneNumber(phoneE164, true);
   return signInWithPhoneNumber(auth, phoneE164);
 }
 

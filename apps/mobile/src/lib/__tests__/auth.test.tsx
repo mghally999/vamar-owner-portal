@@ -13,7 +13,13 @@ import {
 import { getItem, setItem } from '@/lib/storage';
 import { fetchMock, mockApi, offline, sent } from '@/test/api';
 import { owner } from '@/test/fixtures';
-import { confirmation, localAuth, notifications } from '@/test/native';
+import {
+  confirmation,
+  firebaseAuth,
+  firebaseAuthModule,
+  localAuth,
+  notifications,
+} from '@/test/native';
 import { Providers, renderApp, seedSession, testQueryClient } from '@/test/render';
 import { useClearCacheWhenSignedOut } from '@/lib/query-client';
 import { useQuery } from '@tanstack/react-query';
@@ -275,6 +281,22 @@ describe('signing in', () => {
     expect(await screen.findByText('figures:next')).toBeTruthy();
     expect(screen.queryByText('figures:previous')).toBeNull();
     client.clear();
+  });
+
+  it('asks Firebase to send again for a new code, and signs in with it', async () => {
+    mockApi({
+      'POST /api/auth/owner/exchange': { body: exchange },
+      'POST /api/owner/push-token': { body: { ok: true } },
+    });
+    await start();
+    await screen.findByText(/^anonymous/);
+    await act(() => current().sendCode('+971501234567'));
+    expect(firebaseAuth.signInWithPhoneNumber).toHaveBeenCalledTimes(1);
+    expect(firebaseAuthModule.signInWithPhoneNumber).not.toHaveBeenCalled();
+    await act(() => current().sendCode('+971501234567', { resend: true }));
+    expect(firebaseAuthModule.signInWithPhoneNumber).toHaveBeenCalledWith('+971501234567', true);
+    await act(() => current().verifyCode('123456'));
+    expect(screen.getByText(/^authenticated Salem Al Kaabi/)).toBeTruthy();
   });
 
   it('sends the code, exchanges the Firebase token and stores the session', async () => {

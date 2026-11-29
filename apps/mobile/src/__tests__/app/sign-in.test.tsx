@@ -6,7 +6,7 @@ import OtpScreen from '../../../app/(auth)/otp';
 import { useAuth } from '@/lib/auth';
 import { mockApi, offline, sent } from '@/test/api';
 import { owner } from '@/test/fixtures';
-import { confirmation, firebaseAuth } from '@/test/native';
+import { confirmation, firebaseAuth, firebaseAuthModule } from '@/test/native';
 import { renderApp } from '@/test/render';
 import { routeState, router } from '@/test/router';
 
@@ -110,10 +110,8 @@ describe('Verification code', () => {
     await screen.findByText('stage:anonymous');
     await fireEvent.press(screen.getByRole('button', { name: 'Send a new code' }));
     await waitFor(() => {
-      expect(firebaseAuth.signInWithPhoneNumber).toHaveBeenCalledWith(
-        expect.anything(),
-        '+971501234567',
-      );
+      // On this screen every request is a resend for the number already asked.
+      expect(firebaseAuthModule.signInWithPhoneNumber).toHaveBeenCalledWith('+971501234567', true);
     });
     return screen.getByLabelText('Enter the code');
   }
@@ -273,14 +271,14 @@ describe('Verification code', () => {
       expect(await screen.findByText('We sent a new code.')).toBeTruthy();
       expect(resend().props.accessibilityState).toMatchObject({ disabled: true });
       await fireEvent.press(resend());
-      expect(firebaseAuth.signInWithPhoneNumber).toHaveBeenCalledTimes(1);
+      expect(firebaseAuthModule.signInWithPhoneNumber).toHaveBeenCalledTimes(1);
       await act(() => {
         jest.advanceTimersByTime(30_000);
       });
       expect(resend().props.accessibilityState).toMatchObject({ disabled: false });
       await fireEvent.press(resend());
       await waitFor(() => {
-        expect(firebaseAuth.signInWithPhoneNumber).toHaveBeenCalledTimes(2);
+        expect(firebaseAuthModule.signInWithPhoneNumber).toHaveBeenCalledTimes(2);
       });
     });
 
@@ -289,7 +287,9 @@ describe('Verification code', () => {
       await act(() => {
         jest.advanceTimersByTime(30_000);
       });
-      firebaseAuth.signInWithPhoneNumber.mockRejectedValueOnce(new Error('auth/too-many-requests'));
+      firebaseAuthModule.signInWithPhoneNumber.mockRejectedValueOnce(
+        new Error('auth/too-many-requests'),
+      );
       await fireEvent.press(resend());
       expect(
         await screen.findByText(
@@ -309,7 +309,7 @@ describe('Verification code', () => {
         jest.advanceTimersByTime(30_000);
       });
       // Firebase never answers the second request.
-      firebaseAuth.signInWithPhoneNumber.mockReturnValueOnce(new Promise(() => undefined));
+      firebaseAuthModule.signInWithPhoneNumber.mockReturnValueOnce(new Promise(() => undefined));
       await fireEvent.press(resend());
       await act(() => {
         jest.advanceTimersByTime(20_000);
@@ -345,6 +345,7 @@ describe('Verification code', () => {
     routeState.params = {};
     await renderApp(<OtpScreen />, { signedIn: false });
     await fireEvent.press(await screen.findByRole('button', { name: 'Send a new code' }));
+    expect(firebaseAuthModule.signInWithPhoneNumber).not.toHaveBeenCalled();
     expect(firebaseAuth.signInWithPhoneNumber).not.toHaveBeenCalled();
   });
 

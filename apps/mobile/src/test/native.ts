@@ -145,10 +145,16 @@ export const confirmation = {
       : Promise.reject(new Error('auth/invalid-verification-code')),
   ),
 };
+export const firebaseAuthModule = {
+  app: 'default',
+  signInWithPhoneNumber: stub((_phone: string, _forceResend?: boolean) =>
+    Promise.resolve(confirmation),
+  ),
+};
 export const firebaseAuth = {
   __esModule: true,
-  // Called once when firebase.ts loads; not reset.
-  getAuth: jest.fn(() => ({ app: 'default' })),
+  // Called once when firebase.ts loads; not reset. The module's own call takes the resend flag.
+  getAuth: jest.fn(() => firebaseAuthModule),
   connectAuthEmulator: jest.fn(),
   signInWithPhoneNumber: stub((_auth: unknown, _phone: string) => Promise.resolve(confirmation)),
   signOut: stub((_auth: unknown) => Promise.resolve()),

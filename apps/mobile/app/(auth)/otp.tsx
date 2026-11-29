@@ -60,7 +60,7 @@ export default function OtpScreen() {
       // usable meanwhile (a new verification replaces it only once it arrives), so the owner is
       // told and can type it, or ask again.
       await Promise.race([
-        auth.sendCode(phone),
+        auth.sendCode(phone, { resend: true }),
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
             reject(new Error('resend timed out'));

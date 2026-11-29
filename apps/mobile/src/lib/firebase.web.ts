@@ -44,7 +44,8 @@ function invisibleVerifier(): RecaptchaVerifier {
   return verifier;
 }
 
-export async function startPhoneSignIn(phoneE164: string): Promise<Confirmation> {
+/** `_resend` matters only to the native SDK; a browser request always sends a new code. */
+export async function startPhoneSignIn(phoneE164: string, _resend = false): Promise<Confirmation> {
   try {
     return await signInWithPhoneNumber(auth, phoneE164, invisibleVerifier());
   } catch (e) {

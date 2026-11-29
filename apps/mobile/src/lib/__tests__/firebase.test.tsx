@@ -1,13 +1,20 @@
 import { confirmCode, startPhoneSignIn, type Confirmation } from '@/lib/firebase';
-import { confirmation, firebaseAuth, firebaseUser } from '@/test/native';
+import { confirmation, firebaseAuth, firebaseAuthModule, firebaseUser } from '@/test/native';
 
 describe('Firebase phone sign-in', () => {
   it('sends the code to the number in E.164', async () => {
     await expect(startPhoneSignIn('+971501234567')).resolves.toBe(confirmation);
     expect(firebaseAuth.signInWithPhoneNumber).toHaveBeenCalledWith(
-      { app: 'default' },
+      firebaseAuthModule,
       '+971501234567',
     );
+    expect(firebaseAuthModule.signInWithPhoneNumber).not.toHaveBeenCalled();
+  });
+
+  it('asks for a new code with the resend flag the native SDK needs', async () => {
+    await expect(startPhoneSignIn('+971501234567', true)).resolves.toBe(confirmation);
+    expect(firebaseAuthModule.signInWithPhoneNumber).toHaveBeenCalledWith('+971501234567', true);
+    expect(firebaseAuth.signInWithPhoneNumber).not.toHaveBeenCalled();
   });
 
   it('returns a fresh ID token for the right code and drops the Firebase session', async () => {
@@ -36,7 +43,7 @@ describe('Firebase phone sign-in', () => {
           '@react-native-firebase/auth',
         );
         expect(auth.connectAuthEmulator).toHaveBeenCalledWith(
-          { app: 'default' },
+          firebaseAuthModule,
           'http://localhost:9099',
         );
       });

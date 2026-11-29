@@ -40,7 +40,8 @@ export interface AuthState {
   biometricsAvailable: boolean;
   /** Set once after the first successful sign-in so we can offer the biometric opt-in. */
   justSignedIn: boolean;
-  sendCode: (phoneE164: string) => Promise<void>;
+  /** `resend`: a new code for the number already asked, from the code screen. */
+  sendCode: (phoneE164: string, options?: { resend?: boolean }) => Promise<void>;
   verifyCode: (code: string) => Promise<void>;
   signOut: () => Promise<void>;
   unlock: () => Promise<boolean>;
@@ -180,8 +181,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [biometricsEnabled]);
 
-  const sendCode = useCallback(async (phoneE164: string) => {
-    confirmation.current = await startPhoneSignIn(phoneE164);
+  const sendCode = useCallback(async (phoneE164: string, options?: { resend?: boolean }) => {
+    confirmation.current = await startPhoneSignIn(phoneE164, options?.resend === true);
     idToken.current = null;
   }, []);
 
