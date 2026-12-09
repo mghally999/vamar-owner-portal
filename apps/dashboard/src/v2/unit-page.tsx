@@ -314,8 +314,8 @@ function Identifier({ label, value }: { label: string; value: string | null | un
   return (
     <div>
       <p className="text-[13px] text-ink-soft">{label}</p>
-      <p className="text-[15px] tnum" dir="auto">
-        {value ?? '—'}
+      <p className="text-[15px] tnum">
+        <bdi>{value ?? '—'}</bdi>
       </p>
     </div>
   );

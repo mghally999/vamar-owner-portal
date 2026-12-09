@@ -129,8 +129,8 @@ export function BuildingDetailPage() {
             ).map(([label, value]) => (
               <div key={label}>
                 <p className="text-[13px] text-ink-soft">{tv2(label)}</p>
-                <p className="text-[15px] tnum" dir="auto">
-                  {value ?? '—'}
+                <p className="text-[15px] tnum">
+                  <bdi>{value ?? '—'}</bdi>
                 </p>
               </div>
             ))}
