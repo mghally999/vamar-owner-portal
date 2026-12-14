@@ -50,13 +50,13 @@ interface FileItem {
 async function upload(
   entityType: string,
   entityId: string,
-  opts: { docKind?: string; token?: string; name?: string; bytes?: Uint8Array } = {},
+  opts: { docKind?: string; token?: string; name?: string } = {},
 ) {
   const form = new FormData();
   form.set('entityType', entityType);
   form.set('entityId', entityId);
   if (opts.docKind !== undefined) form.set('docKind', opts.docKind);
-  form.set('file', new File([opts.bytes ?? PDF], opts.name ?? 'doc.pdf'));
+  form.set('file', new File([PDF], opts.name ?? 'doc.pdf'));
   return w.json<FileItem & { error?: { code: string } }>('/api/staff/attachments', {
     method: 'POST',
     body: form,
@@ -145,7 +145,7 @@ describe('owners: who gives access, and the profile details', () => {
   });
 
   it('data entry updates the profile; fields the request leaves out stay as they were', async () => {
-    const r = await send<Record<string, unknown>>('PATCH', `/api/staff/owners/${ownerId}`, {
+    const r = await send('PATCH', `/api/staff/owners/${ownerId}`, {
       nationality: 'Oman',
       iban: 'gb82 west 1234 5698 7654 32',
     });
@@ -155,7 +155,7 @@ describe('owners: who gives access, and the profile details', () => {
       nationality: 'Oman',
       iban: 'GB82WEST12345698765432',
     });
-    const cleared = await send<Record<string, unknown>>('PATCH', `/api/staff/owners/${ownerId}`, {
+    const cleared = await send('PATCH', `/api/staff/owners/${ownerId}`, {
       bankAccountNo: null,
     });
     expect(cleared.body).toMatchObject({
