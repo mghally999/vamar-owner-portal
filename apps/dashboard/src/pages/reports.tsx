@@ -1,7 +1,7 @@
 /**
  * Reports, all driven by the period bar and one summary request: owner statement, building P&L,
  * expenses by category, rent collection rate, occupancy over time, outstanding and bounced.
- * Export to Excel (SheetJS) and PDF (print view) in the browser.
+ * Export to Excel (SheetJS) and a downloaded PDF file, both made in the browser.
  */
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -64,7 +64,8 @@ export function ReportsPage() {
     ? (filters.report as Report)
     : 'buildingPnl';
   const { buildingId, ownerId } = filters;
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ kind: 'error' | 'info'; text: string } | null>(null);
+  const [makingPdf, setMakingPdf] = useState(false);
   const buildings = useBuildings();
   const needsOwner = report === 'ownerStatement';
   // The owner's name for the export title; the picker shares this cached request.
@@ -253,7 +254,7 @@ export function ReportsPage() {
                 void exportSheets()
                   .then((all) => exportExcel(`vamar-${report}-${shown.from}-${shown.to}.xlsx`, all))
                   .catch(() => {
-                    setNotice(t('report_exportFailed'));
+                    setNotice({ kind: 'error', text: t('report_exportFailed') });
                   });
               }}
             >
@@ -263,24 +264,38 @@ export function ReportsPage() {
               variant="secondary"
               size="sm"
               disabled={!canExport}
-              loading={loadingAll}
-              title={t('report_print_hint')}
+              loading={loadingAll || makingPdf}
+              title={t('report_pdf_hint')}
               onClick={() => {
+                setNotice(null);
+                setMakingPdf(true);
                 void exportSheets()
-                  .then((all) => {
-                    if (!exportPdf(titleText, subtitle, all, dir)) setNotice(t('error_generic'));
+                  .then(async (all) => {
+                    const done = await exportPdf(
+                      `vamar-${report}-${shown.from}-${shown.to}.pdf`,
+                      titleText,
+                      subtitle,
+                      all,
+                      dir,
+                    );
+                    if (done === 'printed')
+                      setNotice({ kind: 'info', text: t('report_pdf_printed') });
+                    if (done === 'blocked') setNotice({ kind: 'error', text: t('error_generic') });
                   })
                   .catch(() => {
-                    setNotice(t('report_exportFailed'));
+                    setNotice({ kind: 'error', text: t('report_exportFailed') });
+                  })
+                  .finally(() => {
+                    setMakingPdf(false);
                   });
               }}
             >
-              {t('report_export_pdf')}
+              {t('report_download_pdf')}
             </Button>
           </>
         }
       />
-      {notice ? <Toast kind="error">{notice}</Toast> : null}
+      {notice ? <Toast kind={notice.kind}>{notice.text}</Toast> : null}
       <PeriodBar state={period} holidays={holidays} />
       <div className="flex flex-wrap gap-1" role="tablist" aria-label={t('reports_title')}>
         {REPORTS.map((r) => (

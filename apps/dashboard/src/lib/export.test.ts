@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type * as Xlsx from 'xlsx';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { exportExcel, exportPdf, printHtml, sheetNames } from './export';
+import { exportExcel, exportPdf, openPrintView, printHtml, reportBody, sheetNames } from './export';
 
 const sheets = [
   {
@@ -46,14 +46,85 @@ describe('exports', () => {
       createObjectURL: vi.fn(() => 'blob:x'),
       revokeObjectURL: vi.fn(),
     });
-    expect(exportPdf('T', 'S', sheets, 'ltr')).toBe(true);
+    expect(openPrintView('T', 'S', sheets, 'ltr')).toBe(true);
     listeners['load']?.();
     expect(win.print).toHaveBeenCalledTimes(1);
     vi.stubGlobal(
       'open',
       vi.fn(() => null),
     );
-    expect(exportPdf('T', 'S', sheets, 'ltr')).toBe(false);
+    expect(openPrintView('T', 'S', sheets, 'ltr')).toBe(false);
+  });
+  it('keeps the report body well-formed for drawing it as a picture', () => {
+    const body = reportBody('A & B', "Owner's <statement>", sheets);
+    expect(
+      body.startsWith('<h1>A &amp; B</h1><p class="sub">Owner&#39;s &lt;statement&gt;</p>'),
+    ).toBe(true);
+    const doc = new DOMParser().parseFromString(
+      `<div xmlns="http://www.w3.org/1999/xhtml">${body}</div>`,
+      'application/xml',
+    );
+    expect(doc.getElementsByTagName('parsererror')).toHaveLength(0);
+    expect(doc.getElementsByTagName('tr')).toHaveLength(3);
+  });
+  it('downloads the PDF file under its name, without the print dialog', async () => {
+    const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+    const render = vi.fn(async () => Promise.resolve(pdf));
+    vi.doMock('./pdf-render', () => ({ renderReportPdf: render }));
+    const open = vi.fn();
+    vi.stubGlobal('open', open);
+    let saved: Blob | null = null;
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: vi.fn((b: Blob) => {
+        saved = b;
+        return 'blob:pdf';
+      }),
+      revokeObjectURL: vi.fn(),
+    });
+    const clicked: HTMLAnchorElement[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(this);
+    });
+    await expect(
+      exportPdf('vamar-x-2026-10-01-2026-10-31.pdf', 'T', 'S', sheets, 'rtl'),
+    ).resolves.toBe('downloaded');
+    expect(render).toHaveBeenCalledWith(
+      expect.stringContaining('.report'),
+      expect.stringContaining('<h1>T</h1>'),
+      'rtl',
+    );
+    expect(clicked).toHaveLength(1);
+    expect(clicked[0]?.download).toBe('vamar-x-2026-10-01-2026-10-31.pdf');
+    expect(clicked[0]?.getAttribute('href')).toBe('blob:pdf');
+    expect((saved as Blob | null)?.type).toBe('application/pdf');
+    expect(open).not.toHaveBeenCalled();
+    vi.doUnmock('./pdf-render');
+  });
+  it('falls back to the print view when the PDF cannot be drawn, and says when that is blocked', async () => {
+    vi.doMock('./pdf-render', () => ({
+      renderReportPdf: () => Promise.reject(new DOMException('Tainted canvas', 'SecurityError')),
+    }));
+    const win = { addEventListener: vi.fn(), focus: vi.fn(), print: vi.fn() };
+    vi.stubGlobal(
+      'open',
+      vi.fn(() => win),
+    );
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: vi.fn(() => 'blob:x'),
+      revokeObjectURL: vi.fn(),
+    });
+    await expect(exportPdf('r.pdf', 'T', 'S', sheets, 'ltr')).resolves.toBe('printed');
+    expect(window.open).toHaveBeenCalledTimes(1);
+    vi.stubGlobal(
+      'open',
+      vi.fn(() => null),
+    );
+    await expect(exportPdf('r.pdf', 'T', 'S', sheets, 'ltr')).resolves.toBe('blocked');
+    vi.doUnmock('./pdf-render');
   });
   it('writes an Excel workbook with one sheet per table', async () => {
     const writeFile = vi.fn();
