@@ -246,6 +246,9 @@ export function chequeRow(c: Partial<ChequeRow> = {}): ChequeRow {
     buildingNameEn: 'Al Noor Tower',
     tenantName: 'Sara Khan',
     contractStatus: 'active',
+    contractStartDate: '2026-01-01',
+    contractEndDate: '2026-12-31',
+    attachmentCount: 0,
     ...c,
   };
 }

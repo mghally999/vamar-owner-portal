@@ -4,8 +4,8 @@ import { MAX_BULK_CHEQUES, monthPeriod, previousPeriod, todayInDubai } from '@va
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiError, type ApiCall } from '@/test/api';
-import { building, chequeRow, owner, ownerDetail, page } from '@/test/fixtures';
-import { at, renderApp } from '@/test/render';
+import { building, buildingDetail, chequeRow, owner, ownerDetail, page } from '@/test/fixtures';
+import { at, pickOption, renderApp } from '@/test/render';
 import { expectSortsBy } from '@/test/sort';
 
 vi.mock('@/lib/firebase', () => ({
@@ -164,6 +164,104 @@ describe('ChequesPage', () => {
     expect(screen.getByRole('listbox')).toBeTruthy();
     fireEvent.mouseDown(document.body);
     expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('shows each cheque with its unit, tenant, lease dates and a file mark', async () => {
+    await renderApp('/cheques', {
+      routes: routes({
+        'GET /api/staff/cheques': page([
+          chequeRow({ attachmentCount: 2 }),
+          chequeRow({
+            id: 'chq-2',
+            dueDate: '2026-10-20',
+            chequeNo: '000202',
+            tenantName: 'Liam Carter',
+            unitNo: '1204',
+            contractStartDate: '2026-03-15',
+            contractEndDate: '2027-03-14',
+          }),
+        ]),
+      }),
+    });
+    const first = (await screen.findByRole('link', { name: '5 Oct 2026' })).closest('tr');
+    const second = screen.getByRole('link', { name: '20 Oct 2026' }).closest('tr');
+    if (!first || !second) throw new Error('no rows');
+    expect(screen.getByRole('columnheader', { name: 'Contract period' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Files' })).toBeTruthy();
+    expect(within(first).getByText('Sara Khan')).toBeTruthy();
+    expect(within(first).getByText('1 Jan 2026')).toBeTruthy();
+    expect(within(first).getByText('31 Dec 2026')).toBeTruthy();
+    expect(within(first).getByTitle('2 files attached')).toBeTruthy();
+    expect(within(second).getByText('Liam Carter')).toBeTruthy();
+    expect(within(second).getByText('15 Mar 2026')).toBeTruthy();
+    expect(within(second).getByText('14 Mar 2027')).toBeTruthy();
+    expect(within(second).getByText('No file attached')).toBeTruthy();
+    expect(within(second).queryByTitle(/files attached/)).toBeNull();
+  });
+
+  it('reads the lease dates and cheque numbers in Arabic', async () => {
+    await renderApp('/cheques', { lang: 'ar', routes: routes() });
+    const row = (await screen.findByText('Liam Carter')).closest('tr');
+    if (!row) throw new Error('no row');
+    expect(within(row).getByText('1 يناير 2026')).toBeTruthy();
+    expect(within(row).getByText('31 ديسمبر 2026')).toBeTruthy();
+    // Each date and the cheque number are isolated, so they keep their order in a right-to-left row.
+    expect(within(row).getByText('000202').tagName).toBe('BDI');
+    expect(within(row).getByText('1 يناير 2026').closest('bdi')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'مدة العقد' })).toBeTruthy();
+  });
+
+  it("filters by unit, from the building's units or from a row's unit", async () => {
+    const { api, router, user } = await renderApp('/cheques', {
+      routes: routes({
+        'GET /api/staff/buildings/bld-1': buildingDetail(),
+        'GET /api/staff/cheques': (c: ApiCall) =>
+          c.query['unitId'] === 'unit-802'
+            ? page([chequeRow({ id: 'chq-8', unitId: 'unit-802', unitNo: '802' })])
+            : page(ROWS),
+      }),
+    });
+    await screen.findByText('Liam Carter');
+    const unit = screen.getByRole('combobox', { name: 'Unit' });
+    // No building chosen: there are no units to offer yet.
+    expect(unit).toHaveProperty('disabled', true);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Building' }), 'bld-1');
+    await pickOption(user, unit, 'unit-802');
+    await vi.waitFor(() => {
+      expect(api.last('GET', '/api/staff/cheques').query).toMatchObject({
+        buildingId: 'bld-1',
+        unitId: 'unit-802',
+      });
+    });
+    expect(router.state.location.search).toMatchObject({ buildingId: 'bld-1', unitId: 'unit-802' });
+    expect(await screen.findByText('Al Noor Tower · 802')).toBeTruthy();
+    expect(screen.queryByText('Liam Carter')).toBeNull();
+
+    // Another building starts the unit filter over.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Building' }), 'bld-2');
+    await vi.waitFor(() => {
+      expect(api.last('GET', '/api/staff/cheques').query['unitId']).toBeUndefined();
+    });
+    expect(router.state.location.search).not.toHaveProperty('unitId');
+
+    // A row's unit lists that unit's cheques on their own.
+    await user.click(await screen.findByRole('button', { name: 'Al Noor Tower · 1204' }));
+    await vi.waitFor(() => {
+      expect(api.last('GET', '/api/staff/cheques').query).toMatchObject({
+        buildingId: 'bld-1',
+        unitId: 'unit-801',
+      });
+    });
+  });
+
+  it('keeps a unit from a link without a building, named from its cheques', async () => {
+    const { api } = await renderApp('/cheques?unitId=unit-801', { routes: routes() });
+    await screen.findByText('Liam Carter');
+    expect(api.last('GET', '/api/staff/cheques').query['unitId']).toBe('unit-801');
+    const unit = screen.getByRole('combobox', { name: 'Unit' });
+    expect(unit).toHaveProperty('disabled', false);
+    expect(unit).toHaveProperty('value', 'unit-801');
+    expect(within(unit).getByRole('option', { name: 'Al Noor Tower · 801' })).toBeTruthy();
   });
 
   it('flips the status at once and keeps it when the API agrees', async () => {

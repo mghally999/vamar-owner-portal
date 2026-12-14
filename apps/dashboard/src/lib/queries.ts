@@ -353,6 +353,7 @@ export interface ChequeFilters extends SortParams {
   from?: string | undefined;
   to?: string | undefined;
   buildingId?: string | undefined;
+  unitId?: string | undefined;
   ownerId?: string | undefined;
   status?: string | undefined;
   contractId?: string | undefined;

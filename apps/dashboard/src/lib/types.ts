@@ -188,6 +188,11 @@ export interface ChequeRow {
   buildingNameEn: string;
   tenantName: string;
   contractStatus: ContractStatus;
+  /** The lease the cheque belongs to. */
+  contractStartDate: string;
+  contractEndDate: string;
+  /** Files of the cheque: its attachments, plus its scanned image. */
+  attachmentCount: number;
 }
 
 export interface ChequeDetail extends ChequeRow {
