@@ -182,8 +182,10 @@ export function FileList({
                       {docKind(f.docKind)}
                     </span>
                   ) : null}
+                  {/* The size kept whole: in Arabic "1 KB · 14 ..." read as "KB · 14 1". */}
                   <span className="text-[13px] text-ink-soft tnum">
-                    {Math.max(1, Math.round(f.sizeBytes / 1024))} KB · {dateTime(f.createdAt)}
+                    <bdi>{Math.max(1, Math.round(f.sizeBytes / 1024))} KB</bdi> ·{' '}
+                    {dateTime(f.createdAt)}
                   </span>
                   <Button
                     size="sm"

@@ -75,6 +75,8 @@ describe('FileList', () => {
     expect(screen.getByRole('button', { name: 'att-2' })).toBeTruthy();
     expect(screen.getByText(/^1 KB/)).toBeTruthy();
     expect(screen.getByText(/^49 KB/)).toBeTruthy();
+    // The size is isolated, so in Arabic its number does not run into the date's day.
+    expect(screen.getByText('49 KB').tagName).toBe('BDI');
     expect(screen.queryByRole('button', { name: /Delete file/ })).toBeNull();
     expect(screen.queryByLabelText('Upload photo')).toBeNull();
   });
