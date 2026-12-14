@@ -5,6 +5,7 @@ import { ApiRequestError } from '@/lib/api';
 import { useApiErrorText } from '@/lib/api-errors';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { messages } from '@/lib/messages';
 import { useStaff, useStaffMutations } from '@/lib/queries';
 import type { StaffRow } from '@/lib/types';
 import { Dialog } from '@/ui/dialog';
@@ -23,15 +24,15 @@ import {
 import { Page } from '@/ui/shell';
 import { ResponsiveTable } from '@/ui/responsive-table';
 
-/** Roles the client uses: Admin and Data entry (the `editor` role). `viewer` exists in the API but is hidden here. */
-const UI_ROLES = [
-  { value: 'admin', ar: 'مدير', en: 'Admin' },
-  { value: 'editor', ar: 'إدخال بيانات', en: 'Data entry' },
-] as const;
+/**
+ * Roles the client uses: the super admin (`admin`, who alone gives access) and data entry (the
+ * `editor` role). `viewer` exists in the API but is hidden here.
+ */
+const UI_ROLES = ['admin', 'editor'] as const;
 
+/** The role's name as staff read it everywhere: Super admin, Data entry, Viewer. */
 export function roleLabel(role: StaffRow['role'], lang: 'ar' | 'en'): string {
-  const r = UI_ROLES.find((x) => x.value === role);
-  return r ? r[lang] : role;
+  return messages[lang][`role_${role}`];
 }
 
 export function StaffPage() {
@@ -121,8 +122,8 @@ export function StaffPage() {
                         className="h-10 w-44"
                       >
                         {UI_ROLES.map((r) => (
-                          <option key={r.value} value={r.value}>
-                            {r[lang]}
+                          <option key={r} value={r}>
+                            {roleLabel(r, lang)}
                           </option>
                         ))}
                       </Select>
@@ -378,8 +379,8 @@ function InviteDialog({
             }}
           >
             {UI_ROLES.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r[lang]}
+              <option key={r} value={r}>
+                {roleLabel(r, lang)}
               </option>
             ))}
           </Select>

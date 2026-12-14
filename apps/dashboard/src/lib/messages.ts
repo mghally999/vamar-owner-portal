@@ -20,8 +20,8 @@ const en = {
   theme: 'Theme',
   theme_default: 'Default',
   theme_white: 'White',
-  role_admin: 'Admin',
-  role_editor: 'Editor',
+  role_admin: 'Super admin',
+  role_editor: 'Data entry',
   role_viewer: 'Viewer',
 
   // auth
@@ -790,8 +790,8 @@ const ar: Record<MessageKey, string> = {
   theme: 'المظهر',
   theme_default: 'الافتراضي',
   theme_white: 'أبيض',
-  role_admin: 'مدير',
-  role_editor: 'محرر',
+  role_admin: 'المشرف العام',
+  role_editor: 'مدخل بيانات',
   role_viewer: 'مشاهد',
 
   login_title: 'دخول الموظفين',
