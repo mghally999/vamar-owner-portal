@@ -452,3 +452,49 @@ export function rowIssue(
   })();
   return { field, kind, ...(text ? { text } : {}) };
 }
+
+/** How a field is typed in the manual entry table. */
+export type FieldControl =
+  | { kind: 'text' | 'date' | 'number' | 'phone' }
+  | { kind: 'choice'; options: { value: string; label: { ar: string; en: string } }[] };
+
+const CHOICES: Record<string, Record<string, { ar: string; en: string }>> = {
+  type: {
+    apartment: { ar: 'شقة', en: 'Apartment' },
+    villa: { ar: 'فيلا', en: 'Villa' },
+    shop: { ar: 'محل', en: 'Shop' },
+    office: { ar: 'مكتب', en: 'Office' },
+    warehouse: { ar: 'مستودع', en: 'Warehouse' },
+    other: { ar: 'أخرى', en: 'Other' },
+  } satisfies Record<(typeof UNIT_TYPES)[number], { ar: string; en: string }>,
+  preferredLang: { ar: { ar: 'العربية', en: 'Arabic' }, en: { ar: 'الإنجليزية', en: 'English' } },
+  paymentMethod: {
+    cash: { ar: 'نقداً', en: 'Cash' },
+    cheque: { ar: 'شيك', en: 'Cheque' },
+    transfer: { ar: 'تحويل', en: 'Transfer' },
+    card: { ar: 'بطاقة', en: 'Card' },
+  } satisfies Record<PaymentMethod, { ar: string; en: string }>,
+  visibleToOwner: { yes: { ar: 'نعم', en: 'Yes' }, no: { ar: 'لا', en: 'No' } },
+};
+
+/** The input a field gets when rows are typed by hand; the cell is then read like a sheet's. */
+export function fieldControl(key: string): FieldControl {
+  const choices = CHOICES[key];
+  if (choices)
+    return {
+      kind: 'choice',
+      options: Object.entries(choices).map(([value, label]) => ({ value, label })),
+    };
+  if (DATE_KEYS.has(key)) return { kind: 'date' };
+  if (PHONE_KEYS.has(key)) return { kind: 'phone' };
+  if (AMOUNT_KEYS.has(key) || NUMBER_KEYS.has(key) || key === 'sharePct') return { kind: 'number' };
+  return { kind: 'text' };
+}
+
+/**
+ * The header row of an empty sheet for a target: each column starts with its field key (so the
+ * page maps it by itself when the sheet comes back) followed by its label in the reader's language.
+ */
+export function templateHeader(target: Target, lang: 'ar' | 'en'): string[] {
+  return FIELDS[target].map((f) => `${f.key} | ${f.label[lang]}`);
+}

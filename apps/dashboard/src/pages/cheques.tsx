@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useVirtualizer, useWindowVirtualizer } from '@tanstack/react-virtual';
+import { Paperclip } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CHEQUE_STATUSES } from '@vamar/shared';
 import { useAuth } from '@/lib/auth';
@@ -8,7 +9,7 @@ import { useI18n } from '@/lib/i18n';
 import type { MessageKey } from '@/lib/messages';
 import { usePeriodSearch } from '@/lib/period-search';
 import { useUrlFilters } from '@/lib/url-filters';
-import { prefetchCheque, useBuildings, useCheques } from '@/lib/queries';
+import { prefetchCheque, useBuilding, useBuildings, useCheques } from '@/lib/queries';
 import { useHolidaySet, useSettings } from '@/lib/queries-v2';
 import { PeriodBar } from '@/ui/period-bar';
 import type { ChequeRow } from '@/lib/types';
@@ -34,8 +35,11 @@ import { ResponsiveTable, useCardLayout } from '@/ui/responsive-table';
 import { SortHeader, useListSort } from '@/ui/sort-header';
 import { MobileSelectAll, SelectAllBox } from '@/ui/select-all';
 
-/** The list's own filters, kept in the URL (`?status=` also arrives from the Overview's links). */
-const FILTERS = { status: '', buildingId: '', ownerId: '' };
+/**
+ * The list's own filters, kept in the URL (`?status=` also arrives from the Overview's links,
+ * `?unitId=` lists one unit's cheques one by one).
+ */
+const FILTERS = { status: '', buildingId: '', unitId: '', ownerId: '' };
 
 /** Columns the API sorts this list by (its allow-list). */
 const CHEQUES_SORT = ['dueDate', 'unit', 'tenant', 'chequeNo', 'amount', 'status'] as const;
@@ -47,12 +51,14 @@ export function ChequesPage() {
   const settings = useSettings();
   const period = usePeriodSearch('this_month', settings.data?.weekStart);
   const holidays = useHolidaySet();
-  const [{ status, buildingId, ownerId }, setFilters] = useUrlFilters(FILTERS);
+  const [{ status, buildingId, unitId, ownerId }, setFilters] = useUrlFilters(FILTERS);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // A selection is made in one list: other filters or another period start a new one, so the bulk
   // bar never counts or changes cheques that are no longer shown.
   const [bulkStatus, setBulkStatus] = useState<BulkStatus | null>(null);
-  const listKey = [status, buildingId, ownerId, period.period.from, period.period.to].join('|');
+  const listKey = [status, buildingId, unitId, ownerId, period.period.from, period.period.to].join(
+    '|',
+  );
   useEffect(() => {
     setSelected(new Set());
     // An open bulk dialog acts on the selection just cleared: close it rather than send nothing.
@@ -62,11 +68,14 @@ export function ChequesPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const buildings = useBuildings();
+  // The chosen building's units for the unit filter.
+  const building = useBuilding(buildingId);
   const sorting = useListSort(CHEQUES_SORT);
   const q = useCheques({
     from: period.period.from,
     to: period.period.to,
     buildingId: buildingId || undefined,
+    unitId: unitId || undefined,
     ownerId: ownerId || undefined,
     status: status || undefined,
     ...sorting.params,
@@ -129,6 +138,8 @@ export function ChequesPage() {
     });
   };
   const editor = auth.hasRole('editor');
+  // A link with a unit but no building (from a unit's page): that unit is named from its cheques.
+  const linkedUnit = !buildingId && unitId ? rows.find((r) => r.unitId === unitId) : undefined;
 
   return (
     <Page>
@@ -186,7 +197,8 @@ export function ChequesPage() {
         <Select
           value={buildingId}
           onChange={(e) => {
-            setFilters({ buildingId: e.target.value });
+            // Another building's units are not in the new list: the unit filter starts over.
+            setFilters({ buildingId: e.target.value, unitId: '' });
           }}
           className="w-52"
           aria-label={t('cheque_filter_building')}
@@ -199,6 +211,31 @@ export function ChequesPage() {
               {pick(b.nameAr, b.nameEn)}
             </option>
           ))}
+        </Select>
+        <Select
+          value={unitId}
+          onChange={(e) => {
+            setFilters({ unitId: e.target.value });
+          }}
+          className="w-40"
+          aria-label={t('cheque_filter_unit')}
+          disabled={!buildingId && !unitId}
+        >
+          <option value="">
+            {t('unit')}: {t('all')}
+          </option>
+          {building.data?.units.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.unitNo}
+            </option>
+          ))}
+          {!buildingId && unitId ? (
+            <option value={unitId}>
+              {linkedUnit
+                ? `${pick(linkedUnit.buildingNameAr, linkedUnit.buildingNameEn)} · ${linkedUnit.unitNo}`
+                : t('unit')}
+            </option>
+          ) : null}
         </Select>
         <OwnerPicker
           value={ownerId}
@@ -226,7 +263,7 @@ export function ChequesPage() {
             />
           ) : null}
           <div ref={scrollRef} className="md:max-h-[70vh] md:overflow-auto">
-            <ResponsiveTable className="w-full min-w-[900px] text-[15px]">
+            <ResponsiveTable className="w-full min-w-[1080px] text-[15px]">
               <thead>
                 <tr className="row-line text-[13px] text-ink-soft">
                   {auth.hasRole('editor') ? (
@@ -242,7 +279,9 @@ export function ChequesPage() {
                   <SortHeader label={t('dueDate')} column="dueDate" state={sorting} />
                   <SortHeader label={t('unit')} column="unit" state={sorting} />
                   <SortHeader label={t('tenant')} column="tenant" state={sorting} />
+                  <th className="px-4 py-2 text-start font-medium">{t('cheque_contractPeriod')}</th>
                   <SortHeader label={t('cheque_no')} column="chequeNo" state={sorting} />
+                  <th className="px-2 py-2 text-center font-medium">{t('cheque_files')}</th>
                   <th className="px-4 py-2 text-start font-medium">{t('cheque_bank')}</th>
                   <SortHeader label={t('amount')} column="amount" state={sorting} align="end" />
                   <SortHeader label={t('status')} column="status" state={sorting} />
@@ -252,7 +291,7 @@ export function ChequesPage() {
               <tbody ref={bodyRef}>
                 {padTop > 0 ? (
                   <tr aria-hidden>
-                    <td colSpan={9} style={{ height: padTop, padding: 0, border: 0 }} />
+                    <td colSpan={11} style={{ height: padTop, padding: 0, border: 0 }} />
                   </tr>
                 ) : null}
                 {virtualRows.map((v) => {
@@ -291,10 +330,28 @@ export function ChequesPage() {
                         </Link>
                       </td>
                       <td className="px-4 py-3">
-                        {pick(c.buildingNameAr, c.buildingNameEn)} · {c.unitNo}
+                        {/* One unit's cheques on their own: the unit becomes the filter. */}
+                        <button
+                          type="button"
+                          className="text-start hover:underline"
+                          title={t('cheque_onlyUnit')}
+                          onClick={() => {
+                            setFilters({ buildingId: c.buildingId, unitId: c.unitId });
+                          }}
+                        >
+                          {pick(c.buildingNameAr, c.buildingNameEn)} · {c.unitNo}
+                        </button>
                       </td>
                       <td className="px-4 py-3 text-ink-soft">{c.tenantName}</td>
-                      <td className="px-4 py-3 tnum">{c.chequeNo ?? '—'}</td>
+                      <td className="px-4 py-3 text-[13px] text-ink-soft">
+                        <ContractPeriod start={c.contractStartDate} end={c.contractEndDate} />
+                      </td>
+                      <td className="px-4 py-3 tnum">
+                        <bdi>{c.chequeNo ?? '—'}</bdi>
+                      </td>
+                      <td className="px-2 py-3 text-center">
+                        <FileMark count={c.attachmentCount} />
+                      </td>
                       <td className="px-4 py-3 text-ink-soft">{c.bankName ?? '—'}</td>
                       <td className="px-4 py-3 text-end">
                         <Money fils={c.amountFils} />
@@ -320,7 +377,7 @@ export function ChequesPage() {
                 })}
                 {padBottom > 0 ? (
                   <tr aria-hidden>
-                    <td colSpan={9} style={{ height: padBottom, padding: 0, border: 0 }} />
+                    <td colSpan={11} style={{ height: padBottom, padding: 0, border: 0 }} />
                   </tr>
                 ) : null}
               </tbody>
@@ -362,5 +419,44 @@ export function ChequesPage() {
         />
       ) : null}
     </Page>
+  );
+}
+
+/** The lease's dates, start to end; each date kept whole in either reading direction. */
+function ContractPeriod({ start, end }: { start: string; end: string }) {
+  return (
+    <span className="whitespace-nowrap">
+      <bdi>
+        <DateText date={start} />
+      </bdi>
+      {' – '}
+      <bdi>
+        <DateText date={end} />
+      </bdi>
+    </span>
+  );
+}
+
+/** A paperclip when the cheque has a photo or PDF, with the count for screen readers. */
+function FileMark({ count }: { count: number }) {
+  const { t } = useI18n();
+  if (count <= 0)
+    return (
+      <span className="text-ink-faint" title={t('cheque_noFiles')}>
+        <span aria-hidden>—</span>
+        <span className="sr-only">{t('cheque_noFiles')}</span>
+      </span>
+    );
+  const label = t('cheque_hasFiles', { n: count });
+  return (
+    <span className="inline-flex items-center gap-1 text-primary" title={label}>
+      <Paperclip className="size-4" aria-hidden />
+      <span className="sr-only">{label}</span>
+      {count > 1 ? (
+        <span className="text-[13px] tnum" aria-hidden>
+          {count}
+        </span>
+      ) : null}
+    </span>
   );
 }

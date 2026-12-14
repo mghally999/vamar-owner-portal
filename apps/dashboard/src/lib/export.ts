@@ -1,7 +1,7 @@
 /**
  * Report exports done in the browser: Excel through SheetJS (loaded on demand, like the import
- * page) and PDF through a print view (the browser's own Arabic shaping and fonts, "Save as PDF"
- * in the print dialog).
+ * page) and a PDF file drawn by the browser itself (its own Arabic shaping and fonts), with the
+ * print view ("Save as PDF" in the print dialog) where the browser cannot draw it.
  */
 export interface ExportSheet {
   name: string;
@@ -55,13 +55,18 @@ function escapeHtml(s: string): string {
   );
 }
 
-/** The print view's HTML: a title, a subtitle, and one table per sheet. */
-export function printHtml(
-  title: string,
-  subtitle: string,
-  sheets: ExportSheet[],
-  dir: 'rtl' | 'ltr',
-): string {
+/** The report's look, shared by the print view and the PDF file; scoped to `.report`. */
+export const REPORT_CSS = `.report{font-family:Almarai,Arial,sans-serif;color:#25323a;font-size:13px;line-height:1.45;display:flow-root;background:#fff}
+.report *{box-sizing:border-box}
+.report h1{font-size:20px;font-weight:700;margin:0 0 4px}.report h2{font-size:15px;font-weight:700;margin:20px 0 8px}
+.report p.sub{color:#5e676c;margin:0 0 12px}
+.report table{border-collapse:collapse;width:100%;page-break-inside:auto}
+.report th,.report td{border:1px solid #d6d7d3;padding:6px 8px;text-align:start;vertical-align:top}
+.report th{background:#f4f4f3;font-weight:700}
+.report td.num{text-align:end;font-variant-numeric:tabular-nums;direction:ltr}`;
+
+/** The report itself: a title, a subtitle, and one table per sheet (well-formed XHTML too). */
+export function reportBody(title: string, subtitle: string, sheets: ExportSheet[]): string {
   const tables = sheets
     .map((s) => {
       const [head = [], ...body] = s.rows;
@@ -80,21 +85,26 @@ export function printHtml(
         .join('')}</tbody></table>`;
     })
     .join('');
+  return `<h1>${escapeHtml(title)}</h1><p class="sub">${escapeHtml(subtitle)}</p>${tables}`;
+}
+
+/** The print view's HTML: the report on a page of its own. */
+export function printHtml(
+  title: string,
+  subtitle: string,
+  sheets: ExportSheet[],
+  dir: 'rtl' | 'ltr',
+): string {
   return `<!doctype html><html lang="${dir === 'rtl' ? 'ar' : 'en'}" dir="${dir}"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>
-body{font-family:Almarai,Arial,sans-serif;color:#25323a;margin:24px;font-size:13px}
-h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:20px 0 8px}
-p.sub{color:#5e676c;margin:0 0 12px}
-table{border-collapse:collapse;width:100%;page-break-inside:auto}
-th,td{border:1px solid #d6d7d3;padding:6px 8px;text-align:start;vertical-align:top}
-th{background:#f4f4f3;font-weight:700}
-td.num{text-align:end;font-variant-numeric:tabular-nums;direction:ltr}
+${REPORT_CSS}
+body{margin:24px}
 @media print{body{margin:12mm}}
-</style></head><body><h1>${escapeHtml(title)}</h1><p class="sub">${escapeHtml(subtitle)}</p>${tables}</body></html>`;
+</style></head><body class="report">${reportBody(title, subtitle, sheets)}</body></html>`;
 }
 
 /** Opens the print view in a new window and asks the browser to print it. */
-export function exportPdf(
+export function openPrintView(
   title: string,
   subtitle: string,
   sheets: ExportSheet[],
@@ -113,4 +123,49 @@ export function exportPdf(
     URL.revokeObjectURL(url);
   });
   return true;
+}
+
+/** Saves a file under its name through a download link. */
+export function saveFile(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // The download has started well before this; the memory is released.
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 60_000);
+}
+
+/**
+ * How a PDF export ended: the file was downloaded, the print view opened instead (the browser
+ * could not draw the report into a picture), or that view was blocked as a pop-up too.
+ */
+export type PdfExport = 'downloaded' | 'printed' | 'blocked';
+
+/**
+ * Downloads the report as a PDF file. The browser draws the report (its own Arabic shaping and
+ * the app's font) into page pictures, see ./pdf-render, loaded only when asked for. A browser
+ * that refuses (Safari marks such a canvas unreadable, a SecurityError) gets the print view, so
+ * "Save as PDF" still gives the file.
+ */
+export async function exportPdf(
+  fileName: string,
+  title: string,
+  subtitle: string,
+  sheets: ExportSheet[],
+  dir: 'rtl' | 'ltr',
+): Promise<PdfExport> {
+  try {
+    const { renderReportPdf } = await import('./pdf-render');
+    const bytes = await renderReportPdf(REPORT_CSS, reportBody(title, subtitle, sheets), dir);
+    saveFile(new Blob([bytes as BlobPart], { type: 'application/pdf' }), fileName);
+    return 'downloaded';
+  } catch {
+    return openPrintView(title, subtitle, sheets, dir) ? 'printed' : 'blocked';
+  }
 }

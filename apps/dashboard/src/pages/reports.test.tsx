@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Xlsx from 'xlsx';
 import { apiError, type ApiCall } from '@/test/api';
 import { building, chequeRow, owner, ownerDetail, page } from '@/test/fixtures';
@@ -12,8 +12,16 @@ vi.mock('@/lib/firebase', () => ({
   firebaseSendVerificationEmail: vi.fn(),
 }));
 
+// The browser resolves presets such as "last 3 months" from today: the fixtures are for
+// mid-November 2026 in Dubai, so the clock is pinned there (timers stay real).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-15T08:00:00+04:00'));
+});
+
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -72,7 +80,7 @@ describe('ReportsPage', () => {
     expect(await screen.findByText('Choose an owner to see their statement.')).toBeTruthy();
     // Nothing to export before an owner is chosen (the cached portfolio figures are not theirs).
     const excel = screen.getByRole('button', { name: 'Export to Excel' }) as HTMLButtonElement;
-    const pdf = screen.getByRole('button', { name: 'Export to PDF' }) as HTMLButtonElement;
+    const pdf = screen.getByRole('button', { name: 'Download PDF' }) as HTMLButtonElement;
     expect(excel.disabled).toBe(true);
     expect(pdf.disabled).toBe(true);
     const picker = screen.getByRole('combobox', { name: 'Owner' });
@@ -109,7 +117,7 @@ describe('ReportsPage', () => {
     expect(router.state.location.search).toMatchObject({ report: 'ownerStatement' });
   });
 
-  it('exports to Excel and to a print view', async () => {
+  it('exports to Excel and downloads a PDF file without the print dialog', async () => {
     const writeFile = vi.fn();
     vi.doMock('xlsx', () => ({
       utils: {
@@ -121,15 +129,17 @@ describe('ReportsPage', () => {
       },
       writeFile,
     }));
-    const listeners: Record<string, () => void> = {};
-    const win = {
-      addEventListener: vi.fn((n: string, fn: () => void) => {
-        listeners[n] = fn;
-      }),
-      focus: vi.fn(),
-      print: vi.fn(),
-    };
-    const open = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
+    const renderReportPdf = vi.fn(async () =>
+      Promise.resolve(new Uint8Array([0x25, 0x50, 0x44, 0x46])),
+    );
+    vi.doMock('@/lib/pdf-render', () => ({ renderReportPdf }));
+    const open = vi.spyOn(window, 'open');
+    const saved: HTMLAnchorElement[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      if (this.download) saved.push(this);
+    });
     // Only the blob helpers are stubbed: the router still needs the real URL class.
     const urlStatics = URL as unknown as Record<string, unknown>;
     urlStatics['createObjectURL'] = vi.fn(() => 'blob:r');
@@ -143,11 +153,50 @@ describe('ReportsPage', () => {
         'vamar-buildingPnl-2026-09-01-2026-10-31.xlsx',
       );
     });
-    await user.click(screen.getByRole('button', { name: 'Export to PDF' }));
+    const pdf = screen.getByRole('button', { name: 'Download PDF' });
+    expect(pdf.getAttribute('title')).toBe('Downloads the report as a PDF file.');
+    await user.click(pdf);
+    await vi.waitFor(() => {
+      expect(saved.map((a) => a.download)).toEqual(['vamar-buildingPnl-2026-09-01-2026-10-31.pdf']);
+    });
+    expect(renderReportPdf).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.stringContaining('<h1>Building P&amp;L</h1>'),
+      'ltr',
+    );
+    expect(open).not.toHaveBeenCalled();
+    vi.doUnmock('xlsx');
+    vi.doUnmock('@/lib/pdf-render');
+  });
+
+  it('opens the print view when the browser cannot draw the PDF, in Arabic', async () => {
+    vi.doMock('@/lib/pdf-render', () => ({
+      renderReportPdf: () => Promise.reject(new DOMException('Tainted', 'SecurityError')),
+    }));
+    const listeners: Record<string, () => void> = {};
+    const win = {
+      addEventListener: vi.fn((n: string, fn: () => void) => {
+        listeners[n] = fn;
+      }),
+      focus: vi.fn(),
+      print: vi.fn(),
+    };
+    const open = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
+    const urlStatics = URL as unknown as Record<string, unknown>;
+    urlStatics['createObjectURL'] = vi.fn(() => 'blob:r');
+    urlStatics['revokeObjectURL'] = vi.fn();
+    const { user } = await renderApp('/reports', { lang: 'ar', routes: routes() });
+    await screen.findByRole('heading', { name: /أرباح وخسائر المبنى|المبنى/ });
+    await user.click(screen.getByRole('button', { name: 'تنزيل PDF' }));
+    expect(
+      await screen.findByText(
+        'تعذّر على هذا المتصفح إنشاء ملف PDF، لذا فُتح عرض الطباعة: اختر "حفظ بصيغة PDF" هناك.',
+      ),
+    ).toBeTruthy();
     expect(open).toHaveBeenCalledTimes(1);
     listeners['load']?.();
     expect(win.print).toHaveBeenCalledTimes(1);
-    vi.doUnmock('xlsx');
+    vi.doUnmock('@/lib/pdf-render');
   });
 
   it.each(['en', 'ar'] as const)(
@@ -202,7 +251,7 @@ describe('ReportsPage', () => {
       }),
     });
     await screen.findByRole('heading', { name: /Building P&L/ });
-    await user.click(screen.getByRole('button', { name: 'Export to PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Download PDF' }));
     expect(await screen.findByText('Something went wrong. Please try again.')).toBeTruthy();
     await pickOption(user, screen.getByRole('combobox', { name: 'Building' }), 'bld-1');
     expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
