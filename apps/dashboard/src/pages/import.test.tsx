@@ -111,6 +111,21 @@ describe('ImportPage', () => {
     expect(screen.getByRole('button', { name: 'Import 1 rows' })).toHaveProperty('disabled', true);
   });
 
+  it('offers owners only to the super admin: importing an owner gives app access', async () => {
+    await renderApp('/import', { role: 'editor' });
+    const target = await screen.findByLabelText(/^What does this sheet contain/);
+    const values = within(target)
+      .getAllByRole('option')
+      .map((o) => (o as HTMLOptionElement).value);
+    expect(values).not.toContain('owners');
+    expect(values).toContain('tenants');
+    expect(target).toHaveProperty('value', 'buildings');
+    cleanup();
+    await renderApp('/import', { role: 'admin' });
+    const forAdmin = await screen.findByLabelText(/^What does this sheet contain/);
+    expect(forAdmin).toHaveProperty('value', 'owners');
+  });
+
   it('switches sheet and target, and maps a column by hand', async () => {
     const { user, container } = await renderApp('/import', { lang: 'ar' });
     await upload(user, container, OWNERS_FILE());

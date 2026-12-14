@@ -3,9 +3,12 @@ import { createWorld, type TestWorld } from './harness.js';
 
 let w: TestWorld;
 let editor: string;
+/** Owners give app access, so only the super admin imports them. */
+let admin: string;
 beforeAll(async () => {
   w = await createWorld();
   editor = await w.staffToken('entry@vamar.test');
+  admin = await w.staffToken('admin@vamar.test');
 });
 afterAll(() => w.close());
 
@@ -29,7 +32,7 @@ describe('excel import commit', () => {
       rowsFailed: number;
       results: { row: number; ok: boolean; errors?: string[] }[];
       alreadyDone: boolean;
-    }>('/api/staff/import/commit', { method: 'POST', token: editor, body: JSON.stringify(body) });
+    }>('/api/staff/import/commit', { method: 'POST', token: admin, body: JSON.stringify(body) });
     expect(r.status).toBe(200);
     expect(r.body.rowsOk).toBe(1);
     expect(r.body.rowsFailed).toBe(2);
@@ -38,7 +41,7 @@ describe('excel import commit', () => {
 
     const again = await w.json<{ alreadyDone: boolean; rowsOk: number }>(
       '/api/staff/import/commit',
-      { method: 'POST', token: editor, body: JSON.stringify(body) },
+      { method: 'POST', token: admin, body: JSON.stringify(body) },
     );
     expect(again.body.alreadyDone).toBe(true);
     expect(again.body.rowsOk).toBe(1);
@@ -67,6 +70,29 @@ describe('excel import commit', () => {
     );
     expect(r.body.rowsOk).toBe(2);
     expect(r.body.results[2]?.errors?.[0]).toContain('no building named');
+  });
+
+  it('data entry cannot import owners (it gives app access), and nothing is created', async () => {
+    const r = await w.request('/api/staff/import/commit', {
+      method: 'POST',
+      token: editor,
+      body: JSON.stringify({
+        target: 'owners',
+        fileName: 'owners.xlsx',
+        idempotencyKey: 'import-test-owners-editor',
+        rows: [
+          {
+            row: 2,
+            data: { nameAr: 'سالم', nameEn: 'Salem Entry', phoneE164: '+971508000077' },
+          },
+        ],
+      }),
+    });
+    expect(r.status).toBe(403);
+    const list = await w.json<{ items: unknown[] }>('/api/staff/owners?search=Salem%20Entry', {
+      token: admin,
+    });
+    expect(list.body.items).toHaveLength(0);
   });
 
   it('viewer cannot import', async () => {

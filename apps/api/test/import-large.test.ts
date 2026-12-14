@@ -10,10 +10,13 @@ import { createWorld, type TestWorld } from './harness.js';
 
 let w: TestWorld;
 let editor: string;
+/** Owners give app access, so only the super admin imports them. */
+let admin: string;
 const owners = async () => (await w.db.select({ n: count() }).from(schema.owners))[0]!.n;
 beforeAll(async () => {
   w = await createWorld();
   editor = await w.staffToken('entry@vamar.test');
+  admin = await w.staffToken('admin@vamar.test');
 });
 afterAll(() => w.close());
 
@@ -60,7 +63,7 @@ describe('5,000-row import', () => {
     for (let start = 0; start < TOTAL; start += BATCH) {
       const r = await w.json<Report>('/api/staff/import/commit', {
         method: 'POST',
-        token: editor,
+        token: admin,
         body: JSON.stringify({
           target: 'owners',
           fileName: 'vamar-owners.xlsx',
@@ -85,7 +88,7 @@ describe('5,000-row import', () => {
     // A retried batch (lost response, double click) returns the stored report and adds nothing.
     const again = await w.json<Report>('/api/staff/import/commit', {
       method: 'POST',
-      token: editor,
+      token: admin,
       body: JSON.stringify({
         target: 'owners',
         fileName: 'vamar-owners.xlsx',

@@ -15,6 +15,7 @@ let xlsx: typeof Xlsx | null = null;
 const loadXlsx = async () => (xlsx ??= await import('xlsx'));
 import { actionErrorKey } from '@/lib/action-errors';
 import { request } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { IMPORT_BATCH_SIZE } from '@/lib/batch';
 import { saveFile, sheetNames } from '@/lib/export';
 import { issueMessageKey, kindOfField } from '@/lib/form-errors';
@@ -77,7 +78,10 @@ export function ImportPage() {
   const [wb, setWb] = useState<WorkBook | null>(null);
   const [fileName, setFileName] = useState('');
   const [sheet, setSheet] = useState('');
-  const [target, setTarget] = useState<Target>('owners');
+  // Importing owners gives them app access: the super admin only (the API refuses others).
+  const canImportOwners = useAuth().hasRole('admin');
+  const targets = IMPORT_TARGETS.filter((tg) => tg !== 'owners' || canImportOwners);
+  const [target, setTarget] = useState<Target>(canImportOwners ? 'owners' : 'buildings');
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [result, setResult] = useState<CommitResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -402,7 +406,7 @@ export function ImportPage() {
                 setManualServer({});
               }}
             >
-              {IMPORT_TARGETS.map((tg) => (
+              {targets.map((tg) => (
                 <option key={tg} value={tg}>
                   {t(`import_target_${tg}` as MessageKey)}
                 </option>
