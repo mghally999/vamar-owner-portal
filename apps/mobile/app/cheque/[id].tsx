@@ -1,15 +1,22 @@
 import { Link, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { sharePct } from '@/lib/shared';
 import { API_BASE } from '@/lib/api';
+import { attachmentUrl, isImage, type AttachmentFile } from '@/lib/attachments';
 import { dubaiDay } from '@/lib/dubai-day';
 import { useI18n } from '@/lib/i18n';
 import { useCheque } from '@/lib/queries';
+import type { ChequeDetail } from '@/lib/types';
 import { useTheme } from '@/lib/theme';
 import { AskVamar } from '@/ui/ask-vamar';
+import { AttachmentImage } from '@/ui/attachment';
 import { AuthImage } from '@/ui/auth-image';
+import { FileRow, useFileAction } from '@/ui/file-row';
+import { ImageViewer } from '@/ui/image-viewer';
 import { Icon } from '@/ui/icon';
 import {
+  Button,
   Card,
   EmptyState,
   Money,
@@ -32,6 +39,7 @@ export default function ChequeDetailScreen() {
   const { t: tr, pick, date, isRTL, lang } = useI18n();
   const q = useCheque(id);
   const c = q.data;
+  const [zoom, setZoom] = useState<{ uri: string; label: string } | null>(null);
 
   if (q.isError && !q.data)
     return <QueryErrorState error={q.error} onRetry={() => void q.refetch()} />;
@@ -74,7 +82,6 @@ export default function ChequeDetailScreen() {
                   ? { pathname: '/unit/[id]', params: { id: c.unitId } }
                   : undefined,
               ],
-              [tr('cheque_tenant'), c.tenantName],
               ...(c.replacedByChequeId
                 ? [
                     [
@@ -178,22 +185,154 @@ export default function ChequeDetailScreen() {
         )}
       </View>
 
+      {c ? <ContractCard cheque={c} /> : null}
+
       {c?.hasImage ? (
         <View>
           <SectionTitle>{tr('cheque_image')}</SectionTitle>
-          <AuthImage
-            uri={`${API_BASE}/api/owner/cheques/${c.id}/image`}
-            accessibilityLabel={tr('cheque_image')}
-            style={{ width: '100%', aspectRatio: 2.2, borderRadius: t.radius.md }}
-            contentFit="contain"
-          />
+          <View style={{ gap: 8 }}>
+            <Pressable
+              accessibilityRole="imagebutton"
+              onPress={() => {
+                setZoom({ uri: chequeImageUrl(c.id), label: tr('cheque_image') });
+              }}
+            >
+              <AuthImage
+                uri={chequeImageUrl(c.id)}
+                accessibilityLabel={tr('cheque_image')}
+                style={{ width: '100%', aspectRatio: 2.2, borderRadius: t.radius.md }}
+                contentFit="contain"
+              />
+            </Pressable>
+            <DownloadButton
+              file={{
+                id: `cheque-${c.id}`,
+                fileName: `cheque-${(c.chequeNo ?? c.id).replace(/[^\w-]+/g, '-')}.jpg`,
+                mime: 'image/jpeg',
+                url: chequeImageUrl(c.id),
+              }}
+            />
+          </View>
         </View>
       ) : null}
+
+      {c?.files && c.files.length > 0 ? (
+        <View testID="cheque-files">
+          <SectionTitle>{tr('cheque_files')}</SectionTitle>
+          <View style={{ gap: 12 }}>
+            {c.files.map((f) =>
+              isImage(f) ? (
+                <View key={f.id} style={{ gap: 8 }}>
+                  <Pressable
+                    accessibilityRole="imagebutton"
+                    accessibilityLabel={f.fileName || tr('cheque_files')}
+                    onPress={() => {
+                      setZoom({ uri: attachmentUrl(f.id), label: f.fileName });
+                    }}
+                  >
+                    <AttachmentImage
+                      decorative
+                      file={f}
+                      style={{ width: '100%', aspectRatio: 1.6, borderRadius: t.radius.md }}
+                    />
+                  </Pressable>
+                  <DownloadButton file={f} />
+                </View>
+              ) : (
+                <Card key={f.id} style={{ paddingHorizontal: 16 }}>
+                  <FileRow
+                    file={f}
+                    details={date(dubaiDay(f.createdAt))}
+                    testID={`cheque-file-${f.id}`}
+                  />
+                </Card>
+              ),
+            )}
+          </View>
+        </View>
+      ) : null}
+
+      <ImageViewer
+        uri={zoom?.uri ?? null}
+        label={zoom?.label ?? tr('cheque_image')}
+        onClose={() => {
+          setZoom(null);
+        }}
+      />
       <AskVamar
         type="cheque"
         id={id}
         label={c ? (c.chequeNo ?? `${pick(c.buildingNameAr, c.buildingNameEn)} ${c.unitNo}`) : null}
       />
     </ScrollView>
+  );
+}
+
+function chequeImageUrl(id: string): string {
+  return `${API_BASE}/api/owner/cheques/${id}/image`;
+}
+
+/** The lease the cheque pays for: its tenant and its dates (when the API gives them). */
+function ContractCard({ cheque: c }: { cheque: ChequeDetail }) {
+  const { t: tr, date, lang } = useI18n();
+  const rows: [string, string][] = [
+    ...(c.tenantName
+      ? ([[tr('cheque_tenant'), ltrIn(lang, c.tenantName)]] as [string, string][])
+      : []),
+    ...(c.contractStartDate
+      ? ([[tr('cheque_contractStart'), date(c.contractStartDate)]] as [string, string][])
+      : []),
+    ...(c.contractEndDate
+      ? ([[tr('cheque_contractEnd'), date(c.contractEndDate)]] as [string, string][])
+      : []),
+  ];
+  if (rows.length === 0) return null;
+  return (
+    <View testID="cheque-contract">
+      <SectionTitle>{tr('cheque_contract')}</SectionTitle>
+      <Card style={{ paddingHorizontal: 16 }}>
+        {rows.map(([label, value], i) => (
+          <View key={label}>
+            {i > 0 ? <Separator /> : null}
+            <Row style={{ justifyContent: 'space-between', minHeight: 48, gap: 12 }}>
+              <Text variant="secondary" color="soft">
+                {label}
+              </Text>
+              <Text
+                variant="secondary"
+                weight="medium"
+                tnum
+                style={{ flexShrink: 1, textAlign: textAlignEnd() }}
+              >
+                {value}
+              </Text>
+            </Row>
+          </View>
+        ))}
+      </Card>
+    </View>
+  );
+}
+
+/** Keeps a photo of the cheque: the share sheet on the phone, the browser's downloads on the web. */
+function DownloadButton({ file }: { file: AttachmentFile }) {
+  const { t: tr } = useI18n();
+  const { busy, failed, run } = useFileAction(file);
+  return (
+    <View style={{ gap: 4 }}>
+      <Button
+        title={tr('file_download')}
+        variant="secondary"
+        loading={busy === 'download'}
+        onPress={() => {
+          run('download');
+        }}
+      />
+      {failed ? (
+        <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
+          {tr(failed)}
+        </Text>
+      ) : null}
+    </View>
   );
 }
