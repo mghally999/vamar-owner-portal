@@ -6,6 +6,8 @@ import { ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApiErrorText } from '@/lib/api-errors';
 import { useI18n } from '@/lib/i18n';
+import { usePeopleI18n } from '@/lib/people-messages';
+import type { Tenant } from '@/lib/types';
 import {
   useActivateContract,
   useContract,
@@ -14,6 +16,8 @@ import {
   useUpdateContract,
 } from '@/lib/queries';
 import { ChequeGrid, toGridRows, type GridRowDraft } from '@/ui/cheque-grid';
+import { DetailItem } from '@/ui/detail-item';
+import { EntityDocuments } from '@/ui/entity-documents';
 import { Dialog } from '@/ui/dialog';
 import {
   Button,
@@ -267,6 +271,8 @@ export function ContractDetailPage() {
         )}
       </section>
 
+      {c?.tenant ? <TenantSection tenant={c.tenant} canEdit={auth.hasRole('editor')} /> : null}
+
       {c?.notes ? (
         <section>
           <SectionTitle>{t('notes')}</SectionTitle>
@@ -372,5 +378,47 @@ export function ContractDetailPage() {
         ) : null}
       </Dialog>
     </Page>
+  );
+}
+
+/** The tenant's details and identity papers, with the way to their page. */
+function TenantSection({ tenant: r, canEdit }: { tenant: Tenant; canEdit: boolean }) {
+  const { t, p } = usePeopleI18n();
+  return (
+    <>
+      <section>
+        <SectionTitle
+          aside={
+            <Link
+              to="/tenants/$tenantId"
+              params={{ tenantId: r.id }}
+              className="text-[15px] font-medium text-primary hover:underline"
+            >
+              {p('tenant_page')}
+            </Link>
+          }
+        >
+          {t('tenant')}
+        </SectionTitle>
+        <Card className="grid gap-x-6 gap-y-4 px-6 py-5 sm:grid-cols-2 lg:grid-cols-3">
+          <DetailItem label={p('people_name')} value={r.name} />
+          <DetailItem label={p('people_mobile')} value={r.phone} ltr />
+          <DetailItem label={p('people_email')} value={r.email} ltr />
+          <DetailItem label={p('people_emiratesId')} value={r.emiratesId} ltr />
+          <DetailItem label={p('people_passportNo')} value={r.passportNo} ltr />
+          <DetailItem label={p('people_nationality')} value={r.nationality} />
+          {r.company ? <DetailItem label={p('people_company')} value={r.company} /> : null}
+        </Card>
+      </section>
+      <section>
+        <SectionTitle>{p('tenant_files')}</SectionTitle>
+        <EntityDocuments
+          entityType="tenant"
+          entityId={r.id}
+          canEdit={canEdit}
+          emptyLabel={p('tenant_files_empty')}
+        />
+      </section>
+    </>
   );
 }
