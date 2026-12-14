@@ -27,6 +27,44 @@ import {
   unitTypeSchema,
 } from './enums.js';
 
+// Identity and bank details (owner and tenant profiles) ---------------------------------------
+
+/** Emirates ID (784-YYYY-NNNNNNN-N) or another national ID: digits and dashes. */
+export const nationalIdSchema = z
+  .string()
+  .trim()
+  .regex(/^[0-9][0-9 -]{4,28}[0-9]$/, { message: 'ID number: digits and dashes only' });
+/** Passport number: letters and digits. */
+export const passportNoSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9]{5,20}$/, { message: 'Passport number: 5 to 20 letters and digits' });
+/** IBAN, stored without spaces and upper case (AE + 21 digits for UAE banks). */
+export const ibanSchema = z
+  .string()
+  .transform((s) => s.replace(/\s+/g, '').toUpperCase())
+  .pipe(z.string().regex(/^[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}$/, { message: 'Invalid IBAN' }));
+/** Bank account number: letters, digits and dashes. */
+export const bankAccountNoSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9-]{4,34}$/, { message: 'Account number: 4 to 34 letters and digits' });
+
+/** Profile details kept for an owner beyond the sign-in phone; all optional. */
+const ownerProfileFields = {
+  emiratesId: nationalIdSchema.nullable(),
+  passportNo: passportNoSchema.nullable(),
+  nationality: shortText.nullable(),
+  /** Another number to reach the owner; the sign-in phone stays `phoneE164`. */
+  altPhone: phoneE164Schema.nullable(),
+  address: longText,
+  bankName: shortText.nullable(),
+  bankAccountName: shortText.nullable(),
+  iban: ibanSchema.nullable(),
+  bankAccountNo: bankAccountNoSchema.nullable(),
+  notes: longText,
+};
+
 // Owners -------------------------------------------------------------------------------------
 
 export const createOwnerSchema = z.object({
@@ -35,11 +73,33 @@ export const createOwnerSchema = z.object({
   phoneE164: ownerPhoneSchema(),
   email: emailSchema.nullable().default(null),
   preferredLang: langSchema.default('ar'),
+  emiratesId: ownerProfileFields.emiratesId.default(null),
+  passportNo: ownerProfileFields.passportNo.default(null),
+  nationality: ownerProfileFields.nationality.default(null),
+  altPhone: ownerProfileFields.altPhone.default(null),
+  address: ownerProfileFields.address.default(''),
+  bankName: ownerProfileFields.bankName.default(null),
+  bankAccountName: ownerProfileFields.bankAccountName.default(null),
+  iban: ownerProfileFields.iban.default(null),
+  bankAccountNo: ownerProfileFields.bankAccountNo.default(null),
+  notes: ownerProfileFields.notes.default(''),
 });
 export type CreateOwnerInput = z.infer<typeof createOwnerSchema>;
 
-/** The phone is the owner's login identity; it changes only through the dedicated admin action. */
-export const updateOwnerSchema = createOwnerSchema.omit({ phoneE164: true }).partial();
+/**
+ * The phone is the owner's login identity; it changes only through the dedicated admin action.
+ * No defaults here: a field the request leaves out is left as it is.
+ */
+export const updateOwnerSchema = z
+  .object({
+    nameAr: shortText,
+    nameEn: shortText,
+    email: emailSchema.nullable(),
+    preferredLang: langSchema,
+    ...ownerProfileFields,
+  })
+  .partial();
+export type UpdateOwnerInput = z.infer<typeof updateOwnerSchema>;
 
 export const changeOwnerPhoneSchema = z.object({
   phoneE164: ownerPhoneSchema(),
@@ -85,16 +145,32 @@ export type SetUnitOwnersInput = z.infer<typeof setUnitOwnersSchema>;
 
 // Tenants ------------------------------------------------------------------------------------
 
-export const createTenantSchema = z.object({
+const tenantFields = {
   name: shortText,
-  phone: phoneE164Schema.nullable().default(null),
-  email: emailSchema.nullable().default(null),
-  company: shortText.nullable().default(null),
-  notes: longText.default(''),
+  phone: phoneE164Schema.nullable(),
+  email: emailSchema.nullable(),
+  company: shortText.nullable(),
+  emiratesId: nationalIdSchema.nullable(),
+  passportNo: passportNoSchema.nullable(),
+  nationality: shortText.nullable(),
+  notes: longText,
+};
+
+export const createTenantSchema = z.object({
+  name: tenantFields.name,
+  phone: tenantFields.phone.default(null),
+  email: tenantFields.email.default(null),
+  company: tenantFields.company.default(null),
+  emiratesId: tenantFields.emiratesId.default(null),
+  passportNo: tenantFields.passportNo.default(null),
+  nationality: tenantFields.nationality.default(null),
+  notes: tenantFields.notes.default(''),
 });
 export type CreateTenantInput = z.infer<typeof createTenantSchema>;
 
-export const updateTenantSchema = createTenantSchema.partial();
+/** No defaults: a field the request leaves out is left as it is. */
+export const updateTenantSchema = z.object(tenantFields).partial();
+export type UpdateTenantInput = z.infer<typeof updateTenantSchema>;
 
 // Contracts and the cheque grid --------------------------------------------------------------
 

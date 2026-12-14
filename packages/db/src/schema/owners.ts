@@ -15,6 +15,19 @@ export const owners = pgTable(
     email: text(),
     preferredLang: lang().notNull().default('ar'),
     status: ownerStatus().notNull().default('invited'),
+    /** Profile details staff keep for the owner (all optional). */
+    emiratesId: text(),
+    passportNo: text(),
+    nationality: text(),
+    /** Another number to reach the owner; never used to sign in. */
+    altPhone: text(),
+    address: text().notNull().default(''),
+    bankName: text(),
+    bankAccountName: text(),
+    /** Stored without spaces, upper case. */
+    iban: text(),
+    bankAccountNo: text(),
+    notes: text().notNull().default(''),
     createdBy: uuid().references(() => staffUsers.id),
     createdAt: createdAt(),
   },

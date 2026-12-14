@@ -45,7 +45,8 @@ export type DisputeStatus = (typeof DISPUTE_STATUSES)[number];
 
 /**
  * `expense` holds invoice images and PDFs, `work_order` the before and after photos, `message`
- * the photos and PDFs sent with an owner message or a staff answer.
+ * the photos and PDFs sent with an owner message or a staff answer, `owner` and `tenant` the
+ * documents kept on their profiles (Emirates ID, passport, agreements, bank letters...).
  */
 export const ATTACHMENT_ENTITY_TYPES = [
   'cheque',
@@ -55,9 +56,27 @@ export const ATTACHMENT_ENTITY_TYPES = [
   'expense',
   'work_order',
   'message',
+  'owner',
+  'tenant',
 ] as const;
 export const attachmentEntityTypeSchema = z.enum(ATTACHMENT_ENTITY_TYPES);
 export type AttachmentEntityType = (typeof ATTACHMENT_ENTITY_TYPES)[number];
+
+/** What a stored file is, so profiles can group them; null on older files and on photos. */
+export const DOCUMENT_KINDS = [
+  'emirates_id',
+  'passport',
+  'visa',
+  'agreement',
+  'title_deed',
+  'tenancy_contract',
+  'cheque_copy',
+  'bank_letter',
+  'trade_license',
+  'other',
+] as const;
+export const documentKindSchema = z.enum(DOCUMENT_KINDS);
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
 export const SUBJECT_TYPES = ['owner', 'staff'] as const;
 export const subjectTypeSchema = z.enum(SUBJECT_TYPES);

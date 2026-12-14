@@ -7,7 +7,12 @@ import {
   chequeStatusChangeSchema,
   createContractSchema,
   createOwnerSchema,
+  createTenantSchema,
+  ibanSchema,
+  nationalIdSchema,
   paginationQuerySchema,
+  updateOwnerSchema,
+  updateTenantSchema,
   phoneE164Schema,
   plainDateSchema,
   setUnitOwnersSchema,
@@ -43,6 +48,54 @@ describe('owner and ownership', () => {
     });
     expect(o.preferredLang).toBe('ar');
     expect(o.email).toBeNull();
+    expect(o.iban).toBeNull();
+    expect(o.emiratesId).toBeNull();
+    expect(o.address).toBe('');
+  });
+
+  it('owner profile: IDs, passport and bank details are checked', () => {
+    const o = createOwnerSchema.parse({
+      nameAr: 'أحمد',
+      nameEn: 'Ahmed',
+      phoneE164: '+971501234567',
+      emiratesId: '784-1985-1234567-1',
+      passportNo: 'N1234567',
+      altPhone: '+971551112233',
+      bankName: 'Emirates NBD',
+      bankAccountName: 'Ahmed Ali',
+      iban: 'ae07 0331 2345 6789 0123 456',
+      bankAccountNo: '1012345678901',
+    });
+    expect(o.iban).toBe('AE070331234567890123456');
+    expect(o.emiratesId).toBe('784-1985-1234567-1');
+    expect(ibanSchema.safeParse('AE07').success).toBe(false);
+    expect(ibanSchema.safeParse('not an iban at all').success).toBe(false);
+    expect(nationalIdSchema.safeParse('784-1985-1234567-1').success).toBe(true);
+    expect(nationalIdSchema.safeParse('ABC-123').success).toBe(false);
+    expect(
+      createOwnerSchema.safeParse({
+        nameAr: 'أ',
+        nameEn: 'A',
+        phoneE164: '+971501234567',
+        passportNo: 'x!',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('a partial owner update leaves the fields it does not name alone', () => {
+    const patch = updateOwnerSchema.parse({ nameEn: 'Ahmed Ali' });
+    expect(patch).toEqual({ nameEn: 'Ahmed Ali' });
+    expect(updateOwnerSchema.parse({ iban: null })).toEqual({ iban: null });
+    expect(updateTenantSchema.parse({ phone: '+971501234567' })).toEqual({
+      phone: '+971501234567',
+    });
+  });
+
+  it('tenant ID details are optional and checked', () => {
+    const t = createTenantSchema.parse({ name: 'Sara' });
+    expect(t.emiratesId).toBeNull();
+    expect(t.passportNo).toBeNull();
+    expect(createTenantSchema.safeParse({ name: 'Sara', emiratesId: 'abc' }).success).toBe(false);
   });
 
   it('shares are bounded (sum is checked by the service)', () => {

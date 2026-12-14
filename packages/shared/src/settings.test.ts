@@ -18,6 +18,10 @@ describe('app settings', () => {
       { key: 'owners_see_invoice_files', value: false },
       { key: 'repair_approval_threshold_fils', value: 750_000 },
       { key: 'repair_approval_silence_days', value: 0 },
+      { key: 'contact_phone', value: '+97142221133' },
+      { key: 'contact_whatsapp', value: '+971501112233' },
+      { key: 'contact_email', value: 'info@example.ae' },
+      { key: 'contact_address', value: 'Business Bay, Dubai' },
       { key: 'unknown', value: 1 },
     ]);
     expect(s).toEqual({
@@ -28,6 +32,10 @@ describe('app settings', () => {
       ownersSeeInvoiceFiles: false,
       repairApprovalThresholdFils: 750_000,
       repairApprovalSilenceDays: 0,
+      contactPhone: '+97142221133',
+      contactWhatsapp: '+971501112233',
+      contactEmail: 'info@example.ae',
+      contactAddress: 'Business Bay, Dubai',
     });
     const bad = parseAppSettings([
       { key: 'week_start', value: 'tuesday' },
@@ -39,18 +47,27 @@ describe('app settings', () => {
       { key: 'repair_approval_threshold_fils', value: -1 },
       { key: 'repair_approval_silence_days', value: 2.5 },
       { key: 'repair_approval_silence_days', value: 61 },
+      { key: 'contact_phone', value: 971 },
+      { key: 'contact_whatsapp', value: null },
+      { key: 'contact_email', value: false },
+      { key: 'contact_address', value: ['x'] },
     ]);
     expect(bad).toEqual(APP_SETTING_DEFAULTS);
     expect(APP_SETTING_DEFAULTS.repairApprovalThresholdFils).toBe(500_000);
     expect(APP_SETTING_DEFAULTS.repairApprovalSilenceDays).toBe(3);
-    expect(Object.values(APP_SETTING_KEYS)).toHaveLength(7);
+    expect(Object.values(APP_SETTING_KEYS)).toHaveLength(11);
+    expect(APP_SETTING_DEFAULTS.contactWhatsapp).toBe('');
   });
-  it('owners get the display settings only', () => {
+  it('owners get the display settings and Vamar contact details only', () => {
     expect(Object.keys(ownerVisibleSettings(APP_SETTING_DEFAULTS))).toEqual([
       'weekStart',
       'hijriDisplay',
       'showBeforeFeeLabel',
       'ownersSeeInvoiceFiles',
+      'contactPhone',
+      'contactWhatsapp',
+      'contactEmail',
+      'contactAddress',
     ]);
   });
 });

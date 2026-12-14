@@ -9,6 +9,7 @@ import {
   DEVICE_PLATFORMS,
   DISPUTE_STATUSES,
   DISPUTE_TYPES,
+  DOCUMENT_KINDS,
   EXPENSE_KINDS,
   EXPENSE_SCOPES,
   EXPENSE_STATUSES,
@@ -38,6 +39,7 @@ export const chequeStatus = pgEnum('cheque_status', CHEQUE_STATUSES);
 export const disputeType = pgEnum('dispute_type', DISPUTE_TYPES);
 export const disputeStatus = pgEnum('dispute_status', DISPUTE_STATUSES);
 export const attachmentEntityType = pgEnum('attachment_entity_type', ATTACHMENT_ENTITY_TYPES);
+export const documentKind = pgEnum('document_kind', DOCUMENT_KINDS);
 export const devicePlatform = pgEnum('device_platform', DEVICE_PLATFORMS);
 export const subjectType = pgEnum('subject_type', SUBJECT_TYPES);
 export const notificationType = pgEnum('notification_type', NOTIFICATION_TYPES);

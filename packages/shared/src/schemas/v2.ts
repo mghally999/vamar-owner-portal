@@ -519,6 +519,11 @@ export const updateSettingsSchema = z.object({
     .min(0)
     .max(MAX_REPAIR_APPROVAL_SILENCE_DAYS)
     .optional(),
+  /** Empty string clears a contact line. */
+  contactPhone: z.union([z.literal(''), phoneE164Schema]).optional(),
+  contactWhatsapp: z.union([z.literal(''), phoneE164Schema]).optional(),
+  contactEmail: z.union([z.literal(''), emailSchema]).optional(),
+  contactAddress: z.string().trim().max(500).optional(),
 });
 export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
 

@@ -11,7 +11,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { createdAt, fils, id, instant, plainDate } from './_common.js';
-import { attachmentEntityType, disputeStatus, disputeType } from './enums.js';
+import { attachmentEntityType, disputeStatus, disputeType, documentKind } from './enums.js';
 import { cheques, contracts } from './contracts.js';
 import { tenants, units } from './properties.js';
 import { staffUsers } from './staff.js';
@@ -97,6 +97,8 @@ export const attachments = pgTable(
     mime: text().notNull(),
     sizeBytes: bigint({ mode: 'number' }).notNull(),
     fileName: text().notNull().default(''),
+    /** What the file is (Emirates ID, passport, agreement...); null when not stated. */
+    docKind: documentKind(),
     uploadedBy: uuid().references(() => staffUsers.id),
     createdAt: createdAt(),
   },

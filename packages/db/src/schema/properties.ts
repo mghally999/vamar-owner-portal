@@ -114,5 +114,8 @@ export const tenants = pgTable('tenants', {
   phone: text(),
   email: text(),
   company: text(),
+  emiratesId: text(),
+  passportNo: text(),
+  nationality: text(),
   notes: text().notNull().default(''),
 });

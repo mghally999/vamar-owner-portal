@@ -18,6 +18,10 @@ export const settings = (s: Partial<Settings> = {}): Settings => ({
   ownersSeeInvoiceFiles: true,
   repairApprovalThresholdFils: 500_000,
   repairApprovalSilenceDays: 3,
+  contactPhone: '',
+  contactWhatsapp: '',
+  contactEmail: '',
+  contactAddress: '',
   ...s,
 });
 

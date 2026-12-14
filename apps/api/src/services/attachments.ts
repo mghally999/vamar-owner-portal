@@ -65,6 +65,8 @@ async function assertEntityExists(db: Dbx, type: AttachmentEntityType, id: strin
     expense: schema.expenses,
     work_order: schema.workOrders,
     message: schema.threadMessages,
+    owner: schema.owners,
+    tenant: schema.tenants,
   }[type];
   const [row] = await db.select({ id: table.id }).from(table).where(eq(table.id, id)).limit(1);
   if (!row) throw notFound(type.charAt(0).toUpperCase() + type.slice(1));

@@ -25,6 +25,12 @@ export interface AppSettings {
   repairApprovalThresholdFils: number;
   /** Days after which an unanswered approval counts as given; 0 turns silent approval off. */
   repairApprovalSilenceDays: number;
+  /** Vamar's contact details shown to owners in the app; empty hides the line. */
+  contactPhone: string;
+  /** WhatsApp number (E.164) owners' contact requests open a chat with; empty hides WhatsApp. */
+  contactWhatsapp: string;
+  contactEmail: string;
+  contactAddress: string;
 }
 
 export const APP_SETTING_DEFAULTS: AppSettings = {
@@ -35,6 +41,10 @@ export const APP_SETTING_DEFAULTS: AppSettings = {
   ownersSeeInvoiceFiles: true,
   repairApprovalThresholdFils: DEFAULT_REPAIR_APPROVAL_THRESHOLD_FILS,
   repairApprovalSilenceDays: DEFAULT_REPAIR_APPROVAL_SILENCE_DAYS,
+  contactPhone: '',
+  contactWhatsapp: '',
+  contactEmail: '',
+  contactAddress: '',
 };
 
 /** Database keys (snake_case) for each setting. */
@@ -46,6 +56,10 @@ export const APP_SETTING_KEYS: Record<keyof AppSettings, string> = {
   ownersSeeInvoiceFiles: 'owners_see_invoice_files',
   repairApprovalThresholdFils: 'repair_approval_threshold_fils',
   repairApprovalSilenceDays: 'repair_approval_silence_days',
+  contactPhone: 'contact_phone',
+  contactWhatsapp: 'contact_whatsapp',
+  contactEmail: 'contact_email',
+  contactAddress: 'contact_address',
 };
 
 /** The subset owners receive with their profile. */
@@ -54,6 +68,10 @@ export const OWNER_VISIBLE_SETTINGS = [
   'hijriDisplay',
   'showBeforeFeeLabel',
   'ownersSeeInvoiceFiles',
+  'contactPhone',
+  'contactWhatsapp',
+  'contactEmail',
+  'contactAddress',
 ] as const satisfies readonly (keyof AppSettings)[];
 export type OwnerVisibleSettings = Pick<AppSettings, (typeof OWNER_VISIBLE_SETTINGS)[number]>;
 
@@ -92,6 +110,18 @@ export function parseAppSettings(rows: readonly { key: string; value: unknown }[
         )
           out.repairApprovalSilenceDays = v;
         break;
+      case 'contact_phone':
+        if (typeof v === 'string') out.contactPhone = v;
+        break;
+      case 'contact_whatsapp':
+        if (typeof v === 'string') out.contactWhatsapp = v;
+        break;
+      case 'contact_email':
+        if (typeof v === 'string') out.contactEmail = v;
+        break;
+      case 'contact_address':
+        if (typeof v === 'string') out.contactAddress = v;
+        break;
       default:
         break;
     }
@@ -105,5 +135,9 @@ export function ownerVisibleSettings(s: AppSettings): OwnerVisibleSettings {
     hijriDisplay: s.hijriDisplay,
     showBeforeFeeLabel: s.showBeforeFeeLabel,
     ownersSeeInvoiceFiles: s.ownersSeeInvoiceFiles,
+    contactPhone: s.contactPhone,
+    contactWhatsapp: s.contactWhatsapp,
+    contactEmail: s.contactEmail,
+    contactAddress: s.contactAddress,
   };
 }
