@@ -189,7 +189,7 @@ const en = {
   // owners
   owners_title: 'Owners',
   owners_new: 'New owner',
-  owners_search: 'Search by name or phone',
+  owners_search: 'Search by name, phone, email or ID number',
   owners_empty: 'No owners yet. Create the first owner to invite them to the app.',
   owners_empty_search: 'No owners match your search.',
   owner_nameAr: 'Name (Arabic)',
@@ -954,7 +954,7 @@ const ar: Record<MessageKey, string> = {
 
   owners_title: 'الملاك',
   owners_new: 'مالك جديد',
-  owners_search: 'ابحث بالاسم أو رقم الهاتف',
+  owners_search: 'ابحث بالاسم أو الهاتف أو البريد أو رقم الهوية',
   owners_empty: 'لا يوجد ملاك بعد. أنشئ أول مالك لدعوته إلى التطبيق.',
   owners_empty_search: 'لا يوجد ملاك مطابقون لبحثك.',
   owner_nameAr: 'الاسم (عربي)',
