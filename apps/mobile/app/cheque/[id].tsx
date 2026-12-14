@@ -187,7 +187,20 @@ export default function ChequeDetailScreen() {
 
       {c ? <ContractCard cheque={c} /> : null}
 
-      {c?.hasImage ? (
+      {c?.hasImage && !imageDrawable(c.imageMime) ? (
+        <View>
+          <SectionTitle>{tr('cheque_image')}</SectionTitle>
+          <Card style={{ paddingHorizontal: 16 }}>
+            <FileRow
+              file={chequeImageFile(c)}
+              details={tr('cheque_image')}
+              testID="cheque-image-file"
+            />
+          </Card>
+        </View>
+      ) : null}
+
+      {c?.hasImage && imageDrawable(c.imageMime) ? (
         <View>
           <SectionTitle>{tr('cheque_image')}</SectionTitle>
           <View style={{ gap: 8 }}>
@@ -204,14 +217,7 @@ export default function ChequeDetailScreen() {
                 contentFit="contain"
               />
             </Pressable>
-            <DownloadButton
-              file={{
-                id: `cheque-${c.id}`,
-                fileName: `cheque-${(c.chequeNo ?? c.id).replace(/[^\w-]+/g, '-')}.jpg`,
-                mime: 'image/jpeg',
-                url: chequeImageUrl(c.id),
-              }}
-            />
+            <DownloadButton file={chequeImageFile(c)} />
           </View>
         </View>
       ) : null}
@@ -270,6 +276,31 @@ export default function ChequeDetailScreen() {
 
 function chequeImageUrl(id: string): string {
   return `${API_BASE}/api/owner/cheques/${id}/image`;
+}
+
+/** Photos the app draws; a PDF (or a type it cannot draw) is offered as a file. Unknown (an older
+ *  image without a file row) is drawn, as before. */
+function imageDrawable(mime: string | null | undefined): boolean {
+  return mime == null || /^image\/(jpeg|png|webp)$/.test(mime);
+}
+
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/heic': 'heic',
+  'application/pdf': 'pdf',
+};
+
+/** The cheque's own image as a file to open or download, named by its real type. */
+function chequeImageFile(c: { id: string; chequeNo: string | null; imageMime?: string | null }) {
+  const mime = c.imageMime ?? 'image/jpeg';
+  return {
+    id: `cheque-${c.id}`,
+    fileName: `cheque-${(c.chequeNo ?? c.id).replace(/[^\w-]+/g, '-')}.${IMAGE_EXTENSIONS[mime] ?? 'jpg'}`,
+    mime,
+    url: chequeImageUrl(c.id),
+  };
 }
 
 /** The lease the cheque pays for: its tenant and its dates (when the API gives them). */

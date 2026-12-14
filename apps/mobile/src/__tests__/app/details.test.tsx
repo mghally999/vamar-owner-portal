@@ -224,6 +224,26 @@ describe('Cheque detail', () => {
     });
   });
 
+  it('offers a cheque whose own file is a PDF as a file to open, named .pdf, not as a photo', async () => {
+    setAccessToken('access-1');
+    mockApi({
+      'GET /api/owner/cheques/chq-1': {
+        body: chequeDetail({ hasImage: true, imageMime: 'application/pdf', files: [] }),
+      },
+    });
+    await renderApp(<ChequeDetailScreen />, { signedIn: false });
+    const row = await screen.findByTestId('cheque-image-file');
+    expect(screen.queryByRole('imagebutton')).toBeNull();
+    await fireEvent.press(within(row).getByRole('button', { name: /^Open / }));
+    await waitFor(() => {
+      expect(fileSystem.downloadAsync).toHaveBeenLastCalledWith(
+        expect.stringContaining('/api/owner/cheques/chq-1/image'),
+        'file:///cache/cheque-chq-1-cheque-000123.pdf',
+        { headers: { authorization: 'Bearer access-1' } },
+      );
+    });
+  });
+
   it('says a cheque that is gone is no longer available, with no retry (404)', async () => {
     mockApi({ 'GET /api/owner/cheques/chq-1': { status: 404, body: {} } });
     await renderApp(<ChequeDetailScreen />, { signedIn: false });

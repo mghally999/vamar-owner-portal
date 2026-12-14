@@ -102,6 +102,9 @@ export interface ChequeDetail extends ChequeItem {
   contractEndDate?: string | null;
   /** Files Vamar stored with the cheque, besides its image (absent from an older API). */
   files?: AttachmentItem[];
+  /** The type of the cheque's own image file: a PDF is offered as a file, not drawn (null when
+   *  not known, absent from an older API). */
+  imageMime?: string | null;
 }
 
 export interface Page<T> {

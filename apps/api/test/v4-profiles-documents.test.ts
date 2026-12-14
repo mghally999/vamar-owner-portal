@@ -621,6 +621,41 @@ describe('owner app: profile, cheque files and documents', () => {
     expect((await w.request(`/api/owner/cheques/${q.id}`, { token: fatima })).status).toBe(404);
   });
 
+  it("the cheque's own photo or PDF is the cheque image, with its type, and not listed again", async () => {
+    const q = await ownedCheque(khalidId);
+    interface Detail {
+      hasImage: boolean;
+      imageMime: string | null;
+      files: FileItem[];
+    }
+    const detail = async () =>
+      (await w.json<Detail>(`/api/owner/cheques/${q.id}`, { token: khalid })).body;
+    const put = async (bytes: typeof PDF, name: string) => {
+      const form = new FormData();
+      form.set('file', new File([bytes], name));
+      const r = await w.request(`/api/staff/cheques/${q.id}/image`, {
+        method: 'POST',
+        body: form,
+        token: editor,
+      });
+      expect(r.status).toBe(201);
+      await w.flush();
+    };
+    await put(PDF, 'cheque.pdf');
+    let d = await detail();
+    expect(d).toMatchObject({ hasImage: true, imageMime: 'application/pdf' });
+    expect(d.files.some((f) => f.fileName === 'cheque.pdf')).toBe(false);
+    const extra = await upload('cheque', q.id, { docKind: 'cheque_copy', name: 'copy.pdf' });
+    await put(PNG, 'cheque.png');
+    d = await detail();
+    expect(d.imageMime).toBe('image/png');
+    // Other tests share this cheque: only this test's files are checked.
+    expect(d.files.map((f) => f.id)).toContain(extra.body.id);
+    expect(d.files.some((f) => f.fileName === 'cheque.png' || f.fileName === 'cheque.pdf')).toBe(
+      false,
+    );
+  });
+
   it('documents: own profile, units, contracts and cheques in scope; nothing else', async () => {
     const q = await ownedCheque(khalidId);
     const away = await strangerCheque(khalidId);
