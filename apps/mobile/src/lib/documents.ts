@@ -51,3 +51,20 @@ export function documentKindKey(kind: DocumentKind | null | undefined): MessageK
 export function documentSourceKey(source: DocumentSource): MessageKey {
   return `documents_source_${source}`;
 }
+
+/**
+ * What a file's line says besides its kind and unit: a cheque's number as it is (kept left to
+ * right), a contract's dates written as dates everywhere else in the app. The API sends contract
+ * dates as "2026-09-11 – 2027-09-10"; shown raw, Arabic broke that run across two lines.
+ */
+export function documentLabel(
+  d: Pick<DocumentItem, 'source' | 'label'>,
+  date: (day: string) => string,
+  ltr: (s: string) => string,
+): string | null {
+  if (!d.label) return null;
+  const period = /^(\d{4}-\d{2}-\d{2}) – (\d{4}-\d{2}-\d{2})$/.exec(d.label);
+  if (d.source === 'contract' && period?.[1] && period[2])
+    return `${date(period[1])} – ${date(period[2])}`;
+  return ltr(d.label);
+}

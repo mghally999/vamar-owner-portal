@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DOCUMENT_KINDS } from '@vamar/shared/schemas/enums';
-import { documentKindKey, documentSourceKey, groupDocuments } from './documents';
+import { documentKindKey, documentLabel, documentSourceKey, groupDocuments } from './documents';
 import { messages } from './messages';
 import type { DocumentItem } from './types';
 
@@ -57,5 +57,16 @@ describe('My documents', () => {
     expect(documentKindKey(null)).toBe('documents_file');
     expect(documentKindKey('future_kind' as never)).toBe('documents_file');
     expect(messages.ar[documentSourceKey('profile')]).toBe('ملفي الشخصي');
+  });
+
+  it('writes the dates of a contract as dates and keeps a cheque number as it is', () => {
+    const date = (d: string) => `<${d}>`;
+    const ltr = (s: string) => `[${s}]`;
+    expect(documentLabel({ source: 'contract', label: '2026-09-11 – 2027-09-10' }, date, ltr)).toBe(
+      '<2026-09-11> – <2027-09-10>',
+    );
+    expect(documentLabel({ source: 'cheque', label: '903419' }, date, ltr)).toBe('[903419]');
+    expect(documentLabel({ source: 'contract', label: 'Lease 12' }, date, ltr)).toBe('[Lease 12]');
+    expect(documentLabel({ source: 'unit', label: null }, date, ltr)).toBeNull();
   });
 });

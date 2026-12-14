@@ -1,6 +1,6 @@
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { ltrIn } from '@/lib/bidi';
-import { documentKindKey, documentSourceKey, groupDocuments } from '@/lib/documents';
+import { documentKindKey, documentLabel, documentSourceKey, groupDocuments } from '@/lib/documents';
 import { dubaiDay } from '@/lib/dubai-day';
 import { useI18n } from '@/lib/i18n';
 import { useDocuments } from '@/lib/queries';
@@ -33,7 +33,7 @@ export default function DocumentsScreen() {
       d.unitNo
         ? `${pick(d.buildingNameAr ?? '', d.buildingNameEn ?? '')} ${ltrIn(lang, d.unitNo)}`.trim()
         : null,
-      d.label ? ltrIn(lang, d.label) : null,
+      documentLabel(d, date, (s) => ltrIn(lang, s)),
       date(dubaiDay(d.createdAt)),
     ]
       .filter((p): p is string => !!p)

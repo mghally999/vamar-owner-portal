@@ -56,7 +56,8 @@ const items: DocumentItem[] = [
     source: 'contract',
     fileName: 'lease 2026.pdf',
     docKind: 'tenancy_contract',
-    label: '1 Jan 2026 – 31 Dec 2026',
+    // As the API sends it: the contract's dates, written out by the app.
+    label: '2026-01-01 – 2026-12-31',
     ...unitFields,
   }),
   doc({ id: 'misc', source: 'profile', fileName: 'note.pdf', docKind: null }),
@@ -149,6 +150,11 @@ describe('My documents', () => {
     expect(screen.getByText('الوحدات')).toBeTruthy();
     expect(
       screen.getByText(`سند الملكية · برج الواحة ${ltr('1204')} · 1 نوفمبر 2026`),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        `عقد الإيجار · برج الواحة ${ltr('1204')} · 1 يناير 2026 – 31 ديسمبر 2026 · 1 نوفمبر 2026`,
+      ),
     ).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /^تنزيل / })).toHaveLength(5);
   });
