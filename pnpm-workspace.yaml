@@ -46,6 +46,16 @@ overrides:
   # GHSA-mrhx-c7xc-m3w5 (zod memory exhaustion): no zod 3 release is fixed, and the Expo CLI asks
   # for zod 3; it runs on zod 4 (checked with expo config and expo export).
   '@expo/cli>zod': '^4.6.6'
+  # GHSA-ghv9-86vm-4v8m (cross-spawn command injection on Windows batch files): fixed in 7.1.0;
+  # reached through the React Native CLI dev middleware, which asks for ^7.0.x.
+  'cross-spawn@>=7.0.0 <7.1.0': '>=7.1.2 <8'
+  # websocket-driver message corruption and DoS: fixed in 0.8.0; reached through firebase's
+  # database package (faye-websocket asks for >=0.5.1), which the apps do not use.
+  'websocket-driver@<0.8.0': '>=0.8.3 <0.9'
+  # GHSA-37g9-w4hg-h9qr (ws memory exhaustion through automatic pong replies): fixed in 7.5.14 and
+  # 8.23.0; reached through the Expo CLI tunnel (^8) and React DevTools (^7), both dev tooling.
+  'ws@>=7.0.0 <7.5.14': '>=7.5.14 <8'
+  'ws@>=8.0.0 <8.23.0': '>=8.23.0 <9'
   # Not overridden, left visible in `pnpm audit` (dev only, not in --prod): GHSA-67mh-4wv8-2f99 in
   # esbuild 0.18 under drizzle-kit > @esbuild-kit/core-utils, which pins ~0.18.20. The advisory is
   # about esbuild's dev server; drizzle-kit only uses esbuild-kit to load its config file.
