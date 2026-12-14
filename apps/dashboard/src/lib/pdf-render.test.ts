@@ -65,7 +65,7 @@ afterEach(() => {
 function fakeLayout(rows: number) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const rect = (top: number, bottom: number) =>
-      ({ top, bottom, height: bottom - top, left: 0, right: 794, width: 794 }) as DOMRect;
+      ({ top, bottom, height: bottom - top, left: 0, right: 700, width: 700 }) as DOMRect;
     if (this.classList.contains('report')) return rect(0, 60 + 30 * (rows + 1));
     if (this.tagName === 'TR') {
       const index = Array.from(this.closest('table')?.querySelectorAll('tr') ?? []).indexOf(
@@ -145,6 +145,23 @@ describe('report PDF drawing', () => {
     // Each page starts where the one before ended, under a whole row.
     expect(Number(windows[1]?.[0])).toBe(Number(windows[0]?.[1]));
     expect((Number(windows[1]?.[0]) - 60) % 30).toBe(0);
+  });
+
+  it('lays a report with a table too wide for the page out wider and draws it smaller', async () => {
+    // At 794 px the table keeps 1,000 px (its columns' minimum); laid out 1,076 px wide (with
+    // both margins) it fits.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const width = this.tagName === 'TABLE' ? 1000 : 700;
+      return { top: 0, bottom: 1, height: 1, left: 0, right: width, width } as DOMRect;
+    });
+    await renderReportPdf(REPORT_CSS, reportBody('T', 'S', sheets(2)), 'ltr');
+    const svg = drawn[0] ?? '';
+    expect(svg).toContain('viewBox="0 0 1076 1"');
+    expect(svg).toContain('width:1076px');
+    // Still drawn across the full page width.
+    expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, MARGIN * SCALE, 794 * SCALE, 1);
   });
 
   it('gives the print view when the browser will not read the canvas back', async () => {

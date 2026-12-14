@@ -6,7 +6,8 @@
  * ./export.ts, so it stays out of the reports page's own chunk.
  *
  * An SVG drawn as a picture cannot load anything, so the app's font goes inside it as data: URLs.
- * Pages end under a whole row or heading, measured on the same HTML laid out in the document.
+ * Pages end under a whole row or heading, measured on the same HTML laid out in the document. A
+ * table too wide for the page is laid out wider and the whole report drawn smaller, never cut.
  */
 import { a4PageHeightPx, jpegPagesToPdf, type PdfPageImage } from '@vamar/shared/pdf';
 
@@ -59,29 +60,50 @@ export function embeddedFonts(): Promise<string> {
   return fontFaces;
 }
 
-/** The report's root element, the same markup for measuring and for drawing. */
-function reportRoot(css: string, body: string, dir: 'rtl' | 'ltr', fonts = ''): string {
+/**
+ * The report's root element, `width` CSS pixels wide with its margins; the same markup for
+ * measuring and for drawing.
+ */
+function reportRoot(
+  css: string,
+  body: string,
+  dir: 'rtl' | 'ltr',
+  width: number,
+  fonts = '',
+): string {
   const lang = dir === 'rtl' ? 'ar' : 'en';
   return (
     `<div xmlns="http://www.w3.org/1999/xhtml" class="report" dir="${dir}" lang="${lang}" ` +
-    `style="width:${String(PAGE_WIDTH)}px;padding:0 ${String(MARGIN)}px"><style>${fonts}${css}</style>${body}</div>`
+    `style="box-sizing:border-box;width:${String(width)}px;padding:0 ${String(MARGIN)}px">` +
+    `<style>${fonts}${css}</style>${body}</div>`
   );
+}
+
+export interface ReportLayout {
+  /** The width it was laid out at, margins included. */
+  width: number;
+  height: number;
+  /** Where a page may end. */
+  breaks: number[];
+  /** The width its content needs: more than `width` when a table does not fit. */
+  contentWidth: number;
 }
 
 /**
  * The report's height and where a page may end (the bottom of each heading, subtitle and table
- * row), in CSS pixels from its top. Laid out off screen in a shadow root, away from the app's
- * styles, with the font the document already has.
+ * row), in CSS pixels from its top, laid out `width` pixels wide. Laid out off screen in a shadow
+ * root, away from the app's styles, with the font the document already has.
  */
 export function measureReport(
   css: string,
   body: string,
   dir: 'rtl' | 'ltr',
-): { height: number; breaks: number[] } {
+  width = PAGE_WIDTH,
+): ReportLayout {
   const host = document.createElement('div');
-  host.style.cssText = `position:fixed;top:0;left:-${String(PAGE_WIDTH * 3)}px;width:${String(PAGE_WIDTH)}px;visibility:hidden;pointer-events:none`;
+  host.style.cssText = `position:fixed;top:0;left:-${String(width * 3)}px;width:${String(width)}px;visibility:hidden;pointer-events:none`;
   const shadow = host.attachShadow({ mode: 'open' });
-  shadow.innerHTML = `<style>:host{all:initial}</style>${reportRoot(css, body, dir)}`;
+  shadow.innerHTML = `<style>:host{all:initial}</style>${reportRoot(css, body, dir, width)}`;
   document.body.appendChild(host);
   try {
     const root = shadow.querySelector('.report');
@@ -90,10 +112,32 @@ export function measureReport(
     const breaks = Array.from(root.querySelectorAll('h1, h2, p, tr'), (el) =>
       Math.ceil(el.getBoundingClientRect().bottom - box.top),
     );
-    return { height: Math.max(1, Math.ceil(box.height)), breaks };
+    // A table keeps its columns' minimum width and spills past the margin (to the left in
+    // Arabic) when the page is too narrow for them.
+    const widest = Math.max(
+      0,
+      ...Array.from(root.querySelectorAll('table'), (el) => el.getBoundingClientRect().width),
+    );
+    return {
+      width,
+      height: Math.max(1, Math.ceil(box.height)),
+      breaks,
+      contentWidth: widest > width - 2 * MARGIN + 0.5 ? Math.ceil(widest) + 2 * MARGIN : width,
+    };
   } finally {
     host.remove();
   }
+}
+
+/**
+ * The layout to draw: at the page's width, or, when a table needs more room, as wide as the
+ * table needs (it is then drawn smaller to fit the page).
+ */
+export function layoutReport(css: string, body: string, dir: 'rtl' | 'ltr'): ReportLayout {
+  const first = measureReport(css, body, dir);
+  if (first.contentWidth <= first.width) return first;
+  const wider = measureReport(css, body, dir, first.contentWidth);
+  return { ...wider, contentWidth: wider.width };
 }
 
 /**
@@ -153,20 +197,26 @@ function jpeg(canvas: HTMLCanvasElement): Promise<Uint8Array> {
   });
 }
 
+/** A page picture's size in pixels: A4 at twice the CSS size of the page width. */
+const PAGE_PX = PAGE_WIDTH * SCALE;
+const PAGE_HEIGHT_PX = a4PageHeightPx(PAGE_PX);
+
 /** One page of the report, as JPEG bytes at A4 proportions. */
 async function drawPage(
   root: string,
-  height: number,
+  layout: ReportLayout,
   [start, end]: [number, number],
 ): Promise<PdfPageImage> {
-  const widthPx = PAGE_WIDTH * SCALE;
-  const heightPx = a4PageHeightPx(widthPx);
+  const widthPx = PAGE_PX;
+  const heightPx = PAGE_HEIGHT_PX;
   const slice = end - start;
-  // The whole report in a window onto this page's part; drawn at twice the size for sharp text.
+  const sliceHeightPx = Math.round((slice * PAGE_PX) / layout.width);
+  // The whole report in a window onto this page's part, drawn at twice the size (or, for a
+  // report laid out wider than the page, as much smaller as it needs) for sharp text.
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(widthPx)}" height="${String(slice * SCALE)}" ` +
-    `viewBox="0 ${String(start)} ${String(PAGE_WIDTH)} ${String(slice)}">` +
-    `<foreignObject x="0" y="0" width="${String(PAGE_WIDTH)}" height="${String(height)}">${root}</foreignObject></svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(widthPx)}" height="${String(sliceHeightPx)}" ` +
+    `viewBox="0 ${String(start)} ${String(layout.width)} ${String(slice)}">` +
+    `<foreignObject x="0" y="0" width="${String(layout.width)}" height="${String(layout.height)}">${root}</foreignObject></svg>`;
   const img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
   const canvas = document.createElement('canvas');
   canvas.width = widthPx;
@@ -175,7 +225,7 @@ async function drawPage(
   if (!ctx) throw new Error('No canvas');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, widthPx, heightPx);
-  ctx.drawImage(img, 0, MARGIN * SCALE, widthPx, slice * SCALE);
+  ctx.drawImage(img, 0, MARGIN * SCALE, widthPx, sliceHeightPx);
   return { jpeg: await jpeg(canvas), widthPx, heightPx };
 }
 
@@ -190,13 +240,14 @@ export async function renderReportPdf(
   if (typeof document.fonts !== 'undefined') {
     await Promise.all(FONTS.map((f) => document.fonts.load(`${String(f.weight)} 13px Almarai`)));
   }
-  const { height, breaks } = measureReport(css, body, dir);
-  const pageHeight = Math.floor(a4PageHeightPx(PAGE_WIDTH * SCALE) / SCALE) - 2 * MARGIN;
-  const root = reportRoot(css, body, dir, fonts);
+  const layout = layoutReport(css, body, dir);
+  // The room on a page between the top and bottom margins, in the layout's pixels.
+  const pageHeight = Math.floor(((PAGE_HEIGHT_PX - 2 * MARGIN * SCALE) * layout.width) / PAGE_PX);
+  const root = reportRoot(css, body, dir, layout.width, fonts);
   const pages: PdfPageImage[] = [];
   // One page at a time: a long report never holds more than one page's canvas.
-  for (const slice of pageSlices(height, breaks, pageHeight)) {
-    pages.push(await drawPage(root, height, slice));
+  for (const slice of pageSlices(layout.height, layout.breaks, pageHeight)) {
+    pages.push(await drawPage(root, layout, slice));
   }
   return jpegPagesToPdf(pages);
 }
