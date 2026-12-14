@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LangProvider } from '@/lib/i18n';
-import { apiError, mockApi, stubNewTab } from '@/test/api';
+import { apiError, mockApi, stubNewTab, type ApiCall } from '@/test/api';
 import { attachment } from '@/test/fixtures-v2';
 import { testQueryClient } from '@/test/render';
 import { FileList } from './file-list';
@@ -163,5 +163,205 @@ describe('FileList', () => {
     // The list stays as it was, with the reason under it (the API's words on an English page).
     expect(screen.getByRole('button', { name: 'after.jpg' })).toBeTruthy();
     expect(await screen.findByText('Attachment not found')).toBeTruthy();
+  });
+
+  it('takes PDF and images, several at once, and keeps each file kind-free without a picker', async () => {
+    const api = mockApi({ 'POST /api/staff/attachments': attachment({ id: 'att-9' }) });
+    const user = renderList();
+    const input = screen.getByLabelText<HTMLInputElement>('Upload photo');
+    expect(input.multiple).toBe(true);
+    expect(input.accept).toBe(
+      'application/pdf,image/png,image/jpeg,image/webp,image/heic,.pdf,.png,.jpg,.jpeg,.webp,.heic',
+    );
+    // No document kinds on this list: no picker, and none sent.
+    expect(screen.queryByRole('combobox', { name: 'Document type' })).toBeNull();
+    await user.upload(input, [pdf(), new File(['x'], 'after.heic', { type: 'image/heic' })]);
+    await vi.waitFor(() => {
+      expect(api.to('POST', '/api/staff/attachments')).toHaveLength(2);
+    });
+    const forms = api.to('POST', '/api/staff/attachments').map((c) => c.body as FormData);
+    expect(forms.map((f) => (f.get('file') as File).name)).toEqual(['before.pdf', 'after.heic']);
+    expect(forms.every((f) => f.get('docKind') === null)).toBe(true);
+  });
+});
+
+describe('FileList with document kinds', () => {
+  const owned = (extra: Partial<Parameters<typeof FileList>[0]> = {}) =>
+    renderList({
+      entityType: 'owner',
+      entityId: 'own-1',
+      kinds: true,
+      uploadLabel: 'Upload files',
+      emptyLabel: 'No documents yet.',
+      ...extra,
+    });
+
+  it('uploads several files with the chosen kind, one request each, and says which failed', async () => {
+    let n = 0;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    const api = mockApi({
+      'POST /api/staff/attachments': async (c: ApiCall) => {
+        n += 1;
+        if (n === 1) await gate;
+        const file = (c.body as FormData).get('file') as File;
+        return file.name === 'bad.pdf'
+          ? apiError(422, 'validation', 'Only images and PDF files')
+          : attachment({ id: `att-${String(n)}`, fileName: file.name });
+      },
+    });
+    const user = owned();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Document type' }), 'passport');
+    const files = ['p1.pdf', 'bad.pdf', 'p3.jpg'].map(
+      (name) =>
+        new File(['x'], name, { type: name.endsWith('.jpg') ? 'image/jpeg' : 'application/pdf' }),
+    );
+    await user.upload(screen.getByLabelText('Upload files'), files);
+    // While the first is on its way, the others wait their turn and the count shows.
+    expect(await screen.findByText('Uploading 0 of 3…')).toBeTruthy();
+    expect(screen.getByText('Uploading…')).toBeTruthy();
+    expect(screen.getAllByText('Waiting')).toHaveLength(2);
+    release();
+    await vi.waitFor(() => {
+      expect(api.to('POST', '/api/staff/attachments')).toHaveLength(3);
+    });
+    for (const call of api.to('POST', '/api/staff/attachments')) {
+      const form = call.body as FormData;
+      expect(form.get('entityType')).toBe('owner');
+      expect(form.get('entityId')).toBe('own-1');
+      expect(form.get('docKind')).toBe('passport');
+    }
+    // Only the refused file stays listed, with the reason.
+    expect(await screen.findByText('Only images and PDF files')).toBeTruthy();
+    expect(screen.getByText('bad.pdf')).toBeTruthy();
+    expect(screen.queryByText('p1.pdf')).toBeNull();
+    expect(screen.queryByText(/Uploading/)).toBeNull();
+  });
+
+  it('shows each kind, changes it and clears it', async () => {
+    const api = mockApi({
+      'PATCH /api/staff/attachments/:id': (c: ApiCall) =>
+        attachment({ id: 'att-1', ...(c.body as object) }),
+    });
+    const user = owned({
+      files: [
+        attachment({
+          id: 'att-1',
+          fileName: 'eid.pdf',
+          mime: 'application/pdf',
+          docKind: 'emirates_id',
+        }),
+        attachment({ id: 'att-2', fileName: 'deed.jpg', docKind: null }),
+      ],
+    });
+    const eid = screen.getByRole('combobox', { name: 'Document type of eid.pdf' });
+    expect(eid).toHaveProperty('value', 'emirates_id');
+    expect(screen.getByRole('combobox', { name: 'Document type of deed.jpg' })).toHaveProperty(
+      'value',
+      '',
+    );
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Document type of deed.jpg' }),
+      'title_deed',
+    );
+    await vi.waitFor(() => {
+      expect(api.last('PATCH', '/api/staff/attachments/att-2').body).toEqual({
+        docKind: 'title_deed',
+      });
+    });
+    await user.selectOptions(eid, '');
+    await vi.waitFor(() => {
+      expect(api.last('PATCH', '/api/staff/attachments/att-1').body).toEqual({ docKind: null });
+    });
+  });
+
+  it('shows the kind as a label to viewers, in Arabic too, and says why a change failed', async () => {
+    mockApi({});
+    owned({
+      canEdit: false,
+      files: [attachment({ id: 'att-1', fileName: 'eid.pdf', docKind: 'emirates_id' })],
+    });
+    expect(screen.getByText('Emirates ID')).toBeTruthy();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    cleanup();
+    localStorage.setItem('vamar.lang', 'ar');
+    render(
+      <LangProvider>
+        <QueryClientProvider client={testQueryClient()}>
+          <FileList
+            entityType="tenant"
+            entityId="ten-1"
+            files={[attachment({ id: 'att-1', fileName: 'p.pdf', docKind: 'passport' })]}
+            canEdit={false}
+            kinds
+            uploadLabel="رفع"
+            emptyLabel="لا شيء"
+          />
+        </QueryClientProvider>
+      </LangProvider>,
+    );
+    expect(screen.getByText('جواز السفر')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'تنزيل p.pdf' })).toBeTruthy();
+
+    cleanup();
+    mockApi({ 'PATCH /api/staff/attachments/:id': apiError(404, 'not_found', 'Attachment') });
+    const user = owned({ files: [attachment({ id: 'att-1', fileName: 'eid.pdf' })] });
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Document type of eid.pdf' }),
+      'visa',
+    );
+    expect(
+      await screen.findByText(
+        'The document type could not be changed. This record no longer exists. Refresh the page.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('downloads a file with the sign-in token under its own name, without a new tab', async () => {
+    const api = mockApi({
+      'GET /api/staff/attachments/:id': () =>
+        new Response(new Blob(['%PDF'], { type: 'application/octet-stream' })),
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:eid');
+    URL.revokeObjectURL = vi.fn();
+    const open = vi.spyOn(window, 'open');
+    let saved: { href: string; download: string } | null = null;
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved = { href: this.href, download: this.download };
+    });
+    const { setAccessToken } = await import('@/lib/api');
+    setAccessToken('access-9');
+    const user = owned({
+      canEdit: false,
+      files: [attachment({ id: 'att-1', fileName: 'Emirates ID.pdf', mime: 'application/pdf' })],
+    });
+    const row = screen.getByRole('button', { name: 'Emirates ID.pdf' }).closest('li');
+    if (!row) throw new Error('no row');
+    await user.click(within(row).getByRole('button', { name: 'Download Emirates ID.pdf' }));
+    await vi.waitFor(() => {
+      expect(saved).toEqual({ href: 'blob:eid', download: 'Emirates ID.pdf' });
+    });
+    expect(open).not.toHaveBeenCalled();
+    expect(api.last('GET', '/api/staff/attachments/att-1').headers.get('authorization')).toBe(
+      'Bearer access-9',
+    );
+    const file = vi.mocked(URL.createObjectURL).mock.calls[0]?.[0] as File;
+    expect(file.type).toBe('application/pdf');
+    setAccessToken(null);
+  });
+
+  it('says why a download failed', async () => {
+    mockApi({ 'GET /api/staff/attachments/:id': apiError(404, 'not_found', 'Attachment') });
+    const user = owned({ files: [attachment({ id: 'att-1', fileName: 'eid.pdf' })] });
+    await user.click(screen.getByRole('button', { name: 'Download eid.pdf' }));
+    expect(
+      await screen.findByText(
+        'The file could not be downloaded. This record no longer exists. Refresh the page.',
+      ),
+    ).toBeTruthy();
   });
 });
