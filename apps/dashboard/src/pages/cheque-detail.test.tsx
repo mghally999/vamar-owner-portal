@@ -13,12 +13,16 @@ vi.mock('@/lib/firebase', () => ({
 
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:cheque-image');
+  URL.revokeObjectURL = vi.fn();
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
 
 const STATUS_OK = { cheque: { status: 'deposited', contractId: 'con-1' }, replacement: null };
 
@@ -94,35 +98,126 @@ describe('ChequeDetailPage', () => {
     expect(screen.queryByText(/Bank date|Admin correction|2026-11-10/)).toBeNull();
   });
 
-  it('loads the stored image on request with the access token', async () => {
-    const { api, user } = await renderApp('/cheques/chq-1', {
-      routes: routesFor(chequeDetail({ hasImage: true }), {
+  it('shows the lease contract the cheque belongs to', async () => {
+    await renderApp('/cheques/chq-1', {
+      routes: routesFor(
+        chequeDetail({
+          tenantName: 'Bright Trading LLC',
+          contractStartDate: '2026-03-15',
+          contractEndDate: '2027-03-14',
+        }),
+      ),
+    });
+    const card = (await screen.findByRole('heading', { name: 'Lease contract' })).parentElement
+      ?.nextElementSibling as HTMLElement;
+    expect(within(card).getByText('Bright Trading LLC')).toBeTruthy();
+    expect(within(card).getByText('Start date')).toBeTruthy();
+    expect(within(card).getByText('15 Mar 2026')).toBeTruthy();
+    expect(within(card).getByText('End date')).toBeTruthy();
+    expect(within(card).getByText('14 Mar 2027')).toBeTruthy();
+    expect(within(card).getByText('Active')).toBeTruthy();
+    expect(within(card).getByRole('link', { name: 'Open the contract' }).getAttribute('href')).toBe(
+      '/contracts/con-1',
+    );
+  });
+
+  it('shows the lease dates in Arabic, each kept whole', async () => {
+    await renderApp('/cheques/chq-1', { lang: 'ar', routes: routesFor(chequeDetail()) });
+    expect(await screen.findByRole('heading', { name: 'عقد الإيجار' })).toBeTruthy();
+    expect(screen.getByText('1 يناير 2026').closest('bdi')).toBeTruthy();
+    expect(screen.getByText('31 ديسمبر 2026').closest('bdi')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'فتح العقد' })).toBeTruthy();
+  });
+
+  it('shows a stored photo at once, fetched with the access token, with open and download', async () => {
+    const { api } = await renderApp('/cheques/chq-1', {
+      routes: routesFor(chequeDetail({ hasImage: true, imageKey: 'cheque/chq-1/a.png' }), {
         'GET /api/staff/cheques/chq-1/image': () =>
-          new Response(new Blob(['jpeg-bytes'], { type: 'image/jpeg' })),
+          new Response(PNG, { headers: { 'content-type': 'image/png' } }),
       }),
     });
-    await user.click(await screen.findByRole('button', { name: 'Cheque image' }));
     const img = await screen.findByRole('img', { name: 'Cheque image' });
     expect(img.getAttribute('src')).toBe('blob:cheque-image');
     expect(api.last('GET', '/api/staff/cheques/chq-1/image').headers.get('authorization')).toBe(
       'Bearer access-1',
     );
+    expect(screen.getByRole('link', { name: 'Open' }).getAttribute('href')).toBe(
+      'blob:cheque-image',
+    );
+    const download = screen.getByRole('link', { name: 'Download' });
+    expect(download.getAttribute('href')).toBe('blob:cheque-image');
+    expect(download.getAttribute('download')).toBe('cheque-000101.png');
+    expect(screen.queryByText('PDF file')).toBeNull();
   });
 
-  it('uploads an image and confirms it', async () => {
-    const { api, user, container } = await renderApp('/cheques/chq-1', {
+  it('offers a stored PDF to open and download instead of a picture', async () => {
+    // A PDF sent without its type is still known by its first bytes.
+    await renderApp('/cheques/chq-1', {
+      routes: routesFor(chequeDetail({ hasImage: true, imageKey: 'cheque/chq-1/a.pdf' }), {
+        'GET /api/staff/cheques/chq-1/image': () =>
+          new Response('%PDF-1.4 scan', {
+            headers: { 'content-type': 'application/octet-stream' },
+          }),
+      }),
+    });
+    expect(await screen.findByText('PDF file')).toBeTruthy();
+    expect(screen.queryByRole('img', { name: 'Cheque image' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open PDF' }).getAttribute('target')).toBe('_blank');
+    const download = screen.getByRole('link', { name: 'Download' });
+    expect(download.getAttribute('download')).toBe('cheque-000101.pdf');
+    expect(screen.getByText('cheque-000101.pdf')).toBeTruthy();
+  });
+
+  it('renews the session once when the token has expired, and offers a retry when the file fails', async () => {
+    let calls = 0;
+    const { api, user } = await renderApp('/cheques/chq-1', {
+      routes: routesFor(chequeDetail({ hasImage: true }), {
+        'GET /api/staff/cheques/chq-1/image': () => {
+          calls += 1;
+          if (calls === 1) return new Response('{}', { status: 401 });
+          if (calls === 2) return new Response('{}', { status: 500 });
+          return new Response(JPEG, { headers: { 'content-type': 'image/jpeg' } });
+        },
+      }),
+    });
+    expect(await screen.findByText('The file could not be loaded.')).toBeTruthy();
+    expect(api.to('GET', '/api/staff/cheques/chq-1/image')).toHaveLength(2);
+    expect(api.to('POST', '/api/auth/staff/refresh').length).toBeGreaterThanOrEqual(2);
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('img', { name: 'Cheque image' })).toBeTruthy();
+  });
+
+  it('uploads a photo or PDF and confirms it', async () => {
+    const { api, user } = await renderApp('/cheques/chq-1', {
       role: 'editor',
       routes: routesFor(chequeDetail(), { 'POST /api/staff/cheques/chq-1/image': { ok: true } }),
     });
-    await screen.findByRole('button', { name: 'Upload image' });
-    const input = container.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]');
-    if (!input) throw new Error('no file input');
-    const file = new File(['scan'], 'cheque-000101.jpg', { type: 'image/jpeg' });
+    await screen.findByRole('button', { name: 'Upload photo or PDF' });
+    expect(screen.getByText('JPEG, PNG or PDF, up to 10 MB.')).toBeTruthy();
+    const input = screen.getByLabelText<HTMLInputElement>('Upload photo or PDF', {
+      selector: 'input',
+    });
+    // PDFs and PNG/JPEG photos can be chosen.
+    expect(input.accept.split(',')).toEqual(
+      expect.arrayContaining(['image/jpeg', 'image/png', 'application/pdf']),
+    );
+    const file = new File(['%PDF-1.4'], 'cheque-000101.pdf', { type: 'application/pdf' });
     await user.upload(input, file);
-    expect((await screen.findByRole('status')).textContent).toBe('Upload image');
+    expect((await screen.findByRole('status')).textContent).toBe('File uploaded.');
     const body = api.last('POST', '/api/staff/cheques/chq-1/image').body;
     expect(body).toBeInstanceOf(FormData);
-    expect(((body as FormData).get('file') as File).name).toBe('cheque-000101.jpg');
+    expect(((body as FormData).get('file') as File).name).toBe('cheque-000101.pdf');
+  });
+
+  it('offers to replace a stored file', async () => {
+    await renderApp('/cheques/chq-1', {
+      role: 'editor',
+      routes: routesFor(chequeDetail({ hasImage: true }), {
+        'GET /api/staff/cheques/chq-1/image': () =>
+          new Response(JPEG, { headers: { 'content-type': 'image/jpeg' } }),
+      }),
+    });
+    expect(await screen.findByRole('button', { name: 'Replace file' })).toBeTruthy();
   });
 
   it('requires a bounce reason before bouncing a deposited cheque', async () => {
@@ -238,7 +333,7 @@ describe('ChequeDetailPage', () => {
     });
     expect(await screen.findByRole('heading', { name: 'Cheque no. 000101' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Change status' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Upload image' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Upload photo or PDF' })).toBeNull();
     cleanup();
     await renderApp('/cheques/chq-1', {
       routes: { 'GET /api/staff/cheques/chq-1': apiError(500, 'internal') },
