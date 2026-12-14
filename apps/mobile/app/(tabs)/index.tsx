@@ -499,6 +499,29 @@ export default function HomeScreen() {
           ) : null}
         </>
       )}
+
+      {/* The owner's files and the way to reach Vamar, even when the figures do not load. */}
+      <Row style={{ gap: 12, alignItems: 'stretch' }}>
+        {(
+          [
+            ['/documents', 'documents_title'],
+            ['/contact', 'contact_title'],
+          ] as const
+        ).map(([href, label]) => (
+          <Link key={href} href={href} asChild>
+            <Pressable accessibilityRole="button" style={{ flex: 1 }}>
+              <Card
+                style={{ padding: 14, minHeight: 72, justifyContent: 'space-between', flex: 1 }}
+              >
+                <Text variant="secondary" weight="medium">
+                  {tr(label)}
+                </Text>
+                <Icon name="chevronRow" color={t.colors.ink} flip={!isRTL} />
+              </Card>
+            </Pressable>
+          </Link>
+        ))}
+      </Row>
     </ScrollView>
   );
 }

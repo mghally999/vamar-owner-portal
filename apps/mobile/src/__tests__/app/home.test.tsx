@@ -133,6 +133,21 @@ describe('Home', () => {
     expect(router.push).toHaveBeenLastCalledWith('/(tabs)/properties');
   });
 
+  it("opens the owner's documents and the way to contact Vamar, in both languages", async () => {
+    await renderApp(<HomeScreen />);
+    await fireEvent.press(await screen.findByText('My documents'));
+    expect(router.push).toHaveBeenLastCalledWith('/documents');
+    await fireEvent.press(screen.getByText('Contact Vamar'));
+    expect(router.push).toHaveBeenLastCalledWith('/contact');
+  });
+
+  it('offers the documents and contact even when the figures cannot load', async () => {
+    mockApi({ 'GET /api/owner/summary': { status: 500, body: {} } });
+    await renderApp(<HomeScreen />, { lang: 'ar' });
+    expect(await screen.findByText('مستنداتي')).toBeTruthy();
+    expect(screen.getByText('تواصل مع فامار')).toBeTruthy();
+  });
+
   it('switches period with the chips and the More sheet; the year is one tap away', async () => {
     await renderApp(<HomeScreen />);
     await screen.findByText('75,000');
