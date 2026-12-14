@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
-import { WEEK_STARTS, filsToInputText, parseAmountInput, type WeekStart } from '@vamar/shared';
+import {
+  WEEK_STARTS,
+  filsToInputText,
+  parseAmountInput,
+  updateSettingsSchema,
+  type WeekStart,
+} from '@vamar/shared';
 import { useAuth } from '@/lib/auth';
+import { issueMessageKey, type FieldKind } from '@/lib/form-errors';
+import { usePeopleI18n, type PeopleMessageKey } from '@/lib/people-messages';
 import {
   Button,
   Card,
@@ -11,6 +19,7 @@ import {
   PageHeader,
   Select,
   Skeleton,
+  Textarea,
   Toast,
 } from '@/ui/primitives';
 import { Page } from '@/ui/shell';
@@ -18,9 +27,32 @@ import { useApprovalText } from './approvals-messages';
 import { useV2 } from './messages';
 import { useSettings, useUpdateSettings } from './queries';
 
+/** Vamar's contact lines in the owner app: settings key, label, what it holds. */
+const CONTACT_FIELDS = [
+  ['contactPhone', 'contact_phone', 'phone'],
+  ['contactWhatsapp', 'contact_whatsapp', 'phone'],
+  ['contactEmail', 'contact_email', 'email'],
+  ['contactAddress', 'contact_address', 'text'],
+] as const satisfies readonly (readonly [string, PeopleMessageKey, FieldKind])[];
+type ContactKey = (typeof CONTACT_FIELDS)[number][0];
+type Contact = Record<ContactKey, string>;
+const NO_CONTACT: Contact = {
+  contactPhone: '',
+  contactWhatsapp: '',
+  contactEmail: '',
+  contactAddress: '',
+};
+
+/** The value as it is saved: phone numbers without the spaces people type in them. */
+function contactValue(key: ContactKey, text: string): string {
+  const v = text.trim();
+  return key === 'contactPhone' || key === 'contactWhatsapp' ? v.replace(/[\s-]/g, '') : v;
+}
+
 /**
  * Admin settings: week start, Hijri display, the fee label, the large-expense alert, invoice files,
- * and owner approval of large repairs (threshold and days before silence counts as approval).
+ * owner approval of large repairs (threshold and days before silence counts as approval), and
+ * Vamar's contact details shown in the owner app.
  */
 export function SettingsPage() {
   const { t, lib } = useV2();
@@ -36,6 +68,8 @@ export function SettingsPage() {
   const [threshold, setThreshold] = useState('5000');
   const [approvalThreshold, setApprovalThreshold] = useState('5000');
   const [silenceDays, setSilenceDays] = useState('3');
+  const [contact, setContact] = useState<Contact>(NO_CONTACT);
+  const people = usePeopleI18n();
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,6 +81,12 @@ export function SettingsPage() {
     setThreshold(filsToInputText(q.data.largeExpenseAlertFils));
     setApprovalThreshold(filsToInputText(q.data.repairApprovalThresholdFils));
     setSilenceDays(String(q.data.repairApprovalSilenceDays));
+    setContact({
+      contactPhone: q.data.contactPhone,
+      contactWhatsapp: q.data.contactWhatsapp,
+      contactEmail: q.data.contactEmail,
+      contactAddress: q.data.contactAddress,
+    });
   }, [q.data]);
 
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
@@ -59,7 +99,20 @@ export function SettingsPage() {
   // Whole days, 0 to 60: the range the API accepts.
   const days = /^\d{1,2}$/.test(silenceDays.trim()) ? Number(silenceDays.trim()) : NaN;
   const daysValid = Number.isInteger(days) && days >= 0 && days <= 60;
-  const allValid = valid && approvalValid && daysValid;
+  // Each contact line is checked with the API's own rule; empty clears it.
+  const contactErrors = Object.fromEntries(
+    CONTACT_FIELDS.map(([key, , kind]) => {
+      const value = contactValue(key, contact[key]);
+      const r = updateSettingsSchema.shape[key].safeParse(value);
+      const issue = r.success ? undefined : r.error.issues[0];
+      return [key, issue ? people.t(issueMessageKey({ ...issue, input: value }, kind)) : undefined];
+    }),
+  ) as Record<ContactKey, string | undefined>;
+  const contactValid = CONTACT_FIELDS.every(([key]) => contactErrors[key] === undefined);
+  const contactChanged = CONTACT_FIELDS.filter(
+    ([key]) => !!q.data && contactValue(key, contact[key]) !== q.data[key],
+  ).map(([key]) => key);
+  const allValid = valid && approvalValid && daysValid && contactValid;
   const dirty =
     !!q.data &&
     (weekStart !== q.data.weekStart ||
@@ -68,7 +121,8 @@ export function SettingsPage() {
       files !== q.data.ownersSeeInvoiceFiles ||
       thresholdFils !== q.data.largeExpenseAlertFils ||
       approvalFils !== q.data.repairApprovalThresholdFils ||
-      days !== q.data.repairApprovalSilenceDays);
+      days !== q.data.repairApprovalSilenceDays ||
+      contactChanged.length > 0);
 
   async function submit() {
     setNotice(null);
@@ -80,6 +134,8 @@ export function SettingsPage() {
       largeExpenseAlertFils: thresholdFils ?? 0,
       repairApprovalThresholdFils: approvalFils ?? 0,
       repairApprovalSilenceDays: days,
+      // Only the contact lines that changed are sent.
+      ...Object.fromEntries(contactChanged.map((key) => [key, contactValue(key, contact[key])])),
     });
     setNotice(t('settings_saved'));
   }
@@ -186,6 +242,53 @@ export function SettingsPage() {
               className="w-56"
             />
           </Field>
+          <fieldset className="flex flex-col gap-4 border-t border-line pt-5">
+            <legend className="float-start mb-1 w-full text-[15px] font-semibold">
+              {people.p('contact_title')}
+            </legend>
+            <p className="text-[13px] text-ink-soft">{people.p('contact_hint')}</p>
+            {CONTACT_FIELDS.map(([key, label, kind]) => {
+              const error = contactErrors[key];
+              const set = (v: string) => {
+                setContact((prev) => ({ ...prev, [key]: v }));
+              };
+              return (
+                <Field
+                  key={key}
+                  label={people.p(label)}
+                  hint={kind === 'phone' ? people.p('contact_phone_hint') : undefined}
+                  error={error}
+                >
+                  {key === 'contactAddress' ? (
+                    <Textarea
+                      value={contact[key]}
+                      onChange={(e) => {
+                        set(e.target.value);
+                      }}
+                      rows={2}
+                      dir="auto"
+                      disabled={!canEdit}
+                      invalid={!!error}
+                    />
+                  ) : (
+                    <Input
+                      value={contact[key]}
+                      onChange={(e) => {
+                        set(e.target.value);
+                      }}
+                      type={kind === 'email' ? 'email' : 'text'}
+                      inputMode={kind === 'phone' ? 'tel' : undefined}
+                      dir="ltr"
+                      numeric={kind === 'phone'}
+                      disabled={!canEdit}
+                      invalid={!!error}
+                      className="max-w-sm"
+                    />
+                  )}
+                </Field>
+              );
+            })}
+          </fieldset>
           {save.isError ? <p className="text-[13px] text-danger">{t('error_generic')}</p> : null}
           {canEdit ? (
             <div>

@@ -20,8 +20,8 @@ const en = {
   theme: 'Theme',
   theme_default: 'Default',
   theme_white: 'White',
-  role_admin: 'Admin',
-  role_editor: 'Editor',
+  role_admin: 'Super admin',
+  role_editor: 'Data entry',
   role_viewer: 'Viewer',
 
   // auth
@@ -189,7 +189,7 @@ const en = {
   // owners
   owners_title: 'Owners',
   owners_new: 'New owner',
-  owners_search: 'Search by name or phone',
+  owners_search: 'Search by name, phone, email or ID number',
   owners_empty: 'No owners yet. Create the first owner to invite them to the app.',
   owners_empty_search: 'No owners match your search.',
   owner_nameAr: 'Name (Arabic)',
@@ -768,6 +768,8 @@ const en = {
   report_pct: '{pct}%',
   report_print_hint: 'Opens a print view; choose "Save as PDF" in the print dialog.',
   import_target_expenses: 'Expenses',
+  // v4 people
+  nav_tenants: 'Tenants',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -790,8 +792,8 @@ const ar: Record<MessageKey, string> = {
   theme: 'المظهر',
   theme_default: 'الافتراضي',
   theme_white: 'أبيض',
-  role_admin: 'مدير',
-  role_editor: 'محرر',
+  role_admin: 'المشرف العام',
+  role_editor: 'مدخل بيانات',
   role_viewer: 'مشاهد',
 
   login_title: 'دخول الموظفين',
@@ -952,7 +954,7 @@ const ar: Record<MessageKey, string> = {
 
   owners_title: 'الملاك',
   owners_new: 'مالك جديد',
-  owners_search: 'ابحث بالاسم أو رقم الهاتف',
+  owners_search: 'ابحث بالاسم أو الهاتف أو البريد أو رقم الهوية',
   owners_empty: 'لا يوجد ملاك بعد. أنشئ أول مالك لدعوته إلى التطبيق.',
   owners_empty_search: 'لا يوجد ملاك مطابقون لبحثك.',
   owner_nameAr: 'الاسم (عربي)',
@@ -1512,6 +1514,8 @@ const ar: Record<MessageKey, string> = {
   report_pct: '{pct}٪',
   report_print_hint: 'يفتح عرض الطباعة؛ اختر "حفظ بصيغة PDF" من نافذة الطباعة.',
   import_target_expenses: 'المصروفات',
+  // v4 people
+  nav_tenants: 'المستأجرون',
 };
 
 export const messages: Record<'ar' | 'en', Record<MessageKey, string>> = { ar, en };

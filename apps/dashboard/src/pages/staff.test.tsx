@@ -240,7 +240,14 @@ describe('StaffPage', () => {
     expect(invite).toHaveProperty('disabled', true);
     await user.type(within(dialog).getByLabelText(/^Name/), ' Huda Karim ');
     await user.type(within(dialog).getByLabelText(/^Email/), 'huda@vamar.ae ');
-    await user.selectOptions(within(dialog).getByLabelText(/^Role/), 'admin');
+    const role = within(dialog).getByLabelText(/^Role/);
+    // The roles by the names the client uses.
+    expect(
+      within(role)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Super admin', 'Data entry']);
+    await user.selectOptions(role, 'admin');
     await user.click(invite);
     expect(
       await screen.findByText(
@@ -257,8 +264,8 @@ describe('StaffPage', () => {
   it('shows Arabic role names, the empty list and the error state', async () => {
     await renderApp('/staff', { lang: 'ar', routes: routes() });
     await screen.findByText('omar@vamar.ae');
-    expect(within(rowOf('Omar Saeed')).getByRole('option', { name: 'إدخال بيانات' })).toBeTruthy();
-    expect(within(rowOf('Omar Saeed')).getByRole('option', { name: 'مدير' })).toBeTruthy();
+    expect(within(rowOf('Omar Saeed')).getByRole('option', { name: 'مدخل بيانات' })).toBeTruthy();
+    expect(within(rowOf('Omar Saeed')).getByRole('option', { name: 'المشرف العام' })).toBeTruthy();
     cleanup();
     await renderApp('/staff', {
       routes: routes({ 'GET /api/staff/staff': { items: [STAFF[3]] } }),
@@ -271,9 +278,12 @@ describe('StaffPage', () => {
 });
 
 describe('roleLabel', () => {
-  it('names the two client roles and passes any other role through', () => {
-    expect(roleLabel('admin', 'en')).toBe('Admin');
-    expect(roleLabel('editor', 'ar')).toBe('إدخال بيانات');
-    expect(roleLabel('viewer', 'en')).toBe('viewer');
+  it('names the roles as the client does, in both languages', () => {
+    expect(roleLabel('admin', 'en')).toBe('Super admin');
+    expect(roleLabel('admin', 'ar')).toBe('المشرف العام');
+    expect(roleLabel('editor', 'en')).toBe('Data entry');
+    expect(roleLabel('editor', 'ar')).toBe('مدخل بيانات');
+    expect(roleLabel('viewer', 'en')).toBe('Viewer');
+    expect(roleLabel('viewer', 'ar')).toBe('مشاهد');
   });
 });

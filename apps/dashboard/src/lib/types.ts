@@ -4,6 +4,7 @@ import type {
   ContractStatus,
   DisputeStatus,
   DisputeType,
+  DocumentKind,
   Lang,
   OwnerStatus,
   StaffRole,
@@ -27,7 +28,24 @@ export interface OwnerRow {
   unitCount: number;
 }
 
-export interface OwnerDetail extends Omit<OwnerRow, 'unitCount'> {
+/** Identity, contact and bank details staff keep for an owner ('' or null when not given). */
+export interface OwnerProfile {
+  emiratesId: string | null;
+  passportNo: string | null;
+  nationality: string | null;
+  /** Another number to reach the owner; the sign-in number stays `phoneE164`. */
+  altPhone: string | null;
+  address: string;
+  bankName: string | null;
+  bankAccountName: string | null;
+  /** Stored without spaces, upper case. */
+  iban: string | null;
+  bankAccountNo: string | null;
+  /** Staff-internal; never shown to the owner. */
+  notes: string;
+}
+
+export interface OwnerDetail extends Omit<OwnerRow, 'unitCount'>, OwnerProfile {
   holdings: {
     unitId: string;
     unitNo: string;
@@ -102,6 +120,9 @@ export interface Tenant {
   phone: string | null;
   email: string | null;
   company: string | null;
+  emiratesId: string | null;
+  passportNo: string | null;
+  nationality: string | null;
   notes: string;
 }
 
@@ -236,6 +257,8 @@ export interface Attachment {
   mime: string;
   sizeBytes: number;
   createdAt: string;
+  /** What the document is (owner and tenant files); lists that do not say leave it out. */
+  docKind?: DocumentKind | null;
 }
 
 export interface DisputeDetail {

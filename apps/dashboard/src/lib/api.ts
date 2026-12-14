@@ -70,6 +70,11 @@ export function setSessionLostHandler(fn: () => void) {
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 
+/** The address of a public page the API serves (the app's /download page), for links sent out. */
+export function apiPageUrl(path: string): string {
+  return `${BASE === '' ? window.location.origin : BASE}${path}`;
+}
+
 export async function refreshStaffSession(): Promise<RefreshOutcome> {
   refreshing ??= (async (): Promise<RefreshOutcome> => {
     try {
@@ -173,6 +178,45 @@ export function qs(params: Record<string, string | number | boolean | undefined 
 }
 
 /**
+ * A file the API streams only to signed-in staff (attachments), fetched with the token and named
+ * as the list shows it. An empty name or type (older rows) falls back like a missing one.
+ */
+async function fetchProtectedFile(
+  path: string,
+  file: { fileName?: string; mime?: string },
+): Promise<File> {
+  const res = await authFetch(`${BASE}${path}`);
+  if (!res.ok) await unwrap(res);
+  const blob = await res.blob();
+  const name = file.fileName === undefined || file.fileName === '' ? 'file' : file.fileName;
+  const type =
+    file.mime !== undefined && file.mime !== ''
+      ? file.mime
+      : blob.type !== ''
+        ? blob.type
+        : 'application/octet-stream';
+  return new File([blob], name, { type });
+}
+
+/** Hands a blob URL to the browser as a download under the file's own name. */
+function saveUrl(url: string, name: string): void {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+/** The URL is released once the tab or the download has taken the file, to free the memory. */
+function revokeLater(url: string): void {
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 60_000);
+}
+
+/**
  * Opens a file the API streams only to signed-in staff (attachments). A plain link cannot send
  * the Bearer token, so the file is fetched here and shown from a blob URL. The tab is opened
  * synchronously, inside the click, so pop-up blockers allow it; it is pointed at the file once it
@@ -185,36 +229,28 @@ export async function openProtectedFile(
   const tab = window.open('', '_blank');
   if (tab) tab.opener = null;
   try {
-    const res = await authFetch(`${BASE}${path}`);
-    if (!res.ok) await unwrap(res);
-    const blob = await res.blob();
-    // An empty name or type (older rows) falls back like a missing one.
-    const name = file.fileName === undefined || file.fileName === '' ? 'file' : file.fileName;
-    const type =
-      file.mime !== undefined && file.mime !== ''
-        ? file.mime
-        : blob.type !== ''
-          ? blob.type
-          : 'application/octet-stream';
-    const named = new File([blob], name, { type });
+    const named = await fetchProtectedFile(path, file);
     const url = URL.createObjectURL(named);
     if (tab) tab.location.href = url;
-    else {
-      // Pop-ups blocked: save the file under its own name instead.
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      a.rel = 'noopener';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }
-    // The tab has loaded the file well before this; the URL is released to free the memory.
-    window.setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 60_000);
+    // Pop-ups blocked: save the file under its own name instead.
+    else saveUrl(url, named.name);
+    revokeLater(url);
   } catch (e) {
     tab?.close();
     throw e;
   }
+}
+
+/**
+ * Saves a protected file under its own name: fetched with the token like `openProtectedFile`,
+ * then handed to the browser as a download (no new tab, no print dialog).
+ */
+export async function downloadProtectedFile(
+  path: string,
+  file: { fileName?: string; mime?: string } = {},
+): Promise<void> {
+  const named = await fetchProtectedFile(path, file);
+  const url = URL.createObjectURL(named);
+  saveUrl(url, named.name);
+  revokeLater(url);
 }

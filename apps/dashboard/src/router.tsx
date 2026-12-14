@@ -142,6 +142,16 @@ const ownerRoute = createRoute({
   path: '/owners/$ownerId',
   component: lazyPage(() => import('@/pages/owner-detail'), 'OwnerDetailPage'),
 });
+const tenantsRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/tenants',
+  component: lazyPage(() => import('@/pages/tenants'), 'TenantsPage'),
+});
+const tenantRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/tenants/$tenantId',
+  component: lazyPage(() => import('@/pages/tenant-detail'), 'TenantDetailPage'),
+});
 const buildingsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/buildings',
@@ -311,6 +321,8 @@ const routeTree = rootRoute.addChildren([
     overviewRoute,
     ownersRoute,
     ownerRoute,
+    tenantsRoute,
+    tenantRoute,
     buildingsRoute,
     buildingRoute,
     contractsRoute,

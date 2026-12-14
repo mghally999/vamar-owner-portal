@@ -52,6 +52,16 @@ export function ownerDetail(o: Partial<OwnerDetail> = {}): OwnerDetail {
   const { unitCount: _unitCount, ...base } = owner();
   return {
     ...base,
+    emiratesId: null,
+    passportNo: null,
+    nationality: null,
+    altPhone: null,
+    address: '',
+    bankName: null,
+    bankAccountName: null,
+    iban: null,
+    bankAccountNo: null,
+    notes: '',
     holdings: [
       {
         unitId: 'unit-801',
@@ -147,6 +157,9 @@ export function tenant(t: Partial<Tenant> = {}): Tenant {
     phone: '+971551112222',
     email: null,
     company: null,
+    emiratesId: null,
+    passportNo: null,
+    nationality: null,
     notes: '',
     ...t,
   };

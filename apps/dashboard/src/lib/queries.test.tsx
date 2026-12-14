@@ -102,11 +102,13 @@ describe('file mutations refresh what they change', () => {
         file: file(),
       });
     });
-    expect(invalidate).not.toHaveBeenCalled();
+    // Only the entity's own file list (owner and tenant documents are listed this way).
+    expect(invalidate.mock.calls).toEqual([[{ queryKey: ['attachments', 'unit', 'u-1'] }]]);
     const remove = renderHook(() => useDeleteFile(), { wrapper });
     await act(async () => {
       await remove.result.current.mutateAsync('att-1');
     });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['attachments'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['expense'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['work-order'] });
   });

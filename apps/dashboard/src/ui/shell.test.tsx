@@ -39,6 +39,7 @@ describe('AppShell', () => {
     expect(navLabels(nav)).toEqual([
       'Overview',
       'Owners',
+      'Tenants',
       'Buildings & units',
       'Contracts',
       'Cheques',
@@ -56,7 +57,7 @@ describe('AppShell', () => {
       'Settings',
     ]);
     expect(within(nav).getByRole('link', { name: 'Overview' }).className).toContain('bg-on-header');
-    expect(screen.getByText('Admin')).toBeTruthy();
+    expect(screen.getByText('Super admin')).toBeTruthy();
 
     await user.click(within(nav).getByRole('link', { name: 'Owners' }));
     await vi.waitFor(() => {
@@ -73,7 +74,7 @@ describe('AppShell', () => {
     const nav = screen.getByRole('navigation', { name: 'Overview' });
     expect(navLabels(nav)).not.toContain('Staff users');
     expect(navLabels(nav)).not.toContain('Audit log');
-    expect(screen.getByText('Editor')).toBeTruthy();
+    expect(screen.getByText('Data entry')).toBeTruthy();
   });
 
   it('switches to Arabic and back', async () => {
