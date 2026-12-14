@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, screen, within } from '@testing-library/react';
-import { resolvePreset, todayInDubai } from '@vamar/shared';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Xlsx from 'xlsx';
 import { apiError, type ApiCall } from '@/test/api';
 import { building, chequeRow, owner, ownerDetail, page } from '@/test/fixtures';
@@ -13,8 +12,16 @@ vi.mock('@/lib/firebase', () => ({
   firebaseSendVerificationEmail: vi.fn(),
 }));
 
+// The browser resolves presets such as "last 3 months" from today: the fixtures are for
+// mid-November 2026 in Dubai, so the clock is pinned there (timers stay real).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-15T08:00:00+04:00'));
+});
+
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -60,9 +67,8 @@ describe('ReportsPage', () => {
     expect(tips.some((x) => x.includes('AED'))).toBe(false);
     await user.click(screen.getByRole('tab', { name: 'Outstanding and bounced' }));
     expect(await screen.findByText('Sara Khan')).toBeTruthy();
-    // The cheques follow the period resolved in the browser, which moves with today's date.
     expect(api.last('GET', '/api/staff/cheques').query).toMatchObject({
-      from: resolvePreset('last_3_months', todayInDubai()).from,
+      from: '2026-09-01',
       status: 'upcoming,deposited,bounced',
     });
   });
