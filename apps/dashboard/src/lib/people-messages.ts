@@ -81,7 +81,6 @@ const en = {
   tenants_search: 'Search by name, phone, email or ID number',
   tenants_empty: 'No tenants yet. Tenants are added with their contracts, or here.',
   tenants_empty_search: 'No tenants match your search.',
-  tenants_created: 'Tenant added.',
   tenants_contracts: 'Contracts',
   tenants_current: 'Current unit',
   tenants_noCurrent: 'No active contract',
@@ -100,7 +99,6 @@ const en = {
   unit_tenant: 'Current tenant',
   unit_noTenant: 'No current tenant.',
   unit_contract: 'Current contract',
-  unit_ownerPage: 'Owner page',
 
   // settings
   contact_title: 'Vamar contact details shown in the owner app',
@@ -184,7 +182,6 @@ const ar: Record<PeopleMessageKey, string> = {
   tenants_search: 'ابحث بالاسم أو الهاتف أو البريد أو رقم الهوية',
   tenants_empty: 'لا يوجد مستأجرون بعد. يُضاف المستأجر مع عقده، أو من هنا.',
   tenants_empty_search: 'لا يوجد مستأجرون مطابقون لبحثك.',
-  tenants_created: 'تمت إضافة المستأجر.',
   tenants_contracts: 'العقود',
   tenants_current: 'الوحدة الحالية',
   tenants_noCurrent: 'لا يوجد عقد ساري',
@@ -202,7 +199,6 @@ const ar: Record<PeopleMessageKey, string> = {
   unit_tenant: 'المستأجر الحالي',
   unit_noTenant: 'لا يوجد مستأجر حالياً.',
   unit_contract: 'العقد الحالي',
-  unit_ownerPage: 'صفحة المالك',
 
   contact_title: 'بيانات تواصل فامار في تطبيق الملاك',
   contact_hint: 'اترك الحقل فارغاً لإخفائه من التطبيق.',
