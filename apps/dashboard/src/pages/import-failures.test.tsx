@@ -143,7 +143,7 @@ describe('ImportPage failures', () => {
     expect(within(table).getByText('الاسم: هذا الحقل مطلوب.')).toBeTruthy();
     expect(
       within(table).getByText(
-        'الهاتف: أدخل رقم جوال إماراتياً بالصيغة الدولية، مثل +971501234567.',
+        'الهاتف: أدخل رقم جوال إماراتياً بالصيغة الدولية، مثل \u2066+971501234567\u2069.',
       ),
     ).toBeTruthy();
     expect(within(table).queryByText(/Invalid|expected/)).toBeNull();

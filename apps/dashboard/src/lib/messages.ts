@@ -947,7 +947,7 @@ const ar: Record<MessageKey, string> = {
   form_required: 'هذا الحقل مطلوب.',
   form_tooLong: 'النص أطول من المسموح. يرجى اختصاره.',
   form_invalid: 'هذه القيمة غير صحيحة. يرجى مراجعتها.',
-  form_phoneInvalid: 'أدخل رقم جوال إماراتياً بالصيغة الدولية، مثل +971501234567.',
+  form_phoneInvalid: 'أدخل رقم جوال إماراتياً بالصيغة الدولية، مثل \u2066+971501234567\u2069.',
   form_numberInvalid: 'أدخل عدداً صحيحاً سليماً.',
   form_dateInvalid: 'أدخل تاريخاً صحيحاً، مثل 15/10/2026.',
   form_choiceInvalid: 'اختر إحدى القيم المتاحة.',
@@ -999,7 +999,8 @@ const ar: Record<MessageKey, string> = {
   owner_nameAr: 'الاسم (عربي)',
   owner_nameEn: 'الاسم (إنجليزي)',
   owner_phone: 'رقم الهاتف (رقم الدخول)',
-  owner_phone_hint: 'بالصيغة الدولية مثل +971501234567. يسجّل المالك الدخول بهذا الرقم.',
+  owner_phone_hint:
+    'بالصيغة الدولية مثل \u2066+971501234567\u2069. يسجّل المالك الدخول بهذا الرقم.',
   owner_email: 'البريد الإلكتروني',
   owner_lang: 'اللغة المفضّلة',
   owner_status_invited: 'مدعو',

@@ -211,7 +211,9 @@ describe('OwnersPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'إنشاء' }));
     expect((await within(dialog).findAllByText('هذا الحقل مطلوب.')).length).toBe(2);
     expect(
-      within(dialog).getByText('أدخل رقم جوال إماراتياً بالصيغة الدولية، مثل +971501234567.'),
+      within(dialog).getByText(
+        'أدخل رقم جوال إماراتياً بالصيغة الدولية، مثل \u2066+971501234567\u2069.',
+      ),
     ).toBeTruthy();
     expect(dialog.textContent).not.toMatch(/Too small|E\.164|expected/);
     expect(api.to('POST', '/api/staff/owners')).toHaveLength(0);

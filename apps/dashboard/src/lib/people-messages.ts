@@ -120,10 +120,10 @@ const ar: Record<PeopleMessageKey, string> = {
   people_saved: 'تم حفظ البيانات.',
   people_mobile: 'الجوال',
   people_altPhone: 'جوال آخر',
-  people_phone_hint: 'بالصيغة الدولية، مثل +971501234567.',
+  people_phone_hint: 'بالصيغة الدولية، مثل \u2066+971501234567\u2069.',
   people_email: 'البريد الإلكتروني',
   people_emiratesId: 'رقم الهوية الإماراتية',
-  people_emiratesId_hint: 'أرقام وشرطات، مثل 784-1985-1234567-1.',
+  people_emiratesId_hint: 'أرقام وشرطات، مثل \u2066784-1985-1234567-1\u2069.',
   people_passportNo: 'رقم جواز السفر',
   people_passportNo_hint: 'من 5 إلى 20 حرفاً أو رقماً.',
   people_nationality: 'الجنسية',
@@ -206,7 +206,7 @@ const ar: Record<PeopleMessageKey, string> = {
   contact_whatsapp: 'رقم واتساب',
   contact_email: 'البريد الإلكتروني',
   contact_address: 'العنوان',
-  contact_phone_hint: 'بالصيغة الدولية، مثل +97143334444.',
+  contact_phone_hint: 'بالصيغة الدولية، مثل \u2066+97143334444\u2069.',
 };
 
 export const peopleMessages = { ar, en };
