@@ -281,7 +281,7 @@ function chequeImageUrl(id: string): string {
 /** Photos the app draws; a PDF (or a type it cannot draw) is offered as a file. Unknown (an older
  *  image without a file row) is drawn, as before. */
 function imageDrawable(mime: string | null | undefined): boolean {
-  return mime == null || /^image\/(jpeg|png|webp)$/.test(mime);
+  return mime === null || mime === undefined || /^image\/(jpeg|png|webp)$/.test(mime);
 }
 
 const IMAGE_EXTENSIONS: Record<string, string> = {
