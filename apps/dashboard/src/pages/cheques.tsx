@@ -263,7 +263,7 @@ export function ChequesPage() {
             />
           ) : null}
           <div ref={scrollRef} className="md:max-h-[70vh] md:overflow-auto">
-            <ResponsiveTable className="w-full min-w-[1080px] text-[15px]">
+            <ResponsiveTable className="w-full min-w-[1000px] text-[15px]">
               <thead>
                 <tr className="row-line text-[13px] text-ink-soft">
                   {auth.hasRole('editor') ? (
@@ -279,10 +279,10 @@ export function ChequesPage() {
                   <SortHeader label={t('dueDate')} column="dueDate" state={sorting} />
                   <SortHeader label={t('unit')} column="unit" state={sorting} />
                   <SortHeader label={t('tenant')} column="tenant" state={sorting} />
-                  <th className="px-4 py-2 text-start font-medium">{t('cheque_contractPeriod')}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t('cheque_contractPeriod')}</th>
                   <SortHeader label={t('cheque_no')} column="chequeNo" state={sorting} />
                   <th className="px-2 py-2 text-center font-medium">{t('cheque_files')}</th>
-                  <th className="px-4 py-2 text-start font-medium">{t('cheque_bank')}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t('cheque_bank')}</th>
                   <SortHeader label={t('amount')} column="amount" state={sorting} align="end" />
                   <SortHeader label={t('status')} column="status" state={sorting} />
                   {auth.hasRole('editor') ? <th className="px-2 py-2" /> : null}
@@ -320,7 +320,7 @@ export function ChequesPage() {
                           />
                         </td>
                       ) : null}
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3">
                         <Link
                           to="/cheques/$chequeId"
                           params={{ chequeId: c.id }}
@@ -329,7 +329,7 @@ export function ChequesPage() {
                           <DateText date={c.dueDate} />
                         </Link>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3">
                         {/* One unit's cheques on their own: the unit becomes the filter. */}
                         <button
                           type="button"
@@ -342,21 +342,21 @@ export function ChequesPage() {
                           {pick(c.buildingNameAr, c.buildingNameEn)} · {c.unitNo}
                         </button>
                       </td>
-                      <td className="px-4 py-3 text-ink-soft">{c.tenantName}</td>
-                      <td className="px-4 py-3 text-[13px] text-ink-soft">
+                      <td className="px-3 py-3 text-ink-soft">{c.tenantName}</td>
+                      <td className="px-3 py-3 text-[13px] text-ink-soft">
                         <ContractPeriod start={c.contractStartDate} end={c.contractEndDate} />
                       </td>
-                      <td className="px-4 py-3 tnum">
+                      <td className="px-3 py-3 tnum">
                         <bdi>{c.chequeNo ?? '—'}</bdi>
                       </td>
                       <td className="px-2 py-3 text-center">
                         <FileMark count={c.attachmentCount} />
                       </td>
-                      <td className="px-4 py-3 text-ink-soft">{c.bankName ?? '—'}</td>
-                      <td className="px-4 py-3 text-end">
+                      <td className="px-3 py-3 text-ink-soft">{c.bankName ?? '—'}</td>
+                      <td className="px-3 py-3 text-end">
                         <Money fils={c.amountFils} />
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3">
                         <ChequeStatusChip status={c.status} />
                       </td>
                       {auth.hasRole('editor') ? (
@@ -425,11 +425,14 @@ export function ChequesPage() {
 /** The lease's dates, start to end; each date kept whole in either reading direction. */
 function ContractPeriod({ start, end }: { start: string; end: string }) {
   return (
-    <span className="whitespace-nowrap">
-      <bdi>
-        <DateText date={start} />
-      </bdi>
-      {' – '}
+    <span>
+      {/* Two lines when the table is tight: the dash stays with the start date. */}
+      <span className="whitespace-nowrap">
+        <bdi>
+          <DateText date={start} />
+        </bdi>
+        {' –'}
+      </span>{' '}
       <bdi>
         <DateText date={end} />
       </bdi>

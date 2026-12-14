@@ -197,6 +197,13 @@ describe('ChequesPage', () => {
     expect(within(second).getByText('14 Mar 2027')).toBeTruthy();
     expect(within(second).getByText('No file attached')).toBeTruthy();
     expect(within(second).queryByTitle(/files attached/)).toBeNull();
+    // At 1440 px the page column is about 1020 px wide: the table must fit it, or the last
+    // column ("Change status") is cut off. The lease dates may break between the two dates.
+    const table = first.closest('table');
+    expect(table?.className.split(' ')).toContain('min-w-[1000px]');
+    const period = within(first).getByText('1 Jan 2026').closest('td')?.firstElementChild;
+    expect(period?.className ?? '').not.toContain('whitespace-nowrap');
+    expect(within(first).getByText(/–/).className).toContain('whitespace-nowrap');
   });
 
   it('reads the lease dates and cheque numbers in Arabic', async () => {
