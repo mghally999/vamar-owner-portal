@@ -9,6 +9,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
+import type { DocumentKind } from '@vamar/shared';
 import { useMutation } from '@/lib/mutation';
 import { qs, request } from './api';
 import { keys } from './queries';
@@ -354,9 +355,13 @@ export function useSearch(q: string) {
   });
 }
 
-export type FileEntityType = 'dispute' | 'contract' | 'unit' | 'expense' | 'work_order';
+export type FileEntityType =
+  'dispute' | 'contract' | 'unit' | 'expense' | 'work_order' | 'owner' | 'tenant';
 
-/** Upload a file to any entity (invoices on expenses, photos on work orders, court papers on disputes). */
+/**
+ * Upload a file to any entity (invoices on expenses, photos on work orders, court papers on
+ * disputes, identity papers of owners and tenants), with what kind of document it is when known.
+ */
 export function useUploadFile() {
   const qc = useQueryClient();
   return useMutation({
@@ -364,18 +369,22 @@ export function useUploadFile() {
       entityType,
       entityId,
       file,
+      docKind,
     }: {
       entityType: FileEntityType;
       entityId: string;
       file: File;
+      docKind?: DocumentKind | null | undefined;
     }) => {
       const form = new FormData();
       form.set('entityType', entityType);
       form.set('entityId', entityId);
       form.set('file', file);
+      if (docKind) form.set('docKind', docKind);
       return request<Attachment>('/api/staff/attachments', { method: 'POST', body: form });
     },
     onSuccess: (_d, { entityType, entityId }) => {
+      void qc.invalidateQueries({ queryKey: ['attachments', entityType, entityId] });
       if (entityType === 'expense')
         void qc.invalidateQueries({ queryKey: v2keys.expense(entityId) });
       if (entityType === 'work_order')
@@ -390,6 +399,7 @@ export function useDeleteFile() {
   return useMutation({
     mutationFn: (id: string) => request(`/api/staff/attachments/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['attachments'] });
       void qc.invalidateQueries({ queryKey: ['expense'] });
       void qc.invalidateQueries({ queryKey: ['work-order'] });
     },
