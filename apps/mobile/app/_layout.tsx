@@ -191,6 +191,7 @@ function Root() {
             name="message/[id]"
             options={stackHeader(messageText(lang, 'message_thread'))}
           />
+          <Stack.Screen name="documents" options={stackHeader(tr('documents_title'))} />
         </Stack.Protected>
         <Stack.Protected guard={auth.stage !== 'authenticated'}>
           <Stack.Screen name="(auth)" />
