@@ -11,7 +11,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { schema } from '@vamar/db';
-import type { AttachmentEntityType } from '@vamar/shared';
+import type { AttachmentEntityType, DocumentKind } from '@vamar/shared';
 import type { Dbx } from '../db.js';
 import type { AppEnv } from '../env.js';
 import { ApiError, notFound } from '../errors.js';
@@ -22,6 +22,7 @@ import { audit, type AuditActor } from './audit.js';
 import { disputeInOwnerScope } from './owner-scope.js';
 import { expenseAttachmentInOwnerScope } from './expenses.js';
 import { messageAttachmentInOwnerScope } from './messages.js';
+import { ownerDocuments } from './owner-portal.js';
 import { workOrderAttachmentInOwnerScope } from './work-orders.js';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -76,7 +77,12 @@ export async function storeUpload(
   db: Dbx,
   bucket: R2Bucket,
   actor: AuditActor,
-  input: { entityType: AttachmentEntityType; entityId: string; file: File },
+  input: {
+    entityType: AttachmentEntityType;
+    entityId: string;
+    file: File;
+    docKind?: DocumentKind | undefined;
+  },
 ) {
   if (input.file.size <= 0 || input.file.size > MAX_UPLOAD_BYTES) {
     throw new ApiError(422, 'validation', 'File must be between 1 byte and 10 MB');
@@ -97,6 +103,7 @@ export async function storeUpload(
       mime,
       sizeBytes: input.file.size,
       fileName: input.file.name.slice(0, 200),
+      docKind: input.docKind ?? null,
       uploadedBy: actor.type === 'staff' ? actor.id : null,
     })
     .returning();
@@ -105,7 +112,13 @@ export async function storeUpload(
     action: 'attachment.create',
     entityType: input.entityType,
     entityId: input.entityId,
-    after: { id: row.id, fileName: row.fileName, mime, sizeBytes: row.sizeBytes },
+    after: {
+      id: row.id,
+      fileName: row.fileName,
+      mime,
+      sizeBytes: row.sizeBytes,
+      docKind: row.docKind,
+    },
   });
   try {
     await withTimeout(
@@ -149,20 +162,49 @@ export async function removeObject(bucket: R2Bucket, key: string): Promise<void>
   }
 }
 
+/** What lists show of a file. */
+const attachmentItemSelect = {
+  id: schema.attachments.id,
+  fileName: schema.attachments.fileName,
+  mime: schema.attachments.mime,
+  sizeBytes: schema.attachments.sizeBytes,
+  createdAt: schema.attachments.createdAt,
+  docKind: schema.attachments.docKind,
+};
+
 export async function listAttachments(db: Dbx, entityType: AttachmentEntityType, entityId: string) {
   return db
-    .select({
-      id: schema.attachments.id,
-      fileName: schema.attachments.fileName,
-      mime: schema.attachments.mime,
-      sizeBytes: schema.attachments.sizeBytes,
-      createdAt: schema.attachments.createdAt,
-    })
+    .select(attachmentItemSelect)
     .from(schema.attachments)
     .where(
       and(eq(schema.attachments.entityType, entityType), eq(schema.attachments.entityId, entityId)),
     )
     .orderBy(schema.attachments.createdAt);
+}
+
+/** Says what a stored file is (Emirates ID, passport...), or clears it with null. */
+export async function setAttachmentDocKind(
+  db: Dbx,
+  actor: AuditActor,
+  id: string,
+  docKind: DocumentKind | null,
+) {
+  const before = await db.query.attachments.findFirst({ where: eq(schema.attachments.id, id) });
+  if (!before) throw notFound('Attachment');
+  const [after] = await db
+    .update(schema.attachments)
+    .set({ docKind })
+    .where(eq(schema.attachments.id, id))
+    .returning(attachmentItemSelect);
+  if (!after) throw notFound('Attachment');
+  await audit(db, actor, {
+    action: 'attachment.update',
+    entityType: before.entityType,
+    entityId: before.entityId,
+    before: { id, docKind: before.docKind },
+    after: { id, docKind },
+  });
+  return after;
 }
 
 export async function getAttachmentForStaff(db: Dbx, id: string) {
@@ -173,8 +215,9 @@ export async function getAttachmentForStaff(db: Dbx, id: string) {
 
 /**
  * Owners may fetch the files of disputes on their units, of expenses they have a share in (when
- * the setting allows invoice files), of work orders they can see and of the messages in their
- * own threads. Anything else is a 404.
+ * the setting allows invoice files), of work orders they can see, of the messages in their own
+ * threads, and the documents of their profile, units, contracts and cheques (ownerDocuments).
+ * Anything else, tenant files included, is a 404.
  */
 export async function getAttachmentForOwner(
   db: Dbx,
@@ -198,6 +241,14 @@ export async function getAttachmentForOwner(
     allowed = await workOrderAttachmentInOwnerScope(db, ownerId, row.entityId);
   } else if (row.entityType === 'message') {
     allowed = await messageAttachmentInOwnerScope(db, ownerId, row.entityId);
+  } else if (
+    row.entityType === 'owner' ||
+    row.entityType === 'unit' ||
+    row.entityType === 'contract' ||
+    row.entityType === 'cheque'
+  ) {
+    // Exactly the files GET /documents lists for this owner; tenant files never.
+    allowed = (await ownerDocuments(db, ownerId, row.id)).length > 0;
   }
   // An owner asked to approve a repair may open its photos and quote to decide, even while the
   // expense is still a draft that owners otherwise never see.

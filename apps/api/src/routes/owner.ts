@@ -24,6 +24,7 @@ import {
   ownerCheques,
   ownerDisputeDetail,
   ownerDisputes,
+  ownerDocuments,
   ownerHome,
   ownerProfile,
   ownerUnitDetail,
@@ -153,6 +154,9 @@ export const ownerRoutes = new Hono<AppEnv>()
       return c.json({ items: rows });
     },
   )
+
+  /** Every file the owner may download: profile, unit, contract and cheque documents. */
+  .get('/documents', async (c) => c.json({ items: await ownerDocuments(readDb(c), ownerOf(c).id) }))
 
   .get('/attachments/:id', zValidator('param', z.object({ id: uuidSchema })), async (c) => {
     const db = readDb(c);

@@ -36,6 +36,7 @@ const {
   disputeUpdates,
   chequeEvents,
   owners,
+  attachments,
 } = schema;
 
 export interface OwnerHome {
@@ -282,6 +283,8 @@ export async function ownerChequeDetail(db: Dbx, ownerId: string, chequeId: stri
   const [row] = await db
     .select({
       ...ownerChequeSelect,
+      contractStartDate: contracts.startDate,
+      contractEndDate: contracts.endDate,
       imageKey: cheques.imageKey,
       replacesChequeId: cheques.replacesChequeId,
     })
@@ -340,6 +343,11 @@ export async function ownerChequeDetail(db: Dbx, ownerId: string, chequeId: stri
       ),
     )
     .limit(1);
+  const files = await db
+    .select(ownerFileSelect)
+    .from(attachments)
+    .where(and(eq(attachments.entityType, 'cheque'), eq(attachments.entityId, chequeId)))
+    .orderBy(asc(attachments.createdAt), asc(attachments.id));
   return {
     ...withShare(rest),
     hasImage: imageKey !== null,
@@ -347,6 +355,7 @@ export async function ownerChequeDetail(db: Dbx, ownerId: string, chequeId: stri
     replacedByChequeId: replacement?.id ?? null,
     unitOpen: holding !== undefined,
     timeline,
+    files,
   };
 }
 
@@ -572,8 +581,110 @@ export async function ownerProfile(db: Dbx, ownerId: string) {
       email: true,
       preferredLang: true,
       status: true,
+      // Their own details as Vamar keeps them; staff notes stay internal.
+      emiratesId: true,
+      passportNo: true,
+      nationality: true,
+      altPhone: true,
+      address: true,
+      bankName: true,
+      bankAccountName: true,
+      iban: true,
+      bankAccountNo: true,
     },
   });
   if (!owner) throw notFound('Owner');
   return owner;
+}
+
+/** A file as the owner app lists it. */
+const ownerFileSelect = {
+  id: attachments.id,
+  fileName: attachments.fileName,
+  mime: attachments.mime,
+  sizeBytes: attachments.sizeBytes,
+  createdAt: attachments.createdAt,
+  docKind: attachments.docKind,
+};
+
+export type OwnerDocumentSource = 'profile' | 'contract' | 'cheque' | 'unit';
+
+/**
+ * Every file the owner may download, newest first: the documents on their own profile, and the
+ * files of the units, contracts and cheques they can open in the app (the same scope as the unit
+ * and cheque screens; drafts stay out). Tenant files are never shown to owners. `attachmentId`
+ * narrows the list to one file, which is how the download route decides access, so the list and
+ * the download can never disagree.
+ */
+export async function ownerDocuments(db: Dbx, ownerId: string, attachmentId?: string) {
+  const one = attachmentId === undefined ? undefined : eq(attachments.id, attachmentId);
+  const place = {
+    unitId: units.id,
+    unitNo: units.unitNo,
+    buildingNameAr: buildings.nameAr,
+    buildingNameEn: buildings.nameEn,
+  };
+  const [profile, unitFiles, contractFiles, chequeFiles] = await Promise.all([
+    db
+      .select(ownerFileSelect)
+      .from(attachments)
+      .where(and(eq(attachments.entityType, 'owner'), eq(attachments.entityId, ownerId), one)),
+    db
+      .select({ ...ownerFileSelect, ...place })
+      .from(attachments)
+      .innerJoin(units, eq(units.id, attachments.entityId))
+      .innerJoin(buildings, eq(buildings.id, units.buildingId))
+      .where(and(eq(attachments.entityType, 'unit'), unitInOwnerScope(db, ownerId), one)),
+    db
+      .select({
+        ...ownerFileSelect,
+        ...place,
+        startDate: contracts.startDate,
+        endDate: contracts.endDate,
+      })
+      .from(attachments)
+      .innerJoin(contracts, eq(contracts.id, attachments.entityId))
+      .innerJoin(units, eq(units.id, contracts.unitId))
+      .innerJoin(buildings, eq(buildings.id, units.buildingId))
+      .where(
+        and(
+          eq(attachments.entityType, 'contract'),
+          contractInOwnerScope(db, ownerId),
+          sql`${contracts.status} <> 'draft'`,
+          one,
+        ),
+      ),
+    db
+      .select({ ...ownerFileSelect, ...place, chequeNo: cheques.chequeNo })
+      .from(attachments)
+      .innerJoin(cheques, eq(cheques.id, attachments.entityId))
+      .innerJoin(contracts, eq(contracts.id, cheques.contractId))
+      .innerJoin(units, eq(units.id, contracts.unitId))
+      .innerJoin(buildings, eq(buildings.id, units.buildingId))
+      .where(
+        and(
+          eq(attachments.entityType, 'cheque'),
+          chequeInOwnerScope(db, ownerId),
+          sql`${contracts.status} <> 'draft'`,
+          one,
+        ),
+      ),
+  ]);
+  const noPlace = { unitId: null, unitNo: null, buildingNameAr: null, buildingNameEn: null };
+  const items = [
+    ...profile.map((f) => ({ ...f, source: 'profile' as const, ...noPlace, label: null })),
+    ...unitFiles.map((f) => ({ ...f, source: 'unit' as const, label: null })),
+    ...contractFiles.map(({ startDate, endDate, ...f }) => ({
+      ...f,
+      source: 'contract' as const,
+      label: `${startDate} – ${endDate}`,
+    })),
+    ...chequeFiles.map(({ chequeNo, ...f }) => ({
+      ...f,
+      source: 'cheque' as const,
+      label: chequeNo,
+    })),
+  ];
+  items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1));
+  return items;
 }
