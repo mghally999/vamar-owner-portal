@@ -62,8 +62,8 @@ describe('failed actions', () => {
   });
 
   it('owner: a refused disable keeps the dialog open and says why', async () => {
+    // Disabling an owner is the super admin's.
     const { user } = await renderApp('/owners/own-1', {
-      role: 'editor',
       routes: {
         'GET /api/staff/owners/own-1': ownerDetail({ holdings: [], devices: [] }),
         'POST /api/staff/owners/own-1/status': apiError(409, 'conflict', 'Busy'),
@@ -79,6 +79,7 @@ describe('failed actions', () => {
     const again = await renderApp('/owners/own-1', {
       routes: {
         'GET /api/staff/owners/own-1': ownerDetail({ status: 'disabled' }),
+        'GET /api/staff/attachments': { items: [] },
         'POST /api/staff/owners/own-1/status': apiError(500, 'internal'),
       },
     });
