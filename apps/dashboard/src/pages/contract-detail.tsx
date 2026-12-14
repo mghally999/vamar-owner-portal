@@ -17,7 +17,7 @@ import {
 } from '@/lib/queries';
 import { ChequeGrid, toGridRows, type GridRowDraft } from '@/ui/cheque-grid';
 import { DetailItem } from '@/ui/detail-item';
-import { EntityDocuments } from '@/ui/entity-documents';
+import { EntityDocuments, EntityFilesSection } from '@/ui/entity-documents';
 import { Dialog } from '@/ui/dialog';
 import {
   Button,
@@ -272,6 +272,14 @@ export function ContractDetailPage() {
       </section>
 
       {c?.tenant ? <TenantSection tenant={c.tenant} canEdit={auth.hasRole('editor')} /> : null}
+
+      {c ? (
+        <EntityFilesSection
+          entityType="contract"
+          entityId={c.id}
+          canEdit={auth.hasRole('editor')}
+        />
+      ) : null}
 
       {c?.notes ? (
         <section>

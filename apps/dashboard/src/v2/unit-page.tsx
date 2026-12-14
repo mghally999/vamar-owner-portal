@@ -48,6 +48,7 @@ import {
 import type { UnitRecord } from './types';
 import { DatePicker } from '@/ui/date-picker';
 import { OwnerAndTenant } from './unit-people';
+import { EntityFilesSection } from '@/ui/entity-documents';
 
 const IDENTIFIER_FIELDS = [
   ['titleDeedNo', 'records_titleDeed'],
@@ -201,6 +202,8 @@ export function UnitPage() {
           </Card>
         )}
       </section>
+
+      {u ? <EntityFilesSection entityType="unit" entityId={u.id} canEdit={canEdit} /> : null}
 
       <section>
         <SectionTitle>{t('records_contracts')}</SectionTitle>

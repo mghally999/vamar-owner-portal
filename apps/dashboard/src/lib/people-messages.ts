@@ -92,6 +92,10 @@ const en = {
   tenant_page: 'Tenant page',
   tenant_files: "Tenant's files",
   tenant_files_empty: 'No files for this tenant yet.',
+  contract_files: 'Contract files',
+  contract_files_empty: 'No files for this contract yet (signed lease, Ejari...).',
+  unit_files: 'Unit files',
+  unit_files_empty: 'No files for this unit yet (title deed, floor plan, photos...).',
 
   // unit
   unit_people: 'Owner and tenant',
@@ -193,6 +197,10 @@ const ar: Record<PeopleMessageKey, string> = {
   tenant_page: 'صفحة المستأجر',
   tenant_files: 'ملفات المستأجر',
   tenant_files_empty: 'لا توجد ملفات لهذا المستأجر بعد.',
+  contract_files: 'ملفات العقد',
+  contract_files_empty: 'لا توجد ملفات لهذا العقد بعد (العقد الموقّع، إيجاري...).',
+  unit_files: 'ملفات الوحدة',
+  unit_files_empty: 'لا توجد ملفات لهذه الوحدة بعد (سند الملكية، المخطط، الصور...).',
 
   unit_people: 'المالك والمستأجر',
   unit_owners: 'الملاك',

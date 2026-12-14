@@ -423,7 +423,9 @@ export function ImportPage() {
           </Button>
         </div>
       </Card>
-      <p className="text-[14px] text-ink-soft">{t('import_order')}</p>
+      <p className="text-[14px] text-ink-soft">
+        {t(canImportOwners ? 'import_order' : 'import_order_entry')}
+      </p>
       {failure ? <Toast kind="error">{failure}</Toast> : null}
 
       {mode === 'file' && columns.length > 0 ? (

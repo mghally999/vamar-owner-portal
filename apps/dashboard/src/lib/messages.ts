@@ -477,6 +477,8 @@ const en = {
   import_errors: 'Errors',
   import_order:
     'Import in this order: owners, buildings, units, tenants, shares, contracts, cheques. A contract becomes active when its last cheque arrives.',
+  import_order_entry:
+    'Import in this order: buildings, units, tenants, shares, contracts, cheques. Owners are added by the super admin. A contract becomes active when its last cheque arrives.',
 
   // staff
   staff_title: 'Staff users',
@@ -1270,6 +1272,8 @@ const ar: Record<MessageKey, string> = {
   import_errors: 'الأخطاء',
   import_order:
     'استورد بهذا الترتيب: الملاك، المباني، الوحدات، المستأجرون، الحصص، العقود، الشيكات. يصبح العقد ساريًا عند وصول آخر شيك له.',
+  import_order_entry:
+    'استورد بهذا الترتيب: المباني، الوحدات، المستأجرون، الحصص، العقود، الشيكات. يضيف المشرف العام الملاك. يصبح العقد ساريًا عند وصول آخر شيك له.',
 
   staff_title: 'مستخدمو الموظفين',
   staff_invite: 'دعوة موظف',

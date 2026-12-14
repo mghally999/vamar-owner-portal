@@ -7,6 +7,7 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiError, type ApiCall } from '@/test/api';
+import { attachment } from '@/test/fixtures-v2';
 import { statusHistory, timelineEntries, unitRecord } from './test-fixtures';
 import { renderV2 } from './test-render';
 import type { TimelineEntry } from './types';
@@ -33,6 +34,7 @@ const BARE = unitRecord({
 function routes(extra: Record<string, unknown> = {}) {
   return {
     'GET /api/staff/units/unit-801': unitRecord(),
+    'GET /api/staff/attachments': { items: [] },
     'GET /api/staff/units/unit-801/status-history': { items: statusHistory },
     'GET /api/staff/units/unit-801/timeline': { items: timelineEntries(), nextCursor: null },
     ...extra,
@@ -76,6 +78,31 @@ describe('UnitPage, more', () => {
     fail = false;
     await user.click(retry);
     expect(await screen.findByRole('heading', { name: 'Unit 801' })).toBeTruthy();
+  });
+
+  it("lists the unit's own files (title deed, photos) for owners to download in the app", async () => {
+    await renderV2('/units/unit-801', {
+      routes: routes({
+        'GET /api/staff/attachments': (c: ApiCall) =>
+          c.query['entityType'] === 'unit' && c.query['entityId'] === 'unit-801'
+            ? {
+                items: [
+                  attachment({
+                    id: 'att-deed',
+                    fileName: 'title-deed.pdf',
+                    mime: 'application/pdf',
+                    docKind: 'title_deed',
+                  }),
+                ],
+              }
+            : { items: [] },
+      }),
+    });
+    const heading = await screen.findByRole('heading', { name: 'Unit files' });
+    const files = heading.closest('section');
+    if (!files) throw new Error('no unit files section');
+    expect(await within(files).findByRole('button', { name: 'title-deed.pdf' })).toBeTruthy();
+    expect(within(files).getByRole('button', { name: 'Download title-deed.pdf' })).toBeTruthy();
   });
 
   it('says an unknown unit does not exist instead of retrying forever', async () => {

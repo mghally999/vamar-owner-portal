@@ -120,6 +120,7 @@ describe('ImportPage', () => {
     expect(values).not.toContain('owners');
     expect(values).toContain('tenants');
     expect(target).toHaveProperty('value', 'buildings');
+    expect(screen.getByText(/Owners are added by the super admin/)).toBeTruthy();
     cleanup();
     await renderApp('/import', { role: 'admin' });
     const forAdmin = await screen.findByLabelText(/^What does this sheet contain/);
@@ -360,6 +361,16 @@ describe('ImportPage manual entry', () => {
     const rows = XLSX.utils.sheet_to_json<string[]>(at(Object.values(wb.Sheets), 0), {
       header: 1,
     });
-    expect(rows).toEqual([['name | Name', 'phone | Phone', 'email | Email', 'company | Company']]);
+    expect(rows).toEqual([
+      [
+        'name | Name',
+        'phone | Phone',
+        'email | Email',
+        'company | Company',
+        'emiratesId | Emirates ID',
+        'passportNo | Passport no.',
+        'nationality | Nationality',
+      ],
+    ]);
   });
 });

@@ -18,6 +18,7 @@ afterEach(() => {
 function routes(extra: Record<string, unknown> = {}) {
   return {
     'GET /api/staff/units/unit-801': unitRecord(),
+    'GET /api/staff/attachments': { items: [] },
     'GET /api/staff/units/unit-801/status-history': { items: statusHistory },
     'GET /api/staff/units/unit-801/timeline': (c: ApiCall) =>
       c.query['cursor'] === 'c2'

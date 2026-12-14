@@ -29,18 +29,29 @@ function routes(extra: Record<string, unknown> = {}) {
   return {
     'GET /api/staff/contracts/con-1': contractDetail({ tenant: SARA }),
     'GET /api/staff/attachments': (c: ApiCall) =>
-      c.query['entityType'] === 'tenant' && c.query['entityId'] === 'ten-1'
+      c.query['entityType'] === 'contract'
         ? {
             items: [
               attachment({
-                id: 'att-eid',
-                fileName: 'sara-eid.pdf',
+                id: 'att-lease',
+                fileName: 'signed-lease.pdf',
                 mime: 'application/pdf',
-                docKind: 'emirates_id',
+                docKind: 'tenancy_contract',
               }),
             ],
           }
-        : { items: [] },
+        : c.query['entityType'] === 'tenant' && c.query['entityId'] === 'ten-1'
+          ? {
+              items: [
+                attachment({
+                  id: 'att-eid',
+                  fileName: 'sara-eid.pdf',
+                  mime: 'application/pdf',
+                  docKind: 'emirates_id',
+                }),
+              ],
+            }
+          : { items: [] },
     ...extra,
   };
 }
@@ -66,6 +77,24 @@ describe('Contract page, tenant', () => {
     const files = section("Tenant's files");
     expect(await within(files).findByRole('button', { name: 'sara-eid.pdf' })).toBeTruthy();
     expect(within(files).getByRole('button', { name: 'Download sara-eid.pdf' })).toBeTruthy();
+  });
+
+  it("keeps the contract's own files (signed lease, Ejari) and lets data entry add them", async () => {
+    const { api, user } = await renderApp('/contracts/con-1', {
+      role: 'editor',
+      routes: routes({ 'POST /api/staff/attachments': attachment({ id: 'att-new' }) }),
+    });
+    const files = await vi.waitFor(() => section('Contract files'));
+    expect(await within(files).findByRole('button', { name: 'signed-lease.pdf' })).toBeTruthy();
+    await user.upload(await within(files).findByLabelText('Upload files'), [
+      new File(['%PDF'], 'ejari.pdf', { type: 'application/pdf' }),
+    ]);
+    await vi.waitFor(() => {
+      expect(api.to('POST', '/api/staff/attachments')).toHaveLength(1);
+    });
+    const form = api.last('POST', '/api/staff/attachments').body as FormData;
+    expect(form.get('entityType')).toBe('contract');
+    expect(form.get('entityId')).toBe('con-1');
   });
 
   it('lets data entry add tenant files from the contract, and shows a viewer the files only', async () => {

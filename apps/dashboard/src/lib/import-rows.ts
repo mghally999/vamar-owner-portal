@@ -106,6 +106,9 @@ export const FIELDS: Record<Target, FieldSpec[]> = {
     { key: 'phone', label: { ar: 'الهاتف', en: 'Phone' } },
     { key: 'email', label: { ar: 'البريد', en: 'Email' } },
     { key: 'company', label: { ar: 'الشركة', en: 'Company' } },
+    { key: 'emiratesId', label: { ar: 'رقم الهوية الإماراتية', en: 'Emirates ID' } },
+    { key: 'passportNo', label: { ar: 'رقم جواز السفر', en: 'Passport no.' } },
+    { key: 'nationality', label: { ar: 'الجنسية', en: 'Nationality' } },
   ],
   shares: [
     building,
