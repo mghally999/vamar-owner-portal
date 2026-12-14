@@ -160,6 +160,9 @@ export const chequesRoutes = new Hono<AppEnv>()
         file,
       });
       await tx.update(schema.cheques).set({ imageKey: att.r2Key }).where(eq(schema.cheques.id, id));
+      // The replaced image's file row goes with its object, so no list offers a file that is gone.
+      if (cheque.imageKey)
+        await tx.delete(schema.attachments).where(eq(schema.attachments.r2Key, cheque.imageKey));
       return { att, previousKey: cheque.imageKey };
     });
     // The replaced image is removed only after the new one is committed.

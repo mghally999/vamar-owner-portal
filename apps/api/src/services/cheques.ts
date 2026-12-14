@@ -49,9 +49,17 @@ export const CHEQUE_SORT = defineSort({
 });
 export type ChequeSortKey = keyof typeof CHEQUE_SORT.columns;
 
+/**
+ * Files kept on a cheque: its attachments plus the scanned image when that image has no
+ * attachment row of its own (the image upload stores one; older images may not have one).
+ */
+const chequeAttachmentCount = sql<number>`((select count(*) from ${schema.attachments} a where a.entity_type = 'cheque' and a.entity_id = ${cheques.id}) + (case when ${cheques.imageKey} is not null and not exists (select 1 from ${schema.attachments} ai where ai.r2_key = ${cheques.imageKey}) then 1 else 0 end))::int`;
+
 export const chequeListSelect = {
   id: cheques.id,
   contractId: cheques.contractId,
+  contractStartDate: contracts.startDate,
+  contractEndDate: contracts.endDate,
   seq: cheques.seq,
   dueDate: cheques.dueDate,
   amountFils: cheques.amountFils,
@@ -69,6 +77,7 @@ export const chequeListSelect = {
   buildingNameEn: buildings.nameEn,
   tenantName: tenants.name,
   contractStatus: contracts.status,
+  attachmentCount: chequeAttachmentCount,
 };
 
 /** Staff cheque table with filters; keyset on (sort column, id), due date first by default. */
