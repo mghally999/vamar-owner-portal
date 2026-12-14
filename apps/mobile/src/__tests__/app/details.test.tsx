@@ -402,6 +402,29 @@ describe('Unit detail', () => {
     expect(screen.getByText('No contracts on this unit yet.')).toBeTruthy();
   });
 
+  it('asks Vamar about a vacant unit, with the reason and the unit chosen', async () => {
+    mockApi({
+      'GET /api/owner/units/unit-1': {
+        body: unitDetail({ occupied: false, tenantName: null, vacantSince: '2026-08-01' }),
+      },
+    });
+    await renderApp(<UnitDetailScreen />, { signedIn: false });
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Ask Vamar about this vacant unit' }),
+    );
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/contact',
+      params: { reason: 'vacant', unitId: 'unit-1' },
+    });
+  });
+
+  it('offers no vacancy request on a rented unit', async () => {
+    mockApi({ 'GET /api/owner/units/unit-1': { body: unitDetail() } });
+    await renderApp(<UnitDetailScreen />, { signedIn: false });
+    expect(await screen.findByText('Oasis Tower 1204')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ask Vamar about this vacant unit' })).toBeNull();
+  });
+
   it('labels a unit that was never rented and contracts in Arabic', async () => {
     mockApi({
       'GET /api/owner/units/unit-1': {
