@@ -39,6 +39,7 @@ describe('AppShell', () => {
     expect(navLabels(nav)).toEqual([
       'Overview',
       'Owners',
+      'Tenants',
       'Buildings & units',
       'Contracts',
       'Cheques',

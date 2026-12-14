@@ -768,6 +768,8 @@ const en = {
   report_pct: '{pct}%',
   report_print_hint: 'Opens a print view; choose "Save as PDF" in the print dialog.',
   import_target_expenses: 'Expenses',
+  // v4 people
+  nav_tenants: 'Tenants',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -1512,6 +1514,8 @@ const ar: Record<MessageKey, string> = {
   report_pct: '{pct}٪',
   report_print_hint: 'يفتح عرض الطباعة؛ اختر "حفظ بصيغة PDF" من نافذة الطباعة.',
   import_target_expenses: 'المصروفات',
+  // v4 people
+  nav_tenants: 'المستأجرون',
 };
 
 export const messages: Record<'ar' | 'en', Record<MessageKey, string>> = { ar, en };

@@ -3,6 +3,7 @@ import {
   BarChart3,
   Building2,
   ClipboardList,
+  Contact,
   FileSpreadsheet,
   FileText,
   Gavel,
@@ -48,6 +49,7 @@ export interface NavItem {
 const NAV: NavItem[] = [
   { to: '/', key: 'nav_overview', icon: LayoutDashboard },
   { to: '/owners', key: 'nav_owners', icon: Users },
+  { to: '/tenants', key: 'nav_tenants', icon: Contact },
   { to: '/buildings', key: 'nav_properties', icon: Building2 },
   { to: '/contracts', key: 'nav_contracts', icon: FileText },
   { to: '/cheques', key: 'nav_cheques', icon: ClipboardList },
