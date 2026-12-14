@@ -2,7 +2,6 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import {
   MANUAL_UNIT_STATUSES,
-  sharePct,
   UNIT_STATUS_LABEL,
   UNIT_TYPE_LABEL,
   type ManualUnitStatus,
@@ -48,6 +47,7 @@ import {
 } from './shared';
 import type { UnitRecord } from './types';
 import { DatePicker } from '@/ui/date-picker';
+import { OwnerAndTenant } from './unit-people';
 
 const IDENTIFIER_FIELDS = [
   ['titleDeedNo', 'records_titleDeed'],
@@ -167,69 +167,40 @@ export function UnitPage() {
         )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section>
-          <SectionTitle>{t('records_owners')}</SectionTitle>
-          {!u ? (
-            <Skeleton className="h-24 w-full" />
-          ) : u.owners.length === 0 ? (
-            <Card className="px-5 py-6 text-[15px] text-ink-soft">{t('records_noOwners')}</Card>
-          ) : (
-            <Card className="overflow-hidden">
-              {u.owners.map((o) => (
-                <div
-                  key={o.ownerId}
-                  className="row-line flex flex-wrap items-center justify-between gap-2 px-4 py-3 last:border-b-0"
-                >
-                  <Link
-                    to="/owners/$ownerId"
-                    params={{ ownerId: o.ownerId }}
-                    className="font-medium hover:underline"
-                  >
-                    {pick(o.nameAr, o.nameEn)}
-                  </Link>
-                  <span className="text-[13px] text-ink-soft tnum">
-                    {t('records_share')} {sharePct(o.shareBp)}% · {t('records_since')}{' '}
-                    {date(o.fromDate)}
+      <OwnerAndTenant unit={u} />
+
+      <section>
+        <SectionTitle>{t('records_statusHistory')}</SectionTitle>
+        {history.isPending ? (
+          <Skeleton className="h-24 w-full" />
+        ) : history.isError ? (
+          <ErrorState error={history.error} onRetry={() => void history.refetch()} />
+        ) : history.data.length === 0 ? (
+          <Card className="px-5 py-6 text-[15px] text-ink-soft">{t('none')}</Card>
+        ) : (
+          <Card className="overflow-hidden">
+            {history.data.map((h) => (
+              <div key={h.id} className="row-line px-4 py-3 last:border-b-0">
+                <p className="flex flex-wrap items-center gap-2 text-[15px]">
+                  {h.fromStatus ? <UnitStatusChip status={h.fromStatus} /> : null}
+                  {/* Points in the reading direction: from the old status to the new one. */}
+                  <span aria-hidden className="inline-block rtl:-scale-x-100">
+                    →
                   </span>
-                </div>
-              ))}
-            </Card>
-          )}
-        </section>
-        <section>
-          <SectionTitle>{t('records_statusHistory')}</SectionTitle>
-          {history.isPending ? (
-            <Skeleton className="h-24 w-full" />
-          ) : history.isError ? (
-            <ErrorState error={history.error} onRetry={() => void history.refetch()} />
-          ) : history.data.length === 0 ? (
-            <Card className="px-5 py-6 text-[15px] text-ink-soft">{t('none')}</Card>
-          ) : (
-            <Card className="overflow-hidden">
-              {history.data.map((h) => (
-                <div key={h.id} className="row-line px-4 py-3 last:border-b-0">
-                  <p className="flex flex-wrap items-center gap-2 text-[15px]">
-                    {h.fromStatus ? <UnitStatusChip status={h.fromStatus} /> : null}
-                    {/* Points in the reading direction: from the old status to the new one. */}
-                    <span aria-hidden className="inline-block rtl:-scale-x-100">
-                      →
-                    </span>
-                    <UnitStatusChip status={h.toStatus} />
-                  </p>
-                  <p className="mt-1 text-[13px] text-ink-soft" dir="auto">
-                    {h.reason}
-                  </p>
-                  <p className="mt-0.5 flex gap-x-3 text-[13px] text-ink-faint tnum">
-                    {h.actorName ? <span>{h.actorName}</span> : null}
-                    <span>{dateTime(h.at)}</span>
-                  </p>
-                </div>
-              ))}
-            </Card>
-          )}
-        </section>
-      </div>
+                  <UnitStatusChip status={h.toStatus} />
+                </p>
+                <p className="mt-1 text-[13px] text-ink-soft" dir="auto">
+                  {h.reason}
+                </p>
+                <p className="mt-0.5 flex gap-x-3 text-[13px] text-ink-faint tnum">
+                  {h.actorName ? <span>{h.actorName}</span> : null}
+                  <span>{dateTime(h.at)}</span>
+                </p>
+              </div>
+            ))}
+          </Card>
+        )}
+      </section>
 
       <section>
         <SectionTitle>{t('records_contracts')}</SectionTitle>
