@@ -44,6 +44,23 @@ describe('Select', () => {
       'truncate',
     );
   });
+
+  it('keeps a width given anywhere in its classes instead of filling the row', () => {
+    // "h-9 w-48" used to get w-full as well, so a file's document type filled its whole row.
+    withLang(
+      'en',
+      <>
+        <Select aria-label="narrow" className="h-9 w-48 text-[13px]" />
+        <Select aria-label="first" className="w-40" />
+        <Select aria-label="plain" className="h-9" />
+      </>,
+    );
+    const classes = (name: string) => screen.getByRole('combobox', { name }).className.split(' ');
+    expect(classes('narrow')).not.toContain('w-full');
+    expect(classes('narrow')).toContain('w-48');
+    expect(classes('first')).not.toContain('w-full');
+    expect(classes('plain')).toContain('w-full');
+  });
 });
 
 describe('Amount', () => {

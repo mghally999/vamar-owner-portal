@@ -85,7 +85,7 @@ const controlClass =
 
 /** Controls are full-width unless the caller passes an explicit width (w-40, w-52...). */
 function widthClass(className: string | undefined): string {
-  return /(^|s)(w-|min-w-|max-w-|flex-1|grow)/.test(className ?? '') ? '' : 'w-full';
+  return /(^|\s)(w-|min-w-|max-w-|flex-1|grow)/.test(className ?? '') ? '' : 'w-full';
 }
 
 export const Input = forwardRef<
