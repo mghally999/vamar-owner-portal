@@ -3,17 +3,19 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { createOwnerSchema, type CreateOwnerInput } from '@vamar/shared';
 import { ApiRequestError } from '@/lib/api';
 import { fieldError } from '@/lib/form-errors';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { usePeopleI18n } from '@/lib/people-messages';
 import { prefetchOwner, useCreateOwner, useOwners } from '@/lib/queries';
 import { useUrlFilters, useUrlSearchText } from '@/lib/url-filters';
 import type { MessageKey } from '@/lib/messages';
 import { Dialog } from '@/ui/dialog';
+import { OwnerProfileFields } from '@/ui/owner-profile-fields';
 import {
   Button,
   Card,
@@ -60,7 +62,8 @@ export function OwnersPage() {
       <PageHeader
         title={t('owners_title')}
         actions={
-          auth.hasRole('editor') ? (
+          // Creating an owner gives them access to the app: the super admin only.
+          auth.hasRole('admin') ? (
             <Button
               onClick={() => {
                 setCreating(true);
@@ -105,7 +108,7 @@ export function OwnersPage() {
         <EmptyState
           title={search ? t('owners_empty_search') : t('owners_empty')}
           action={
-            !search && auth.hasRole('editor') ? (
+            !search && auth.hasRole('admin') ? (
               <Button
                 onClick={() => {
                   setCreating(true);
@@ -188,11 +191,27 @@ export function OwnerDialog({
   onOpenChange: (o: boolean) => void;
   onCreated: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, p } = usePeopleI18n();
   const create = useCreateOwner();
   const form = useForm<z.input<typeof createOwnerSchema>, unknown, CreateOwnerInput>({
     resolver: zodResolver(createOwnerSchema),
-    defaultValues: { nameAr: '', nameEn: '', phoneE164: '+971', email: null, preferredLang: 'ar' },
+    defaultValues: {
+      nameAr: '',
+      nameEn: '',
+      phoneE164: '+971',
+      email: null,
+      preferredLang: 'ar',
+      altPhone: null,
+      emiratesId: null,
+      passportNo: null,
+      nationality: null,
+      address: '',
+      bankName: null,
+      bankAccountName: null,
+      iban: null,
+      bankAccountNo: null,
+      notes: '',
+    },
   });
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -216,6 +235,7 @@ export function OwnerDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={t('owners_new')}
+      wide
       footer={
         <>
           <Button
@@ -232,61 +252,78 @@ export function OwnerDialog({
         </>
       }
     >
-      <form
-        id="owner-form"
-        onSubmit={(e) => void submit(e)}
-        className="flex flex-col gap-4"
-        noValidate
-      >
-        <Field
-          label={t('owner_nameAr')}
-          required
-          error={fieldError(form.formState.errors.nameAr, t)}
+      <FormProvider {...form}>
+        <form
+          id="owner-form"
+          onSubmit={(e) => void submit(e)}
+          className="flex flex-col gap-4"
+          noValidate
         >
-          <Input {...form.register('nameAr')} invalid={!!form.formState.errors.nameAr} dir="rtl" />
-        </Field>
-        <Field
-          label={t('owner_nameEn')}
-          required
-          error={fieldError(form.formState.errors.nameEn, t)}
-        >
-          <Input {...form.register('nameEn')} invalid={!!form.formState.errors.nameEn} dir="ltr" />
-        </Field>
-        <Field
-          label={t('owner_phone')}
-          required
-          hint={t('owner_phone_hint')}
-          error={fieldError(form.formState.errors.phoneE164, t, 'phone')}
-        >
-          <Input
-            {...form.register('phoneE164')}
-            invalid={!!form.formState.errors.phoneE164}
-            numeric
-            inputMode="tel"
-          />
-        </Field>
-        <Field label={t('owner_email')} error={fieldError(form.formState.errors.email, t, 'email')}>
-          <Input
-            type="email"
-            dir="ltr"
-            {...form.register('email', {
-              setValueAs: (v: unknown) =>
-                typeof v === 'string' && v.trim() !== '' ? v.trim() : null,
-            })}
-          />
-        </Field>
-        <Field label={t('owner_lang')} required>
-          <Select {...form.register('preferredLang')}>
-            <option value="ar">العربية</option>
-            <option value="en">English</option>
-          </Select>
-        </Field>
-        {serverError ? (
-          <p role="alert" className="text-[13px] text-danger">
-            {serverError}
-          </p>
-        ) : null}
-      </form>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label={t('owner_nameAr')}
+              required
+              error={fieldError(form.formState.errors.nameAr, t)}
+            >
+              <Input
+                {...form.register('nameAr')}
+                invalid={!!form.formState.errors.nameAr}
+                dir="rtl"
+              />
+            </Field>
+            <Field
+              label={t('owner_nameEn')}
+              required
+              error={fieldError(form.formState.errors.nameEn, t)}
+            >
+              <Input
+                {...form.register('nameEn')}
+                invalid={!!form.formState.errors.nameEn}
+                dir="ltr"
+              />
+            </Field>
+            <Field
+              label={t('owner_phone')}
+              required
+              hint={t('owner_phone_hint')}
+              error={fieldError(form.formState.errors.phoneE164, t, 'phone')}
+            >
+              <Input
+                {...form.register('phoneE164')}
+                invalid={!!form.formState.errors.phoneE164}
+                numeric
+                inputMode="tel"
+              />
+            </Field>
+            <Field
+              label={t('owner_email')}
+              error={fieldError(form.formState.errors.email, t, 'email')}
+            >
+              <Input
+                type="email"
+                dir="ltr"
+                {...form.register('email', {
+                  setValueAs: (v: unknown) =>
+                    typeof v === 'string' && v.trim() !== '' ? v.trim() : null,
+                })}
+              />
+            </Field>
+            <Field label={t('owner_lang')} required>
+              <Select {...form.register('preferredLang')}>
+                <option value="ar">العربية</option>
+                <option value="en">English</option>
+              </Select>
+            </Field>
+          </div>
+          <h3 className="mt-2 text-[15px] font-semibold">{p('people_moreDetails')}</h3>
+          <OwnerProfileFields />
+          {serverError ? (
+            <p role="alert" className="text-[13px] text-danger">
+              {serverError}
+            </p>
+          ) : null}
+        </form>
+      </FormProvider>
     </Dialog>
   );
 }

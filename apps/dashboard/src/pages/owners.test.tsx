@@ -83,7 +83,6 @@ describe('OwnersPage', () => {
 
   it('creates an owner with the typed values and shows the notice', async () => {
     const { api, user } = await renderApp('/owners', {
-      role: 'editor',
       routes: {
         'GET /api/staff/owners': page([]),
         'POST /api/staff/owners': owner({ id: 'own-new' }),
@@ -119,12 +118,91 @@ describe('OwnersPage', () => {
       phoneE164: '+971504445555',
       email: 'salem@example.ae',
       preferredLang: 'en',
+      // The profile fields left empty.
+      altPhone: null,
+      emiratesId: null,
+      passportNo: null,
+      nationality: null,
+      address: '',
+      bankName: null,
+      bankAccountName: null,
+      iban: null,
+      bankAccountNo: null,
+      notes: '',
     });
+  });
+
+  it('creates an owner with identity and bank details, checked like the edit form', async () => {
+    const { api, user } = await renderApp('/owners', {
+      routes: {
+        'GET /api/staff/owners': page([]),
+        'POST /api/staff/owners': owner({ id: 'own-new' }),
+      },
+    });
+    await user.click(at(await screen.findAllByRole('button', { name: 'New owner' }), 0));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/Name \(Arabic\)/), 'سالم الكعبي');
+    await user.type(within(dialog).getByLabelText(/Name \(English\)/), 'Salem Al Kaabi');
+    const phone = within(dialog).getByLabelText(/Phone \(sign-in number\)/);
+    await user.clear(phone);
+    await user.type(phone, '+971504445555');
+    const iban = within(dialog).getByLabelText(/^IBAN/);
+    await user.type(iban, 'AE07');
+    await user.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(
+      await within(dialog).findByText('This value is not valid. Please check it.'),
+    ).toBeTruthy();
+    expect(api.to('POST', '/api/staff/owners')).toHaveLength(0);
+
+    await user.clear(iban);
+    await user.type(iban, 'AE07 0331 2345 6789 0123 456');
+    await user.type(within(dialog).getByLabelText(/^Other mobile/), '+971559998888');
+    await user.type(within(dialog).getByLabelText(/^Emirates ID number/), '784-1985-1234567-1');
+    await user.type(within(dialog).getByLabelText(/^Passport number/), 'N1234567');
+    await user.type(within(dialog).getByLabelText(/^Nationality/), 'Emirati');
+    await user.type(within(dialog).getByLabelText(/^Address/), 'Villa 12, Jumeirah 1');
+    await user.type(within(dialog).getByLabelText(/^Bank name/), 'Emirates NBD');
+    await user.type(within(dialog).getByLabelText(/^Account holder name/), 'Salem Al Kaabi');
+    await user.type(within(dialog).getByLabelText(/^Account number/), '1012345678901');
+    await user.type(within(dialog).getByLabelText(/^Notes/), 'Introduced by Ahmed.');
+    await user.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(
+      await screen.findByText(
+        'Owner created. They can now sign in to the app with their phone number.',
+      ),
+    ).toBeTruthy();
+    expect(api.last('POST', '/api/staff/owners').body).toEqual({
+      nameAr: 'سالم الكعبي',
+      nameEn: 'Salem Al Kaabi',
+      phoneE164: '+971504445555',
+      email: null,
+      preferredLang: 'ar',
+      altPhone: '+971559998888',
+      emiratesId: '784-1985-1234567-1',
+      passportNo: 'N1234567',
+      nationality: 'Emirati',
+      address: 'Villa 12, Jumeirah 1',
+      bankName: 'Emirates NBD',
+      bankAccountName: 'Salem Al Kaabi',
+      iban: 'AE070331234567890123456',
+      bankAccountNo: '1012345678901',
+      notes: 'Introduced by Ahmed.',
+    });
+  });
+
+  it('leaves creating owners to the super admin', async () => {
+    await renderApp('/owners', {
+      role: 'editor',
+      routes: { 'GET /api/staff/owners': page([]) },
+    });
+    expect(
+      await screen.findByText('No owners yet. Create the first owner to invite them to the app.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'New owner' })).toBeNull();
   });
 
   it('shows the form checks in Arabic, never zod English text', async () => {
     const { api, user } = await renderApp('/owners', {
-      role: 'editor',
       lang: 'ar',
       routes: { 'GET /api/staff/owners': page([]) },
     });

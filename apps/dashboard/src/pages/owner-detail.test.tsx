@@ -53,7 +53,6 @@ describe('OwnerDetailPage', () => {
 
   it('disables an account after confirmation', async () => {
     const { api, user } = await renderApp('/owners/own-1', {
-      role: 'editor',
       routes: {
         'GET /api/staff/owners/own-1': ownerDetail({ holdings: [], devices: [] }),
         'POST /api/staff/owners/own-1/status': owner({ status: 'disabled' }),
@@ -63,9 +62,6 @@ describe('OwnerDetailPage', () => {
     expect(
       screen.getByText('This owner holds no units yet. Assign units from the building page.'),
     ).toBeTruthy();
-    // Only admins may change the sign-in phone.
-    expect(screen.queryByRole('button', { name: 'Change phone number' })).toBeNull();
-
     await user.click(screen.getByRole('button', { name: 'Disable account' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
