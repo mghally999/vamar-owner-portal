@@ -164,7 +164,7 @@ export function FileList({
                     <Select
                       value={f.docKind ?? ''}
                       aria-label={p('file_kind_of', { name })}
-                      disabled={setKind.isPending && setKind.variables?.id === f.id}
+                      disabled={setKind.isPending && setKind.variables.id === f.id}
                       onChange={(e) => {
                         changeKind(f, e.target.value);
                       }}
