@@ -20,6 +20,7 @@ export * from '../../../../packages/shared/src/i18n/labels';
 export type {
   DisputeStatus,
   DisputeType,
+  DocumentKind,
   OwnerVisibleSettings,
   TimelineKind,
   UnitType,

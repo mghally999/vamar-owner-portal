@@ -13,6 +13,8 @@ export interface AttachmentFile {
   id: string;
   fileName: string;
   mime: string;
+  /** Where the file is served when it is not a stored attachment (a cheque's image). */
+  url?: string | undefined;
 }
 
 export function attachmentUrl(id: string): string {
@@ -37,7 +39,7 @@ export function localFileName(file: AttachmentFile): string {
 }
 
 export async function openAttachment(file: AttachmentFile): Promise<void> {
-  const url = attachmentUrl(file.id);
+  const url = file.url ?? attachmentUrl(file.id);
   const dest = `${FileSystem.cacheDirectory ?? ''}${localFileName(file)}`;
   let res = await FileSystem.downloadAsync(url, dest, { headers: authHeaders() });
   // The access token lasts minutes; a screen left open longer needs a fresh one.
@@ -55,4 +57,12 @@ export async function openAttachment(file: AttachmentFile): Promise<void> {
     dialogTitle: file.fileName,
     ...(file.mime === 'application/pdf' ? { UTI: 'com.adobe.pdf' } : {}),
   });
+}
+
+/**
+ * "Download": the phone keeps no downloads folder of the app's own, so the file goes to the same
+ * share sheet, where "Save to Files" (iPhone) or a files app (Android) keeps it.
+ */
+export async function downloadAttachment(file: AttachmentFile): Promise<void> {
+  await openAttachment(file);
 }

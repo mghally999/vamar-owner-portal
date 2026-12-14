@@ -74,10 +74,12 @@ describe('Root layout', () => {
       'Messages',
       'New message',
       'Conversation',
+      'My documents',
+      'Contact Vamar',
     ])
       expect(screen.getByRole('header', { name: title })).toBeTruthy();
     const backs = screen.getAllByRole('button', { name: 'Back' });
-    expect(backs).toHaveLength(13);
+    expect(backs).toHaveLength(15);
     await fireEvent.press(backs[0]!);
     expect(router.back).toHaveBeenCalledTimes(1);
   });

@@ -11,7 +11,17 @@ import { approvalText } from '@/lib/approval-messages';
 import { useThreads } from '@/lib/message-queries';
 import { useMessageText } from '@/lib/message-text';
 import { lastPushState, notificationsEnabled, setNotifications, type PushState } from '@/lib/push';
-import { useDevices, useRequestDeletion, useRevokeOtherDevices, useSetLang } from '@/lib/queries';
+import {
+  useDevices,
+  useMe,
+  useRequestDeletion,
+  useRevokeOtherDevices,
+  useSetLang,
+} from '@/lib/queries';
+import { groupIban, present } from '@/lib/profile';
+import type { OwnerProfile } from '@/lib/types';
+import { FreeText } from '@/ui/free-text';
+import { Icon } from '@/ui/icon';
 import { closeStatementTab, openStatementTab, periodLabel, shareStatement } from '@/lib/statement';
 import { THEME_NAMES } from '@vamar/tokens';
 import { useTheme, useThemeChoice } from '@/lib/theme';
@@ -27,6 +37,7 @@ import {
   Skeleton,
   Text,
   layout,
+  textAlignEnd,
 } from '@/ui';
 import { YearStatementPicker } from '@/ui/year-statement';
 
@@ -115,6 +126,8 @@ export default function SettingsScreen() {
           {auth.owner ? (lang === 'ar' ? auth.owner.nameAr : auth.owner.nameEn) : tr('settings')}
         </Text>
       </View>
+
+      <OwnerDetails />
 
       <Card style={{ paddingHorizontal: 16 }}>
         <Row style={{ justifyContent: 'space-between', minHeight: 56 }}>
@@ -229,6 +242,22 @@ export default function SettingsScreen() {
           <Pressable accessibilityRole="button">
             <Row style={{ minHeight: 56 }}>
               <Text>{approvalText(lang, 'approvals_title')}</Text>
+            </Row>
+          </Pressable>
+        </Link>
+        <Separator />
+        <Link href="/documents" asChild>
+          <Pressable accessibilityRole="button">
+            <Row style={{ minHeight: 56 }}>
+              <Text>{tr('documents_title')}</Text>
+            </Row>
+          </Pressable>
+        </Link>
+        <Separator />
+        <Link href="/contact" asChild>
+          <Pressable accessibilityRole="button">
+            <Row style={{ minHeight: 56 }}>
+              <Text>{tr('contact_title')}</Text>
             </Row>
           </Pressable>
         </Link>
@@ -407,5 +436,110 @@ export default function SettingsScreen() {
         {tr('settings_about')} · {tr('settings_version', { v: shownVersion() })}
       </Text>
     </ScrollView>
+  );
+}
+
+type DetailKind = 'number' | 'text' | 'free';
+
+/**
+ * The owner's own record as Vamar keeps it: contact, identity and bank details, read only. A line
+ * Vamar has not filled in is left out. Numbers (phone, IDs, IBAN) are laid out left to right by
+ * style and can be copied, with no direction characters carried along into a bank form.
+ */
+function OwnerDetails() {
+  const t = useTheme();
+  const { t: tr, isRTL } = useI18n();
+  const me = useMe();
+  const p: OwnerProfile | undefined = me.data;
+  const lines: [MessageKey, string | null | undefined, DetailKind][] = p
+    ? [
+        ['profile_mobile', p.phoneE164, 'number'],
+        ['profile_altPhone', p.altPhone, 'number'],
+        ['profile_email', p.email, 'number'],
+        ['profile_emiratesId', p.emiratesId, 'number'],
+        ['profile_passport', p.passportNo, 'number'],
+        ['profile_nationality', p.nationality, 'text'],
+        ['profile_address', p.address, 'free'],
+        ['profile_bankName', p.bankName, 'text'],
+        ['profile_accountName', p.bankAccountName, 'text'],
+        ['profile_iban', present(p.iban) ? groupIban(p.iban) : null, 'number'],
+        ['profile_accountNo', p.bankAccountNo, 'number'],
+      ]
+    : [];
+  const shown = lines.filter((l): l is [MessageKey, string, DetailKind] => present(l[1]));
+  return (
+    <View testID="owner-details">
+      <SectionTitle>{tr('profile_title')}</SectionTitle>
+      <Card style={{ paddingHorizontal: 16 }}>
+        {me.isPending ? (
+          <View style={{ paddingVertical: 12, gap: 12 }}>
+            <Skeleton height={20} />
+            <Skeleton height={20} width="70%" />
+          </View>
+        ) : me.isError && !p ? (
+          <View style={{ paddingVertical: 12, gap: 8 }}>
+            <Text variant="secondary" color="danger">
+              {tr('profile_error')}
+            </Text>
+            <Button title={tr('retry')} variant="secondary" onPress={() => void me.refetch()} />
+          </View>
+        ) : (
+          shown.map(([label, value, kind], i) => (
+            <View key={label}>
+              {i > 0 ? <Separator /> : null}
+              <Row
+                style={{
+                  justifyContent: 'space-between',
+                  minHeight: 48,
+                  gap: 12,
+                  paddingVertical: 8,
+                }}
+              >
+                <Text variant="secondary" color="soft">
+                  {tr(label)}
+                </Text>
+                {kind === 'free' ? (
+                  <FreeText
+                    variant="secondary"
+                    weight="medium"
+                    selectable
+                    style={{ flexShrink: 1 }}
+                  >
+                    {value}
+                  </FreeText>
+                ) : (
+                  <Text
+                    variant="secondary"
+                    weight="medium"
+                    tnum
+                    selectable
+                    style={[
+                      { flexShrink: 1, textAlign: textAlignEnd() },
+                      kind === 'number' ? { writingDirection: 'ltr' } : null,
+                    ]}
+                  >
+                    {value.trim()}
+                  </Text>
+                )}
+              </Row>
+            </View>
+          ))
+        )}
+        {shown.length > 0 ? <Separator /> : null}
+        <Link href="/contact" asChild>
+          <Pressable accessibilityRole="link" testID="profile-changes">
+            <Row style={{ minHeight: 56, gap: 8, paddingVertical: 8 }}>
+              <Text variant="secondary" color="soft" style={{ flex: 1 }}>
+                {tr('profile_changes')}
+              </Text>
+              <Text variant="secondary" weight="medium" color="primary">
+                {tr('contact_title')}
+              </Text>
+              <Icon name="chevronRow" color={t.colors.primary} flip={!isRTL} />
+            </Row>
+          </Pressable>
+        </Link>
+      </Card>
+    </View>
   );
 }

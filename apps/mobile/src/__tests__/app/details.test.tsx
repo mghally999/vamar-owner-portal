@@ -1,10 +1,12 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
 import ChequeDetailScreen from '../../../app/cheque/[id]';
 import DisputeDetailScreen from '../../../app/dispute/[id]';
 import UnitDetailScreen from '../../../app/unit/[id]';
 import { setAccessToken } from '@/lib/api';
+import { attachmentUrl } from '@/lib/attachments';
 import { mockApi, sent } from '@/test/api';
+import { fileSystem, sharing } from '@/test/native';
 import { chequeDetail, disputeDetail, timelineEntry, unitDetail } from '@/test/fixtures';
 import { renderApp } from '@/test/render';
 import { routeState, router } from '@/test/router';
@@ -123,6 +125,103 @@ describe('Cheque detail', () => {
     await renderApp(<ChequeDetailScreen />, { signedIn: false });
     expect(await screen.findByText('No changes to this cheque yet.')).toBeTruthy();
     expect(screen.getByText('Timeline')).toBeTruthy();
+  });
+
+  it('shows the lease the cheque pays for: tenant, start and end dates', async () => {
+    mockApi({
+      'GET /api/owner/cheques/chq-1': {
+        body: chequeDetail({ contractStartDate: '2026-01-01', contractEndDate: '2026-12-31' }),
+      },
+    });
+    await renderApp(<ChequeDetailScreen />, { signedIn: false });
+    const contract = within(await screen.findByTestId('cheque-contract'));
+    expect(contract.getByText('Lease contract')).toBeTruthy();
+    expect(contract.getByText('Tenant')).toBeTruthy();
+    expect(contract.getByText('Ahmed Rahman')).toBeTruthy();
+    expect(contract.getByText('Start date')).toBeTruthy();
+    expect(contract.getByText('1 Jan 2026')).toBeTruthy();
+    expect(contract.getByText('End date')).toBeTruthy();
+    expect(contract.getByText('31 Dec 2026')).toBeTruthy();
+  });
+
+  it('shows the tenant alone from an API without the contract dates, in Arabic too', async () => {
+    mockApi({
+      'GET /api/owner/cheques/chq-1': { body: chequeDetail({ tenantName: 'Lina Haddad' }) },
+    });
+    await renderApp(<ChequeDetailScreen />, { signedIn: false, lang: 'ar' });
+    const contract = within(await screen.findByTestId('cheque-contract'));
+    expect(contract.getByText('عقد الإيجار')).toBeTruthy();
+    expect(contract.getByText(ltr('Lina Haddad'))).toBeTruthy();
+    expect(contract.queryByText('تاريخ البداية')).toBeNull();
+    expect(screen.queryByTestId('cheque-files')).toBeNull();
+  });
+
+  it('shows the cheque files: photos to look at, PDFs to open, each one to download', async () => {
+    setAccessToken('access-1');
+    mockApi({
+      'GET /api/owner/cheques/chq-1': {
+        body: chequeDetail({
+          hasImage: true,
+          files: [
+            {
+              id: 'att-5',
+              fileName: 'cheque-back.jpg',
+              mime: 'image/jpeg',
+              sizeBytes: 2000,
+              createdAt: '2026-10-05T08:00:00Z',
+            },
+            {
+              id: 'att-6',
+              fileName: 'bank-letter.pdf',
+              mime: 'application/pdf',
+              sizeBytes: 3000,
+              createdAt: '2026-10-06T08:00:00Z',
+            },
+          ],
+        }),
+      },
+    });
+    await renderApp(<ChequeDetailScreen />, { signedIn: false });
+    const files = within(await screen.findByTestId('cheque-files'));
+    expect(files.getByText('Files')).toBeTruthy();
+    // The photo is shown with the session, and opens full screen.
+    const photo = files.getByRole('imagebutton', { name: 'cheque-back.jpg' });
+    const [image] = photo.queryAll((n) => n.props.source !== undefined);
+    expect(JSON.stringify(image?.props.source)).toContain(attachmentUrl('att-5'));
+    expect(JSON.stringify(image?.props.source)).toContain('Bearer access-1');
+    expect(screen.queryByText('Close')).toBeNull();
+    await fireEvent.press(photo);
+    expect(screen.getByText('Close')).toBeTruthy();
+    // The PDF opens through the share sheet, with its date under it.
+    expect(files.getByText('6 Oct 2026')).toBeTruthy();
+    await fireEvent.press(files.getByRole('button', { name: 'Open bank-letter.pdf' }));
+    await waitFor(() => {
+      expect(sharing.shareAsync).toHaveBeenCalledTimes(1);
+    });
+    expect(fileSystem.downloadAsync).toHaveBeenLastCalledWith(
+      attachmentUrl('att-6'),
+      'file:///cache/att-6-bank-letter.pdf',
+      { headers: { authorization: 'Bearer access-1' } },
+    );
+    // Every file can be kept: the cheque image, the photo and the PDF.
+    const downloads = screen.getAllByRole('button', { name: /^Download/ });
+    expect(downloads).toHaveLength(3);
+    await fireEvent.press(downloads[0]!);
+    await waitFor(() => {
+      expect(fileSystem.downloadAsync).toHaveBeenLastCalledWith(
+        expect.stringContaining('/api/owner/cheques/chq-1/image'),
+        'file:///cache/cheque-chq-1-cheque-000123.jpg',
+        { headers: { authorization: 'Bearer access-1' } },
+      );
+    });
+    await fireEvent.press(downloads[1]!);
+    await waitFor(() => {
+      expect(fileSystem.downloadAsync).toHaveBeenLastCalledWith(
+        attachmentUrl('att-5'),
+        'file:///cache/att-5-cheque-back.jpg',
+        { headers: { authorization: 'Bearer access-1' } },
+      );
+    });
   });
 
   it('says a cheque that is gone is no longer available, with no retry (404)', async () => {
@@ -400,6 +499,29 @@ describe('Unit detail', () => {
     expect(screen.getByText('No cheques for this unit yet.')).toBeTruthy();
     expect(screen.queryByText('No cheques match these filters.')).toBeNull();
     expect(screen.getByText('No contracts on this unit yet.')).toBeTruthy();
+  });
+
+  it('asks Vamar about a vacant unit, with the reason and the unit chosen', async () => {
+    mockApi({
+      'GET /api/owner/units/unit-1': {
+        body: unitDetail({ occupied: false, tenantName: null, vacantSince: '2026-08-01' }),
+      },
+    });
+    await renderApp(<UnitDetailScreen />, { signedIn: false });
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Ask Vamar about this vacant unit' }),
+    );
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/contact',
+      params: { reason: 'vacant', unitId: 'unit-1' },
+    });
+  });
+
+  it('offers no vacancy request on a rented unit', async () => {
+    mockApi({ 'GET /api/owner/units/unit-1': { body: unitDetail() } });
+    await renderApp(<UnitDetailScreen />, { signedIn: false });
+    expect(await screen.findByText('Oasis Tower 1204')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ask Vamar about this vacant unit' })).toBeNull();
   });
 
   it('labels a unit that was never rented and contracts in Arabic', async () => {

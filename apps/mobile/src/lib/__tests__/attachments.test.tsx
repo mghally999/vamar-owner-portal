@@ -3,6 +3,7 @@ import { setAccessToken } from '@/lib/api';
 import {
   AttachmentOpenError,
   attachmentUrl,
+  downloadAttachment,
   isImage,
   localFileName,
   openAttachment,
@@ -70,6 +71,26 @@ describe('opening a stored file on the phone', () => {
     await expect(openAttachment(pdf)).rejects.toBeInstanceOf(AttachmentOpenError);
   });
 
+  it('keeps a file through the same share sheet ("Save to Files"), from its own address too', async () => {
+    await downloadAttachment(pdf);
+    expect(sharing.shareAsync).toHaveBeenCalledWith(
+      'file:///cache/att-1-quote-2026-11.pdf',
+      expect.objectContaining({ mimeType: 'application/pdf' }),
+    );
+    // A cheque's image is served at an address of its own, not as a stored attachment.
+    await downloadAttachment({
+      id: 'cheque-chq-1',
+      fileName: 'cheque-000123.jpg',
+      mime: 'image/jpeg',
+      url: 'https://api.example/api/owner/cheques/chq-1/image',
+    });
+    expect(fileSystem.downloadAsync).toHaveBeenLastCalledWith(
+      'https://api.example/api/owner/cheques/chq-1/image',
+      'file:///cache/cheque-chq-1-cheque-000123.jpg',
+      { headers: { authorization: 'Bearer access-1' } },
+    );
+  });
+
   it('names files safely, with the extension a viewer needs', () => {
     expect(localFileName({ id: 'a', fileName: '', mime: 'application/pdf' })).toBe('a-file.pdf');
     expect(localFileName({ id: 'a', fileName: 'x.PDF', mime: 'application/pdf' })).toBe('a-x.PDF');
@@ -97,7 +118,8 @@ describe('opening a stored file on the phone', () => {
 
 describe('opening a stored file in the web app', () => {
   const tab = { location: { href: '' }, close: jest.fn() };
-  const anchor = { href: '', download: '', click: jest.fn() };
+  const anchor = { href: '', download: '', rel: '', click: jest.fn(), remove: jest.fn() };
+  const body = { appendChild: jest.fn() };
   const g = globalThis as Record<string, unknown>;
 
   beforeEach(() => {
@@ -106,7 +128,10 @@ describe('opening a stored file in the web app', () => {
     setAccessToken('access-1');
     tab.location.href = '';
     g.window = { open: jest.fn(() => tab) };
-    g.document = { createElement: jest.fn(() => anchor) };
+    anchor.download = '';
+    anchor.click.mockClear();
+    body.appendChild.mockClear();
+    g.document = { createElement: jest.fn(() => anchor), body };
     jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file-1');
     jest.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
@@ -148,6 +173,22 @@ describe('opening a stored file in the web app', () => {
     await web.openAttachment(pdf);
     expect(anchor.download).toBe('quote 2026/11.pdf');
     expect(anchor.click).toHaveBeenCalled();
+    // Clicked while in the page, then taken out again.
+    expect(body.appendChild).toHaveBeenCalledWith(anchor);
+    expect(anchor.remove).toHaveBeenCalled();
+  });
+
+  it('downloads a file under its name with no tab when asked to keep it', async () => {
+    await web.downloadAttachment(pdf);
+    expect((g.window as { open: jest.Mock }).open).not.toHaveBeenCalled();
+    expect(anchor.href).toBe('blob:file-1');
+    expect(anchor.download).toBe('quote 2026/11.pdf');
+    expect(anchor.click).toHaveBeenCalledTimes(1);
+    await web.downloadAttachment({ ...pdf, url: 'https://api.example/x/image' });
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('https://api.example/x/image');
+    setAccessToken(null);
+    await expect(web.downloadAttachment(pdf)).rejects.toBeInstanceOf(web.AttachmentOpenError);
+    expect(anchor.click).toHaveBeenCalledTimes(2);
   });
 
   it('closes the empty tab when the file cannot be fetched', async () => {

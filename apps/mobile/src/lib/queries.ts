@@ -17,6 +17,7 @@ import type {
   DeviceItem,
   DisputeDetail,
   DisputeItem,
+  DocumentItem,
   Home,
   OwnerProfile,
   Page,
@@ -243,5 +244,13 @@ export function useCalendar(
     queryFn: () =>
       request<CalendarResponse>(`/api/owner/calendar${qs({ from, to, kinds: kinds?.join(',') })}`),
     staleTime: 5 * 60_000,
+  });
+}
+
+/** Every file the owner may download (their papers, contracts, cheques, units), newest first. */
+export function useDocuments() {
+  return useQuery({
+    queryKey: ['documents'],
+    queryFn: () => request<{ items: DocumentItem[] }>('/api/owner/documents').then((r) => r.items),
   });
 }

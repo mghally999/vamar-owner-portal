@@ -4,6 +4,7 @@ import type {
   ContractStatus,
   DisputeStatus,
   DisputeType,
+  DocumentKind,
   ExpenseKind,
   Lang,
   OwnerVisibleSettings,
@@ -25,6 +26,16 @@ export interface OwnerProfile {
   status: 'invited' | 'active' | 'disabled';
   /** Display settings the admin chose; absent on older API builds. */
   settings?: OwnerVisibleSettings;
+  // The owner's own record as Vamar keeps it (v4); absent from an older API, '' or null when unset.
+  emiratesId?: string | null;
+  passportNo?: string | null;
+  nationality?: string | null;
+  altPhone?: string | null;
+  address?: string | null;
+  bankName?: string | null;
+  bankAccountName?: string | null;
+  iban?: string | null;
+  bankAccountNo?: string | null;
 }
 
 export interface Home {
@@ -86,6 +97,11 @@ export interface ChequeDetail extends ChequeItem {
   /** The owner holds the unit now, so its screen opens (absent from an older API). */
   unitOpen?: boolean;
   timeline: { id: string; fromStatus: ChequeStatus | null; toStatus: ChequeStatus; at: string }[];
+  /** The lease the cheque belongs to (absent from an older API). */
+  contractStartDate?: string | null;
+  contractEndDate?: string | null;
+  /** Files Vamar stored with the cheque, besides its image (absent from an older API). */
+  files?: AttachmentItem[];
 }
 
 export interface Page<T> {
@@ -340,6 +356,21 @@ export interface TimelineEntry {
   bankDate?: string | null;
   /** The reason of an admin correction of a cheque's final status. */
   correction?: string | null;
+}
+
+/** Where a downloadable file belongs (GET /api/owner/documents). */
+export type DocumentSource = 'profile' | 'contract' | 'cheque' | 'unit';
+
+/** A file the owner may download: their own papers, and those of their contracts, cheques and units. */
+export interface DocumentItem extends AttachmentItem {
+  docKind: DocumentKind | null;
+  source: DocumentSource;
+  unitId: string | null;
+  unitNo: string | null;
+  buildingNameAr: string | null;
+  buildingNameEn: string | null;
+  /** What the file is about in a few words (a cheque number, a contract's dates), or null. */
+  label: string | null;
 }
 
 export interface CalendarResponse {

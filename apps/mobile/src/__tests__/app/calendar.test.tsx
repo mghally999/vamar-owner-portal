@@ -126,7 +126,8 @@ describe('Calendar', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Jump to a month or year' }));
     await fireEvent.press(await screen.findByRole('button', { name: /^Jan/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Apply' }));
-    expect(await screen.findByText(`January ${y}`)).toBeTruthy();
+    // The picker opens on the year shown: next year's when today is in December.
+    expect(await screen.findByText(`January ${next.slice(0, 4)}`)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
     expect(await screen.findByText(formatMonth(today, 'en'))).toBeTruthy();
   });

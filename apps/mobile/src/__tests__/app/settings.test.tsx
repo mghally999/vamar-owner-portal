@@ -1,5 +1,5 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Linking, Text } from 'react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 import { todayInDubai } from '@vamar/shared';
 import SettingsScreen from '../../../app/settings';
 import { API_BASE } from '@/lib/api';
@@ -18,8 +18,32 @@ import {
 } from '@/test/native';
 import { renderApp } from '@/test/render';
 import { router } from '@/test/router';
+import { ltr } from '@/lib/bidi';
 
 const today = todayInDubai();
+
+/** GET /api/owner/me with the owner's own record as Vamar keeps it. */
+function profile(over: Record<string, unknown> = {}) {
+  return {
+    id: 'owner-1',
+    nameAr: 'سالم الكعبي',
+    nameEn: 'Salem Al Kaabi',
+    phoneE164: '+971501234567',
+    email: 'salem@example.com',
+    preferredLang: 'en',
+    status: 'active',
+    emiratesId: '784-1980-1234567-1',
+    passportNo: 'N1234567',
+    nationality: 'Emirati',
+    altPhone: '',
+    address: 'Villa 12, Street 4, Al Barsha 2, Dubai',
+    bankName: 'Emirates NBD',
+    bankAccountName: 'Salem Mohammed Al Kaabi',
+    iban: 'AE070331234567890123456',
+    bankAccountNo: '1012345678901',
+    ...over,
+  };
+}
 const year = today.slice(0, 4);
 
 function Stage() {
@@ -49,6 +73,7 @@ beforeEach(() => {
         ],
       },
     },
+    'GET /api/owner/me': { body: profile() },
     'PATCH /api/owner/me': { body: { ok: true } },
     'POST /api/auth/owner/logout': { body: { ok: true } },
     'DELETE /api/owner/push-token': { body: { ok: true } },
@@ -376,5 +401,94 @@ describe('Settings, accessibility and failures', () => {
       await screen.findByText('Something went wrong. Pull to refresh or try again.'),
     ).toBeTruthy();
     expect(screen.getByText('stage:authenticated')).toBeTruthy();
+  });
+});
+
+describe('Settings, my profile', () => {
+  it('shows the owner details Vamar keeps, read only, with the IBAN in groups of four', async () => {
+    await open();
+    const details = within(await screen.findByTestId('owner-details'));
+    expect(await details.findByText('+971501234567')).toBeTruthy();
+    expect(details.getByText('My profile')).toBeTruthy();
+    expect(details.getByText('salem@example.com')).toBeTruthy();
+    expect(details.getByText('784-1980-1234567-1')).toBeTruthy();
+    expect(details.getByText('N1234567')).toBeTruthy();
+    expect(details.getByText('Emirati')).toBeTruthy();
+    expect(details.getByText('Villa 12, Street 4, Al Barsha 2, Dubai')).toBeTruthy();
+    expect(details.getByText('Emirates NBD')).toBeTruthy();
+    expect(details.getByText('Account holder')).toBeTruthy();
+    expect(details.getByText('Salem Mohammed Al Kaabi')).toBeTruthy();
+    expect(details.getByText('AE07 0331 2345 6789 0123 456')).toBeTruthy();
+    expect(details.getByText('1012345678901')).toBeTruthy();
+    // Nothing to type in: the owner reads them, and Vamar changes them.
+    expect(screen.container.queryAll((n) => n.type === 'TextInput')).toHaveLength(0);
+    expect(details.getByText('To change any of these details, contact Vamar.')).toBeTruthy();
+    await fireEvent.press(details.getByTestId('profile-changes'));
+    expect(router.push).toHaveBeenLastCalledWith('/contact');
+  });
+
+  it('leaves out the details Vamar has not filled in, and those of an older API', async () => {
+    mockApi({
+      'GET /api/owner/me': {
+        body: profile({
+          email: null,
+          emiratesId: '',
+          passportNo: '   ',
+          nationality: null,
+          iban: '',
+          bankAccountNo: undefined,
+          address: undefined,
+          bankName: undefined,
+          bankAccountName: undefined,
+        }),
+      },
+    });
+    await open();
+    const details = within(await screen.findByTestId('owner-details'));
+    expect(await details.findByText('+971501234567')).toBeTruthy();
+    for (const label of [
+      'Email',
+      'Emirates ID',
+      'Passport no.',
+      'Nationality',
+      'Address',
+      'Bank',
+      'Account holder',
+      'IBAN',
+      'Account no.',
+      'Other number',
+    ])
+      expect(details.queryByText(label)).toBeNull();
+    expect(details.getByText('Mobile')).toBeTruthy();
+  });
+
+  it('lays the numbers left to right in Arabic with nothing extra to copy', async () => {
+    await open('ar');
+    const details = within(await screen.findByTestId('owner-details'));
+    const iban = await details.findByText('AE07 0331 2345 6789 0123 456');
+    expect(StyleSheet.flatten(iban.props.style)).toMatchObject({ writingDirection: 'ltr' });
+    expect(iban.props.selectable).toBe(true);
+    expect(details.getByText('رقم الآيبان')).toBeTruthy();
+    expect(details.queryByText(ltr('AE07 0331 2345 6789 0123 456'))).toBeNull();
+    expect(details.getByText('لتعديل أي من هذه البيانات، تواصل مع فامار.')).toBeTruthy();
+  });
+
+  it('says when the details could not be loaded, and loads them again', async () => {
+    mockApi({ 'GET /api/owner/me': { status: 500, body: {} } });
+    await open();
+    expect(await screen.findByText('Your details could not be loaded.')).toBeTruthy();
+    mockApi({ 'GET /api/owner/me': { body: profile() } });
+    await fireEvent.press(
+      within(screen.getByTestId('owner-details')).getByRole('button', { name: 'Retry' }),
+    );
+    expect(await screen.findByText('AE07 0331 2345 6789 0123 456')).toBeTruthy();
+  });
+
+  it('opens My documents and Contact Vamar', async () => {
+    await open();
+    await fireEvent.press(screen.getByText('My documents'));
+    expect(router.push).toHaveBeenLastCalledWith('/documents');
+    await fireEvent.press(screen.getAllByText('Contact Vamar')[0]!);
+    expect(router.push).toHaveBeenLastCalledWith('/contact');
   });
 });

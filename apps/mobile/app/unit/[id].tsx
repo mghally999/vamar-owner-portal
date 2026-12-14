@@ -1,4 +1,4 @@
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
@@ -63,6 +63,7 @@ const KIND_FILTERS: (TimelineKind | 'all')[] = [
 export default function UnitDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t: tr, pick, date, lang } = useI18n();
+  const router = useRouter();
   const q = useUnit(id);
   const u = q.data;
   const [kind, setKind] = useState<TimelineKind | 'all'>('all');
@@ -115,6 +116,17 @@ export default function UnitDetailScreen() {
                 ? ` · ${tr('unit_share', { pct: percentText(sharePct(u.shareBp), lang) })}`
                 : ''}
             </Text>
+            {/* A unit left empty: straight to a request about it, the reason and unit chosen. */}
+            {!u.occupied ? (
+              <Button
+                title={tr('unit_askVacant')}
+                variant="secondary"
+                onPress={() => {
+                  router.push({ pathname: '/contact', params: { reason: 'vacant', unitId: id } });
+                }}
+                style={{ marginTop: 8 }}
+              />
+            ) : null}
             {u.occupied ? (
               <Row style={{ gap: 12, marginTop: 8 }}>
                 <View>
