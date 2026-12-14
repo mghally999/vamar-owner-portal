@@ -38,7 +38,9 @@ export const ownersRoutes = new Hono<AppEnv>()
     async (c) =>
       c.json(await listOwners(readDb(c), { ...c.req.valid('query'), sort: sortOf(c, OWNER_SORT) })),
   )
-  .post('/owners', editor, zValidator('json', createOwnerSchema), async (c) =>
+  // Giving an owner app access (creating, enabling, disabling) is the admin's call; data entry
+  // keeps the profile up to date through PATCH.
+  .post('/owners', admin, zValidator('json', createOwnerSchema), async (c) =>
     c.json(
       await withTx(c, (tx) =>
         createOwner(tx, actorFromContext(c, staffOf(c)), c.req.valid('json')),
@@ -80,7 +82,7 @@ export const ownersRoutes = new Hono<AppEnv>()
   )
   .post(
     '/owners/:id/status',
-    editor,
+    admin,
     idParam,
     zValidator('json', z.object({ status: z.enum(['active', 'disabled']) })),
     async (c) =>

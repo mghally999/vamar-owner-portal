@@ -30,32 +30,41 @@ describe('owners, buildings, units, shares', () => {
   let buildingId: string;
   let unitId: string;
 
+  // Creating an owner gives app access, so it is the admin's action.
   it('creates owners and refuses duplicate phones', async () => {
-    const a = await post('/api/staff/owners', {
-      nameAr: 'سعيد المهيري',
-      nameEn: 'Saeed Al Muhairi',
-      phoneE164: '+971507000001',
-    });
+    const a = await post(
+      '/api/staff/owners',
+      {
+        nameAr: 'سعيد المهيري',
+        nameEn: 'Saeed Al Muhairi',
+        phoneE164: '+971507000001',
+      },
+      admin,
+    );
     expect(a.status).toBe(201);
     ownerA = a.body.id;
-    const b = await post('/api/staff/owners', {
-      nameAr: 'نورة الكعبي',
-      nameEn: 'Noura Al Kaabi',
-      phoneE164: '+971507000002',
-      preferredLang: 'en',
-    });
+    const b = await post(
+      '/api/staff/owners',
+      {
+        nameAr: 'نورة الكعبي',
+        nameEn: 'Noura Al Kaabi',
+        phoneE164: '+971507000002',
+        preferredLang: 'en',
+      },
+      admin,
+    );
     ownerB = b.body.id;
-    const dup = await post('/api/staff/owners', {
-      nameAr: 'x',
-      nameEn: 'x',
-      phoneE164: '+971507000001',
-    });
+    const dup = await post(
+      '/api/staff/owners',
+      { nameAr: 'x', nameEn: 'x', phoneE164: '+971507000001' },
+      admin,
+    );
     expect(dup.status).toBe(409);
-    const bad = await post('/api/staff/owners', {
-      nameAr: 'x',
-      nameEn: 'x',
-      phoneE164: '0507000001',
-    });
+    const bad = await post(
+      '/api/staff/owners',
+      { nameAr: 'x', nameEn: 'x', phoneE164: '0507000001' },
+      admin,
+    );
     expect(bad.status).toBe(422);
   });
 
@@ -176,7 +185,7 @@ describe('owners, buildings, units, shares', () => {
   });
 
   it('disabling an owner revokes sessions', async () => {
-    const r = await post(`/api/staff/owners/${ownerB}/status`, { status: 'disabled' });
+    const r = await post(`/api/staff/owners/${ownerB}/status`, { status: 'disabled' }, admin);
     expect(r.status).toBe(200);
     expect(r.body['status']).toBe('disabled');
   });
