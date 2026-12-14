@@ -3,14 +3,11 @@
  * the current tenant with their contact, ID and contract. Names and shares come with the unit
  * record; phones and e-mails from the owner and tenant pages' own requests (shared caches).
  */
-import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { sharePct } from '@vamar/shared';
-import { request } from '@/lib/api';
 import { usePeopleI18n } from '@/lib/people-messages';
 import { useTenant } from '@/lib/people-queries';
-import { keys } from '@/lib/queries';
-import type { OwnerDetail } from '@/lib/types';
+import { useOwner } from '@/lib/queries';
 import { DetailItem } from '@/ui/detail-item';
 import { Card, ContractStatusChip, DateText, SectionTitle, Skeleton } from '@/ui/primitives';
 import { useV2 } from './messages';
@@ -44,14 +41,7 @@ export function OwnerAndTenant({ unit: u }: { unit: UnitRecord | undefined }) {
 
 function Owners({ unit: u }: { unit: UnitRecord }) {
   const { p } = usePeopleI18n();
-  const { t, pick, date } = useV2();
-  const details = useQueries({
-    queries: u.owners.map((o) => ({
-      queryKey: keys.owner(o.ownerId),
-      queryFn: () => request<OwnerDetail>(`/api/staff/owners/${o.ownerId}`),
-      staleTime: 30_000,
-    })),
-  });
+  const { t } = useV2();
   return (
     <div>
       <h3 className="mb-2 text-[15px] font-semibold">{p('unit_owners')}</h3>
@@ -59,38 +49,41 @@ function Owners({ unit: u }: { unit: UnitRecord }) {
         <Card className="px-5 py-6 text-[15px] text-ink-soft">{t('records_noOwners')}</Card>
       ) : (
         <Card className="overflow-hidden">
-          {u.owners.map((o, i) => {
-            const d = details[i];
-            return (
-              <div
-                key={o.ownerId}
-                className="row-line flex flex-col gap-2 px-4 py-3 last:border-b-0"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link
-                    to="/owners/$ownerId"
-                    params={{ ownerId: o.ownerId }}
-                    className="font-medium hover:underline"
-                  >
-                    {pick(o.nameAr, o.nameEn)}
-                  </Link>
-                  <span className="text-[13px] text-ink-soft tnum">
-                    {t('records_share')} {sharePct(o.shareBp)}% · {t('records_since')}{' '}
-                    {date(o.fromDate)}
-                  </span>
-                </div>
-                {d?.isPending ? (
-                  <Skeleton className="h-10 w-full" />
-                ) : (
-                  <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-                    <DetailItem label={p('people_mobile')} value={d?.data?.phoneE164} ltr />
-                    <DetailItem label={p('people_email')} value={d?.data?.email} ltr />
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {u.owners.map((o) => (
+            <OwnerRow key={o.ownerId} owner={o} />
+          ))}
         </Card>
+      )}
+    </div>
+  );
+}
+
+/** One owner: name and share from the unit record, phone and e-mail from the owner's page. */
+function OwnerRow({ owner: o }: { owner: UnitRecord['owners'][number] }) {
+  const { p } = usePeopleI18n();
+  const { t, pick, date } = useV2();
+  const q = useOwner(o.ownerId);
+  return (
+    <div className="row-line flex flex-col gap-2 px-4 py-3 last:border-b-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          to="/owners/$ownerId"
+          params={{ ownerId: o.ownerId }}
+          className="font-medium hover:underline"
+        >
+          {pick(o.nameAr, o.nameEn)}
+        </Link>
+        <span className="text-[13px] text-ink-soft tnum">
+          {t('records_share')} {sharePct(o.shareBp)}% · {t('records_since')} {date(o.fromDate)}
+        </span>
+      </div>
+      {q.isPending ? (
+        <Skeleton className="h-10 w-full" />
+      ) : (
+        <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+          <DetailItem label={p('people_mobile')} value={q.data?.phoneE164} ltr />
+          <DetailItem label={p('people_email')} value={q.data?.email} ltr />
+        </div>
       )}
     </div>
   );

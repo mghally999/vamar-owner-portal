@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useParams } from '@tanstack/react-router';
-import { Copy, MessageCircle, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import type { z } from 'zod';
@@ -85,7 +84,6 @@ export function OwnerDetailPage() {
                   setEditing(true);
                 }}
               >
-                <Pencil className="size-4" aria-hidden />
                 {p('people_edit')}
               </Button>
               {/* Access to the app (sign-in phone, enabling and disabling) is the super admin's. */}
@@ -436,12 +434,10 @@ function AppAccessCard({ owner: o }: { owner: OwnerDetail }) {
                 });
             }}
           >
-            <Copy className="size-4" aria-hidden />
             {p('access_copy')}
           </Button>
           <Button asChild>
             <a href={whatsappUrl(o.phoneE164, text)} target="_blank" rel="noopener noreferrer">
-              <MessageCircle className="size-4" aria-hidden />
               {p('access_whatsapp')}
             </a>
           </Button>

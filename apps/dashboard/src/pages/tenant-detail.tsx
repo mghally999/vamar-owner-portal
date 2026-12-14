@@ -1,5 +1,4 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { ApiRequestError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -65,7 +64,6 @@ export function TenantDetailPage() {
                 setEditing(true);
               }}
             >
-              <Pencil className="size-4" aria-hidden />
               {p('people_edit')}
             </Button>
           ) : null
