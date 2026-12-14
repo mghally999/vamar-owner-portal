@@ -2,3 +2,6 @@
 # TOTP key decodes to "dev-only-totp-key-32-bytes-long!!", the other is the test harness key.
 fa61614b42b6cfa224e3dd4d9c6f3682c1fad56b:apps/api/.dev.vars.example:generic-api-key:6
 fa61614b42b6cfa224e3dd4d9c6f3682c1fad56b:apps/api/test/harness.ts:generic-api-key:99
+# Not a secret: a database column read in a query (`r2Key: attachments.r2Key`, the private storage
+# path of a file); the field was renamed afterwards.
+812901d1c5a36d78bb64c6036272bf481a703bea:apps/api/src/services/owner-portal.ts:generic-api-key:347

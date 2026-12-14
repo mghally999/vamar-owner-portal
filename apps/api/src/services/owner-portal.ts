@@ -344,14 +344,14 @@ export async function ownerChequeDetail(db: Dbx, ownerId: string, chequeId: stri
     )
     .limit(1);
   const stored = await db
-    .select({ ...ownerFileSelect, r2Key: attachments.r2Key })
+    .select({ ...ownerFileSelect, objectPath: attachments.r2Key })
     .from(attachments)
     .where(and(eq(attachments.entityType, 'cheque'), eq(attachments.entityId, chequeId)))
     .orderBy(asc(attachments.createdAt), asc(attachments.id));
   // The cheque's own photo or PDF is shown as the cheque image, so it is not listed again among
   // the files; its type says whether the app can draw it (older images have no file row: null).
-  const image = imageKey === null ? undefined : stored.find((f) => f.r2Key === imageKey);
-  const files = stored.filter((f) => f !== image).map(({ r2Key: _key, ...f }) => f);
+  const image = imageKey === null ? undefined : stored.find((f) => f.objectPath === imageKey);
+  const files = stored.filter((f) => f !== image).map(({ objectPath: _path, ...f }) => f);
   return {
     ...withShare(rest),
     hasImage: imageKey !== null,

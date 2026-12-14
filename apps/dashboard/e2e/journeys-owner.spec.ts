@@ -16,6 +16,7 @@
  * sign in by SMS). Everything the journeys create carries the E2E tag and is removed before and
  * after the file runs, so reruns start clean and other spec files never see it.
  */
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { formatAmount } from '@vamar/shared';
 import { withLocalDb } from './db';
@@ -421,8 +422,75 @@ interface Summary {
 }
 
 /** Today's date in Dubai as YYYY-MM-DD (the app's calendar). */
+/**
+ * An amount as the statement shows it: in Arabic a negative amount keeps its minus in front, the
+ * number isolated left to right (the app's signedIn).
+ */
+function statementAmount(fils: number, lang: Lang): string {
+  const text = formatAmount(fils, lang);
+  return lang === 'ar' ? text.replace(/^[-\u2212][\d.,]+/, (n) => `\u2066${n}\u2069`) : text;
+}
+
 function dubaiToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date());
+}
+
+/**
+ * A statement asked for in the owner web app: first it must download as a PDF file (no print
+ * dialog, no tab); then, with drawing made to fail as in a browser that refuses it, the same
+ * statement is printed from a frame, and that HTML is opened in a page of its own so its rows and
+ * totals can be checked.
+ */
+async function statementFileThenPage(owner: OwnerApp, ask: () => Promise<void>): Promise<Page> {
+  const o = owner.page;
+  // Pages of the app (a local Edge run adds its own downloads page, which is not a tab we opened).
+  const appPages = () => owner.context.pages().filter((p) => !/^(edge|chrome):/.test(p.url()));
+  const tabs = appPages().length;
+  const download = o.waitForEvent('download');
+  await ask();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^vamar-statement-.+\.pdf$/);
+  const path = await file.path();
+  const bytes = await readFile(path);
+  expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+  // No tab was opened for it.
+  expect(appPages()).toHaveLength(tabs);
+
+  interface Probe {
+    __statements?: string[];
+    __undo?: () => void;
+  }
+  await o.evaluate(() => {
+    const w = window as unknown as Probe;
+    const seen: string[] = [];
+    w.__statements = seen;
+    const toBlob = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'toBlob');
+    HTMLCanvasElement.prototype.toBlob = () => {
+      throw new DOMException('The canvas has been tainted', 'SecurityError');
+    };
+    // The print frame gets the statement HTML before it is added to the page.
+    const watch = new MutationObserver((records) => {
+      for (const r of records)
+        for (const n of r.addedNodes) if (n instanceof HTMLIFrameElement) seen.push(n.srcdoc);
+    });
+    watch.observe(document.body, { childList: true });
+    w.__undo = () => {
+      watch.disconnect();
+      if (toBlob) Object.defineProperty(HTMLCanvasElement.prototype, 'toBlob', toBlob);
+    };
+  });
+  await ask();
+  const handle = await o.waitForFunction(
+    () => (window as unknown as Probe).__statements?.[0] ?? null,
+  );
+  const html = await handle.jsonValue();
+  await o.evaluate(() => {
+    (window as unknown as Probe).__undo?.();
+  });
+  if (!html) throw new Error('no statement was printed');
+  const page = await owner.context.newPage();
+  await page.setContent(html);
+  return page;
 }
 
 for (const lang of ['en', 'ar'] as const) {
@@ -445,15 +513,15 @@ for (const lang of ['en', 'ar'] as const) {
         r.url().includes(`from=${String(lastYear)}-01-01`) &&
         r.url().includes(`to=${String(lastYear)}-12-31`),
     );
-    const popup = owner.context.waitForEvent('page');
-    await o
-      .getByRole('button', {
-        name: exact(L(lang, `Statement for ${lastYear}`, `كشف حساب ${lastYear}`)),
-      })
-      .click();
-    const summary = (await (await summaryRes).json()) as Summary;
-    const print = await popup;
-    await print.waitForLoadState();
+    const summaryJson = summaryRes.then(async (r) => (await r.json()) as Summary);
+    const print = await statementFileThenPage(owner, () =>
+      o
+        .getByRole('button', {
+          name: exact(L(lang, `Statement for ${lastYear}`, `كشف حساب ${lastYear}`)),
+        })
+        .click(),
+    );
+    const summary = await summaryJson;
     await expect(print.locator('h1')).toHaveText(L(lang, 'Yearly statement', 'كشف الحساب السنوي'));
     await expect(print.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
     const months = print.locator('table.months tr.month');
@@ -470,11 +538,13 @@ for (const lang of ['en', 'ar'] as const) {
       L(lang, 'Total for the year', 'إجمالي السنة'),
     );
     await expect(total.locator('[data-total="collected"]')).toHaveText(
-      formatAmount(collected, lang),
+      statementAmount(collected, lang),
     );
-    await expect(total.locator('[data-total="expenses"]')).toHaveText(formatAmount(expenses, lang));
+    await expect(total.locator('[data-total="expenses"]')).toHaveText(
+      statementAmount(expenses, lang),
+    );
     await expect(total.locator('[data-total="net"]')).toHaveText(
-      formatAmount(collected - expenses, lang),
+      statementAmount(collected - expenses, lang),
     );
     await print.close();
 
@@ -494,10 +564,7 @@ for (const lang of ['en', 'ar'] as const) {
       name: L(lang, `Statement for ${monthName}`, `كشف حساب ${monthName}`),
     });
     await expect(card).toBeVisible();
-    const monthPopup = owner.context.waitForEvent('page');
-    await card.click();
-    const monthPrint = await monthPopup;
-    await monthPrint.waitForLoadState();
+    const monthPrint = await statementFileThenPage(owner, () => card.click());
     await expect(monthPrint.locator('h1')).toHaveText(L(lang, 'Statement', 'كشف حساب'));
     await expect(monthPrint.locator('body')).toContainText(monthName);
     await expect(monthPrint.locator('table.months')).toHaveCount(0);
