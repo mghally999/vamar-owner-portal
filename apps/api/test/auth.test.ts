@@ -317,7 +317,23 @@ describe('staff auth', () => {
           body: JSON.stringify(owner),
         })
       ).status,
-    ).toBe(201);
+    ).toBe(403);
+    // Giving app access is the admin's call; data entry still maintains the profile.
+    const created = await w.json<{ id: string }>('/api/staff/owners', {
+      method: 'POST',
+      token: admin,
+      body: JSON.stringify(owner),
+    });
+    expect(created.status).toBe(201);
+    expect(
+      (
+        await w.request(`/api/staff/owners/${created.body.id}`, {
+          method: 'PATCH',
+          token: editor,
+          body: JSON.stringify({ nameEn: 'Test Owner Two' }),
+        })
+      ).status,
+    ).toBe(200);
     expect((await w.request('/api/staff/staff', { token: editor })).status).toBe(403);
     expect((await w.request('/api/staff/staff', { token: admin })).status).toBe(200);
     expect((await w.request('/api/staff/audit', { token: editor })).status).toBe(403);

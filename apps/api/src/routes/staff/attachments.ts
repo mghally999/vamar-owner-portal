@@ -2,7 +2,7 @@
 import { zValidator } from '../../util/validator.js';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { attachmentEntityTypeSchema, uuidSchema } from '@vamar/shared';
+import { attachmentEntityTypeSchema, documentKindSchema, uuidSchema } from '@vamar/shared';
 import { staffOf } from '../../auth/middleware.js';
 import { readDb, withTx } from '../../db.js';
 import type { AppEnv } from '../../env.js';
@@ -13,6 +13,7 @@ import {
   listAttachments,
   storeUpload,
   removeObject,
+  setAttachmentDocKind,
   streamObject,
 } from '../../services/attachments.js';
 import { ApiError } from '../../errors.js';
@@ -30,14 +31,24 @@ export const attachmentsRoutes = new Hono<AppEnv>()
   )
   .post('/attachments', editor, async (c) => {
     const form = await c.req.formData();
+    // docKind is optional; an empty field counts as not given.
+    const docKind = form.get('docKind');
     const parsed = z
-      .object({ entityType: attachmentEntityTypeSchema, entityId: uuidSchema })
-      .safeParse({ entityType: form.get('entityType'), entityId: form.get('entityId') });
+      .object({
+        entityType: attachmentEntityTypeSchema,
+        entityId: uuidSchema,
+        docKind: documentKindSchema.optional(),
+      })
+      .safeParse({
+        entityType: form.get('entityType'),
+        entityId: form.get('entityId'),
+        docKind: docKind === null || docKind === '' ? undefined : docKind,
+      });
     if (!parsed.success)
       throw new ApiError(
         422,
         'validation',
-        'entityType and entityId are required',
+        'entityType and entityId are required; docKind must be a known document kind',
         parsed.error.issues,
       );
     // A message's file is sent with the message (POST /messages/:id/messages), so it is never
@@ -55,6 +66,23 @@ export const attachmentsRoutes = new Hono<AppEnv>()
     const att = await getAttachmentForStaff(readDb(c), c.req.valid('param').id);
     return streamObject(c.env.FILES, att.r2Key, c, att);
   })
+  .patch(
+    '/attachments/:id',
+    editor,
+    idParam,
+    zValidator('json', z.object({ docKind: documentKindSchema.nullable() })),
+    async (c) =>
+      c.json(
+        await withTx(c, (tx) =>
+          setAttachmentDocKind(
+            tx,
+            actorFromContext(c, staffOf(c)),
+            c.req.valid('param').id,
+            c.req.valid('json').docKind,
+          ),
+        ),
+      ),
+  )
   .delete('/attachments/:id', editor, idParam, async (c) => {
     const { r2Key } = await withTx(c, (tx) =>
       deleteAttachment(tx, actorFromContext(c, staffOf(c)), c.req.valid('param').id),

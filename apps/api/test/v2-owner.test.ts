@@ -173,6 +173,11 @@ describe('summary', () => {
       hijriDisplay: false,
       showBeforeFeeLabel: true,
       ownersSeeInvoiceFiles: true,
+      // Vamar's contact lines, empty until the admin fills them in.
+      contactPhone: '',
+      contactWhatsapp: '',
+      contactEmail: '',
+      contactAddress: '',
     });
   });
 

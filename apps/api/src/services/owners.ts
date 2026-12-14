@@ -1,6 +1,6 @@
 import { and, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { schema } from '@vamar/db';
-import type { ChangeOwnerPhoneInput, CreateOwnerInput } from '@vamar/shared';
+import type { ChangeOwnerPhoneInput, CreateOwnerInput, UpdateOwnerInput } from '@vamar/shared';
 import type { Patch } from '../util/types.js';
 import type { Dbx } from '../db.js';
 import { conflict, notFound } from '../errors.js';
@@ -45,7 +45,15 @@ export async function listOwners(
   if (q.search) {
     const s = `%${q.search}%`;
     conditions.push(
-      or(ilike(owners.nameAr, s), ilike(owners.nameEn, s), ilike(owners.phoneE164, s)),
+      or(
+        ilike(owners.nameAr, s),
+        ilike(owners.nameEn, s),
+        ilike(owners.phoneE164, s),
+        ilike(owners.email, s),
+        ilike(owners.altPhone, s),
+        ilike(owners.emiratesId, s),
+        ilike(owners.passportNo, s),
+      ),
     );
   }
   if (keyset.after) conditions.push(keyset.after);
@@ -58,6 +66,16 @@ export async function listOwners(
       email: owners.email,
       preferredLang: owners.preferredLang,
       status: owners.status,
+      emiratesId: owners.emiratesId,
+      passportNo: owners.passportNo,
+      nationality: owners.nationality,
+      altPhone: owners.altPhone,
+      address: owners.address,
+      bankName: owners.bankName,
+      bankAccountName: owners.bankAccountName,
+      iban: owners.iban,
+      bankAccountNo: owners.bankAccountNo,
+      notes: owners.notes,
       createdAt: owners.createdAt,
       unitCount: unitCountSql,
       sortKey: keyset.sortKey,
@@ -128,7 +146,7 @@ export async function updateOwner(
   db: Dbx,
   actor: AuditActor,
   id: string,
-  patch: Patch<Omit<CreateOwnerInput, 'phoneE164'>>,
+  patch: Patch<UpdateOwnerInput>,
 ) {
   const before = await db.query.owners.findFirst({ where: eq(owners.id, id) });
   if (!before) throw notFound('Owner');

@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { schema } from '@vamar/db';
 import {
   validateShares,
@@ -302,15 +302,87 @@ export async function getUnitDetail(db: Dbx, unitId: string, todayDate?: PlainDa
   };
 }
 
+/** A tenant's contracts with their unit, newest start first. */
+const tenantContractSelect = {
+  id: contracts.id,
+  tenantId: contracts.tenantId,
+  status: contracts.status,
+  startDate: contracts.startDate,
+  endDate: contracts.endDate,
+  annualRentFils: contracts.annualRentFils,
+  unitId: units.id,
+  unitNo: units.unitNo,
+  buildingId: buildings.id,
+  buildingNameAr: buildings.nameAr,
+  buildingNameEn: buildings.nameEn,
+};
+
+function tenantContracts(db: Dbx, tenantIds: string[]) {
+  return db
+    .select(tenantContractSelect)
+    .from(contracts)
+    .innerJoin(units, eq(units.id, contracts.unitId))
+    .innerJoin(buildings, eq(buildings.id, units.buildingId))
+    .where(inArray(contracts.tenantId, tenantIds))
+    .orderBy(desc(contracts.startDate), asc(contracts.id));
+}
+
+/**
+ * Tenants by name, phone, email, Emirates ID or passport number, each with the number of its
+ * contracts and its current one (the active contract that started last; null when none).
+ */
 export async function listTenants(db: Dbx, search?: string) {
   const q = db.select().from(tenants);
+  const like = `%${search}%`;
   const rows = search
     ? await q
-        .where(sql`${tenants.name} ilike ${'%' + search + '%'}`)
+        .where(
+          or(
+            ilike(tenants.name, like),
+            ilike(tenants.phone, like),
+            ilike(tenants.email, like),
+            ilike(tenants.emiratesId, like),
+            ilike(tenants.passportNo, like),
+          ),
+        )
         .orderBy(asc(tenants.name))
         .limit(50)
     : await q.orderBy(asc(tenants.name)).limit(200);
-  return rows;
+  const all = rows.length
+    ? await tenantContracts(
+        db,
+        rows.map((t) => t.id),
+      )
+    : [];
+  return rows.map((t) => {
+    const own = all.filter((c) => c.tenantId === t.id);
+    const current = own.find((c) => c.status === 'active');
+    return {
+      ...t,
+      contractsCount: own.length,
+      currentContract: current
+        ? {
+            id: current.id,
+            unitId: current.unitId,
+            unitNo: current.unitNo,
+            buildingId: current.buildingId,
+            buildingNameAr: current.buildingNameAr,
+            buildingNameEn: current.buildingNameEn,
+            startDate: current.startDate,
+            endDate: current.endDate,
+            status: current.status,
+          }
+        : null,
+    };
+  });
+}
+
+/** One tenant with every contract, newest start first. */
+export async function getTenantDetail(db: Dbx, id: string) {
+  const tenant = await db.query.tenants.findFirst({ where: eq(tenants.id, id) });
+  if (!tenant) throw notFound('Tenant');
+  const rows = await tenantContracts(db, [id]);
+  return { ...tenant, contracts: rows.map(({ tenantId: _tenantId, ...c }) => c) };
 }
 
 export async function createTenant(db: Dbx, actor: AuditActor, input: typeof tenants.$inferInsert) {

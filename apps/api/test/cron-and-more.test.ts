@@ -207,10 +207,10 @@ describe('disputes, staff users, overview, security headers', () => {
   });
 
   it('validation errors return 422 with details and unknown API paths return JSON 404', async () => {
-    const editor = await w.staffToken('entry@vamar.test');
+    const admin = await w.staffToken('admin@vamar.test');
     const r = await w.request('/api/staff/owners', {
       method: 'POST',
-      token: editor,
+      token: admin,
       body: JSON.stringify({ nameAr: '' }),
     });
     expect(r.status).toBe(422);

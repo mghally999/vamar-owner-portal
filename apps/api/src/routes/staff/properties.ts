@@ -21,6 +21,7 @@ import {
   createTenant,
   createUnit,
   getBuildingDetail,
+  getTenantDetail,
   getUnitDetail,
   listBuildings,
   listTenants,
@@ -106,6 +107,9 @@ export const propertiesRoutes = new Hono<AppEnv>()
     viewer,
     zValidator('query', z.object({ search: z.string().trim().max(100).optional() })),
     async (c) => c.json({ items: await listTenants(readDb(c), c.req.valid('query').search) }),
+  )
+  .get('/tenants/:id', viewer, idParam, async (c) =>
+    c.json(await getTenantDetail(readDb(c), c.req.valid('param').id)),
   )
   .post('/tenants', editor, zValidator('json', createTenantSchema), async (c) =>
     c.json(
