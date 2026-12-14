@@ -10,6 +10,7 @@
 export const AUDIT_ACTIONS = [
   'attachment.create',
   'attachment.delete',
+  'attachment.update',
   'budget.create',
   'budget.update',
   'budget.delete',
@@ -88,6 +89,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 const en: Record<AuditAction, string> = {
   'attachment.create': 'File attached',
   'attachment.delete': 'File removed',
+  'attachment.update': 'File type changed',
   'budget.create': 'Budget created',
   'budget.update': 'Budget edited',
   'budget.delete': 'Budget deleted',
@@ -164,6 +166,7 @@ const en: Record<AuditAction, string> = {
 const ar: Record<AuditAction, string> = {
   'attachment.create': 'إرفاق ملف',
   'attachment.delete': 'حذف ملف',
+  'attachment.update': 'تغيير نوع الملف',
   'budget.create': 'إنشاء ميزانية',
   'budget.update': 'تعديل ميزانية',
   'budget.delete': 'حذف ميزانية',
